@@ -26,7 +26,7 @@ Stability and CPU).
 
 Do these first: they make sure nobody gets stuck with a firmware they can't leave. Start from an FM-1 on M-VAVE's V15.
 
-- [ ] Install `dubwise.fwsc` with the hub's web installer (or `python3 base/tools/fm1_install.py app/build/dubwise.fwsc`). After the restart the boot splash shows the SpIllt Beats mark.
+- [ ] Install the release's `dubwise-X.Y.Z.fwsc` (for example `dubwise-0.4.2.fwsc`) with the [install page](https://docruzzy.github.io/dubwise-fm/install/) or the hub's web installer (or `python3 base/tools/fm1_install.py dubwise-0.4.2.fwsc`). After the restart the boot splash shows the SpIllt Beats mark.
 - [ ] On the computer the FM-1 shows up as **DUBWISE FM-1**, and `fm1_install.py --info` reports `FM-1_382…`.
 - [ ] Note which flash chip your FM-1 has (`--info` prints its JEDEC id: `856014` is the older Puya, `B36014` the newer UC25HQ80). Both should work; we'd like a report from each.
 - [ ] Leave it: install V15 (or another firmware) over Dubwise. `--info` shows the new identity.

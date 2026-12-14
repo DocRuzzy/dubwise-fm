@@ -11,7 +11,7 @@
 
 ## The hardware test (requirement 5)
 
-1. On an FM-1 running M-VAVE's V15: install `dubwise.fwsc` from the hub's web installer (or
+1. On an FM-1 running M-VAVE's V15: install the release's `dubwise-X.Y.Z.fwsc` from the hub's web installer (or a local build,
    `python3 base/tools/fm1_install.py app/build/dubwise.fwsc`). After the restart, the boot splash shows the SpIllt
    Beats mark and the USB name is "DUBWISE FM-1". Check the identity: `python3 base/tools/fm1_install.py --info`
    reports `FM-1_382…`.
