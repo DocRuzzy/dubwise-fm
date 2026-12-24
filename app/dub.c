@@ -1386,7 +1386,9 @@ static void dub_input_hands(void)
                                           * presses of the same shot two changes */
                     uint32_t vel = touch_vel(BK[k]) ? touch_vel(BK[k]) : 100u;
                     int32_t t = (ctl_get(P_SHOT) >> 11 & 1) ^ 1;
-                    ctl_set(P_SHOT, (int32_t)(k - 7u) + (rev ? 8 : 0) + (int32_t)((vel & 127u) << 4) + (t << 11));
+                    int32_t three = k == 8u && !rev && !sh_user ? 0x1000 : 0;   /* the built-in HORN: the triple
+                                                  * blast, in tempo (engine.c; your own shot there plays once) */
+                    ctl_set(P_SHOT, (int32_t)(k - 7u) + (rev ? 8 : 0) + (int32_t)((vel & 127u) << 4) + (t << 11) + three);
                 }
                 app_say(rev ? "REVERSE" : "ONE SHOT", fxv_shot_name(k - 7u));
                 continue;

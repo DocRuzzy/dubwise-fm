@@ -419,6 +419,54 @@ static int cue_due(const cue_t *c) { return t_beat > c->fb || (t_beat == c->fb &
 #define TAILS_N 882u                             /* 20 ms */
 static uint32_t tails_left;                      /* samples of the fade left, 0: none */
 static int tails_done;                           /* faded out: emptied at the block's end */
+/* The triple (the owner, 2026-12-24: the air horn's three blasts "need to be beat synced"): a one-shot fired with
+ * bit 12 plays three times, two short and one long. The gap is the beat's division nearest 200 ms (a sixteenth at 75
+ * BPM, an eighth at 140). Playing, the second and third land on that division's lines (the first is where the hand
+ * put it; a line less than half a gap away is passed over); stopped, a gap apart. Each is cut over 30 ms before the
+ * next starts, so nothing clicks. Counted in samples from the hit (the tempo then); a segment's worth of jitter. */
+static struct {
+    uint8_t left, k, vel, faded;
+    int32_t wait, gap;                           /* samples to the next blast; between blasts */
+} trip;
+static void trip_start(uint32_t k, uint32_t vel)
+{
+    uint32_t tempo = (uint32_t)(ev[P_TEMPO] > 0 ? ev[P_TEMPO] : 750);
+    int32_t beat = (int32_t)(BEAT_UNITS / tempo), d, best = beat, gap, k2;
+    for (k2 = 0, d = beat; k2 < 3; k2++, d /= 2) {   /* the beat, its half, its quarter: the nearest to 200 ms */
+        int32_t e = d - 8820, eb = best - 8820;
+        if ((e < 0 ? -e : e) < (eb < 0 ? -eb : eb))
+            best = d;
+    }
+    gap = best;
+    trip.k = (uint8_t)k;
+    trip.vel = (uint8_t)vel;
+    trip.gap = gap;
+    trip.wait = gap;
+    if (t_playing) {                             /* on the division's lines */
+        int32_t into = (int32_t)(t_phase / tempo) % gap, to = gap - into;
+        trip.wait = to < gap / 2 ? to + gap : to;
+    }
+    trip.faded = 0;
+    trip.left = 2;
+}
+static void trip_tick(uint32_t n)                /* a segment of n samples is about to play */
+{
+    if (!trip.left)
+        return;
+    if (!trip.faded && trip.wait <= (int32_t)(FXV_SHOT_FADE + n)) {
+        fxv_shot_fade(trip.k);                   /* the blast before: cut, so the next starts clean */
+        trip.faded = 1;
+    }
+    if (trip.wait <= 0) {
+        fxv_shot_dir(trip.k, trip.vel, 0);
+        trig_n[CH_VOX]++;
+        trip.wait += trip.gap;
+        trip.faded = 0;
+        trip.left--;
+    }
+    trip.wait -= (int32_t)n;
+}
+
 static void set_param(uint32_t id, int32_t v)
 {
     if (id >= P_NIDS || !param_desc(id))
@@ -433,6 +481,9 @@ static void set_param(uint32_t id, int32_t v)
                                                   * replay's first, when the pass left it there: 5.1) */
         evlog_ev(0, id, v);
         fxv_shot_dir((uint32_t)v & 7u, (uint32_t)(v >> 4) & 127u, (v & 8) != 0);
+        trip.left = 0;
+        if ((v & 0x1000) && !(v & 8))            /* bit 12: the triple (the air horn's three blasts), in tempo */
+            trip_start((uint32_t)v & 7u, (uint32_t)(v >> 4) & 127u);
         ev[id] = (int16_t)v;
         return;
     }
@@ -1699,6 +1750,7 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
         return;
     for (i = 0; i < n; i++)
         dry[i] = ebus[i] = sbus[i] = 0.0f;
+    trip_tick(n);
     bnc_any = 0;
     if (bnc_mask)
         for (i = 0; i < n; i++)

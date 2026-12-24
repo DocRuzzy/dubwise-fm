@@ -15,6 +15,9 @@ void fxv_on(int32_t which, uint32_t vel);        /* a siren, while held (vel 1..
 void fxv_off(int32_t which);
 void fxv_shot(uint32_t k, uint32_t vel);         /* one-shot k (0..2), from the top (main loop or render) */
 void fxv_shot_dir(uint32_t k, uint32_t vel, int rev);   /* rev: backwards, its end first (P3.3) */
+void fxv_shot_fade(uint32_t k);                  /* one-shot k faded out over FXV_SHOT_FADE samples (no click), then off */
+#define FXV_SHOT_FADE 1323u                      /* 30 ms */
+uint32_t fxv_shot_starts(void);                  /* (tests) one-shots started since the boot */
 const char *fxv_shot_name(uint32_t k);
 const float *fxv_ulaw(void);                     /* the mu-law table (256: -1..1), filled by fxv_init */
 void fxv_perc(uint32_t k, uint32_t vel);         /* 8.2: the percussion kit's instrument k (0..FXV_NPERC-1), struck (the render's side) */

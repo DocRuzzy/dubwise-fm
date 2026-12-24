@@ -12,7 +12,9 @@ level change, so set the levels you want in the WAVs. 1.5 s in all (33,075 bytes
 tools/dubwise_slots.py shots put mine.dwshots (or give it the WAVs directly).
   1 BIM    a deejay's shout: a voiced "b" (a low murmur, the lips' burst, the formants gliding up out of it), a
            strained, shouted "ee", closing into an "m" (a hum); a sharp pulse train, the pitch up then down, saturated
-  2 HORN   a sound-system horn stab: three detuned saws, an octave under, a fast attack, a short fall
+  2 HORN   a sound system's air horn, the triple blast (two short, one long): two buzzing trumpets a minor third
+           apart through their bells; each blast slams on, scoops up in pitch and falls away; the long one wavers
+           and dies
   3 LASER  a sound-system zap: a sine swept down from 3 kHz with a fast vibrato, decaying
 """
 import math
@@ -104,18 +106,88 @@ def bim():
 
 
 def horn():
-    n = int(0.55 * RATE)
-    out, phs = [], [0.0, 0.0, 0.0, 0.0]
-    fs = (233.1 * 0.995, 233.1, 233.1 * 1.006, 116.5)
+    """A sound system's air horn: one long blast (black 9 fires it three times in tempo: bwap, bwap, bwaaap; the owner:
+    "the threes need to be beat synced"). Two trumpets of a
+    truck's horn a minor third apart, each a buzzing diaphragm (a narrow pulse, every harmonic up to 9 kHz) through
+    its bell (resonances near 850, 1700 and 2900 Hz). Each blast OPENS: a puff of air, then the note comes up
+    muffled and blooms over 50-85 ms as the pressure builds (the harmonics, the bell's upper resonances and the
+    throat's low-pass all opening together), the pitch scooping up into the note from well under, and closes and
+    falls away as the valve shuts. The long blast wavers
+    more and more, sinks in pitch and dies away, its last breath falling a tone and a half. Pressed against the tape.
+    (The owner, 2026-12-24: the first HORN "sucks" (three saws dying from the start); the second, one flat held
+    blast, "way better" but "rather flat ... not much of an envelope or pitch modulation ... the triple blast"; the
+    third, hitting at its brightest: "on the attack, it doesn't sound like a horn, it needs to open up".)"""
+    total = 0.68
+    n = int(total * RATE)
+    blasts = ((0.000, total, 1),)                 # start, length, long? One blast: the FM-1 fires it three times on
+    # the beat (engine.c: the triple), cutting the first two short, so the three follow the tempo
+
+    def shape(t):
+        """At time t: (level 0..1.1, pitch ratio, how far the horn has opened 0..1, seconds into the blast)."""
+        for t0, dur, long_one in blasts:
+            u = t - t0
+            if u < 0.0 or u >= dur:
+                continue
+            left = dur - u
+            att, opn, fall = (0.045, 0.085, 0.16) if long_one else (0.030, 0.050, 0.035)
+            a = min(1.0, u / att)
+            rise = a * a * (3.0 - 2.0 * a)        # the air building: a smooth rise, no click of level
+            shut = min(1.0, left / fall)
+            lvl = rise * (1.0 + 0.10 * math.exp(-((u - 1.6 * att) / att) ** 2)) * shut ** (1.3 if long_one else 1.0)
+            # it OPENS: muffled as the diaphragm starts to move, the upper harmonics arriving as the pressure
+            # comes up (a horn's attack is a bloom, not a hit), and closing again as the valve shuts
+            opened = min(1.0, u / opn) ** 1.6 * shut ** 0.6
+            bend = -0.10 * math.exp(-u / (0.6 * att)) + 0.015 * math.exp(-u / (2.5 * att))
+            if long_one:
+                bend += (-0.030 * u / dur - 0.17 * max(0.0, 1.0 - left / fall) ** 1.6
+                         + (0.003 + 0.012 * u / dur) * math.sin(2 * math.pi * 6.2 * u))
+            else:
+                bend += -0.07 * max(0.0, 1.0 - left / fall) ** 1.5
+            return lvl, 1.0 + bend, opened, u
+        return 0.0, 1.0, 0.0, 1.0
+
+    mix = [0.0] * n
+    for vi, f0 in enumerate((392.0, 466.2)):
+        ph, raw, opens = 0.0, [], []
+        for i in range(n):
+            lvl, ratio, opened, _ = shape(i / RATE)
+            f = f0 * ratio * (1.0 + 0.003 * (random.random() - 0.5)) * (1.0 + 0.002 * vi)
+            ph = (ph + f / RATE) % 1.0
+            roll = 2.3 - 1.98 * opened            # shut: nearly a sine; open: every harmonic, bright (0.32)
+            v = 0.0
+            for k in range(1, int(9000.0 / f) + 1):       # a band-limited pulse: the diaphragm slapping shut
+                v += math.cos(2 * math.pi * k * ph) / k ** roll
+            raw.append(v * lvl / (1.0 + 2.4 * opened))    # (more harmonics, more sum: the level kept even)
+            opens.append(opened)
+        # the honk, with its body (the owner: "more nasally ... the brash honking tone", then of a thinned try: "too
+        # thin, it should still have body ... nasal is more of a low pass or notch"): the whole note kept, the bell's
+        # resonances as before, then a notch near 1 kHz (the hollow a nose makes) and a throat that opens only to
+        # 4.5 kHz; the brashness comes from the drive, below
+        bell = [0.3 * v for v in raw]
+        for f, q, g in ((620.0, 2.0, 1.0), (1700.0, 3.5, 1.3), (2700.0, 4.0, 1.0)):
+            for i, v in enumerate(biquad_bp(raw, f, q)):
+                bell[i] += g * v * (0.25 + 0.75 * opens[i]) if f > 1000.0 else g * v   # the bell's upper
+                # resonances come in as it opens
+        for i, v in enumerate(biquad_bp(bell, 1050.0, 3.0)):   # the notch: the band's own energy taken back out
+            bell[i] -= 0.85 * v
+        lp = 0.0
+        for i in range(n):                        # and its throat: a low-pass opening from 700 Hz to 4.5 kHz
+            fc = 700.0 + 3800.0 * opens[i] ** 2
+            lp += (1.0 - math.exp(-2 * math.pi * fc / RATE)) * (bell[i] - lp)
+            mix[i] += lp * (1.0 if vi == 0 else 0.85)
+    puff = biquad_bp([random.random() - 0.5 for _ in range(n)], 2200.0, 1.2)   # the air, before the note catches
     for i in range(n):
-        t = i / RATE
-        s = 0.0
-        for k, f in enumerate(fs):
-            phs[k] = (phs[k] + f / RATE) % 1.0
-            s += (2.0 * phs[k] - 1.0) * (0.5 if k == 3 else 1.0)
-        env = min(1.0, t / 0.01) * math.exp(-t * 4.0)
-        out.append(s * env)
-    return norm(biquad_bp(out, 1200, 0.7))
+        lvl, _, opened, u = shape(i / RATE)
+        if lvl > 0.0:
+            mix[i] += 0.5 * puff[i] * math.exp(-u / 0.012) * min(1.0, u / 0.002)
+    peak = max(abs(v) for v in mix) or 1.0
+    sat, y, x1 = [], 0.0, 0.0
+    for v in mix:                                 # the tape's squeeze, then its coupling (no DC: ~40 Hz)
+        x = math.tanh(3.0 * v / peak + 0.2)       # driven hard and a little lopsided: brash, the even harmonics in
+        y = 0.989 * (y + x - x1)
+        x1 = x
+        sat.append(y)
+    return norm(sat, peak=0.9)                    # (the attack's overshoot is the peak: the body sits near 0.7, about the BIM's loudness)
 
 
 def laser():

@@ -225,7 +225,7 @@ expect ui.play 0
 # the SETUP row
 tap GLO
 wait 30
-turn K1 12
+turn K1 4
 wait 30
 said MIDI CLOCK IN
 param clock 0

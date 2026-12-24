@@ -65,14 +65,14 @@ param tier.lock 0
 # SETUP: GUARD TIER, PERFORMANCE (the PERF page)
 tap GLO
 wait 30
-turn K1 13
+turn K1 -10
 wait 30
 said GUARD TIER
 turn K2 1
 wait 50
 said GUARD TIER STUDIO
 expect ui.tier.lock 1
-turn K1 1
+turn K1 3
 turn K2 1
 wait 50
 said PERF STUDIO

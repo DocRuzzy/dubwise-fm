@@ -9,7 +9,7 @@ wait 1500
 tap GLO
 wait 30
 # SETUP's PERFORMANCE row: 14 rows down from CYCLE
-turn K1 14
+turn K1 -7
 wait 30
 said PERFORMANCE
 turn K2 1

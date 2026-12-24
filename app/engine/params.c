@@ -234,7 +234,7 @@ static const pdesc_t DESK[P_DESK_END - P_WET] = {
 };
 static const pdesc_t VOX[P_VOX_END - P_SIREN] = {
     {"siren", 0, 2047, 0},
-    {"shot", 0, 4095, 0},
+    {"shot", 0, 8191, 0},                           /* (bit 12: the triple, in tempo) */
 };
 static const pdesc_t TAILS = {"tails", 0, 1, 0};
 static const pdesc_t FILL = {"fill", 0, 1, 0};
@@ -257,6 +257,7 @@ static const pdesc_t LEAN[4] = {{"lean.push", 0, 127, 0}, {"lean.dive", 0, 127, 
 static const pdesc_t DICE_SEED = {"dice.seed", 0, 30000, 0};
 static const pdesc_t BOUNCE = {"bounce", 0, 255, 0x0F};   /* 8.5: the drums and the bass */
 static const pdesc_t BOUNCE_GEN = {"bounce.gen", 0, 3, 0};
+static const pdesc_t SETUP_ORDER = {"setup.order", 0, 1, 0};
 static const pdesc_t DEV_LOG = {"dev.log", 0, DEVLOG_N - 1, DEVLOG_OFF};
 static const pdesc_t SIMPLE = {"simple", 0, 1, 0};
 static const pdesc_t PH_SYNC = {"ph.sync", 0, PHS_N - 1, 0};
@@ -368,6 +369,8 @@ const pdesc_t *param_desc(uint32_t id)
         return &SIMPLE;
     if (id == P_DEV_LOG)
         return &DEV_LOG;
+    if (id == P_SETUP_ORDER)
+        return &SETUP_ORDER;
     if (id == P_BOUNCE)
         return &BOUNCE;
     if (id == P_BOUNCE_GEN)

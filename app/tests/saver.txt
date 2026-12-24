@@ -8,7 +8,7 @@ shot splash.png
 # 1 minute (SETUP), then left alone
 tap GLO
 wait 30
-turn K1 6
+turn K1 -21
 wait 30
 said SCREEN SAVER 5 MIN
 turn K2 -1
