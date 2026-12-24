@@ -4,6 +4,9 @@
 FM-1. This list is what to check, measure and judge by ear once it is installed, for the owner and for beta testers.
 Roadmap block 9.H acts on the results.
 
+**Step by step:** `hardware-test-guide.md` is this list with every button press written out, for testers new to
+Dubwise.
+
 **To report:** [open an issue](https://github.com/DocRuzzy/dubwise-fm/issues/new?template=beta-report.md) (the
 "Beta test report" form). One finding an issue is easiest to act on. You don't need to do the whole list: any
 section helps, and **Install and remove** and **Saving** help most.
@@ -68,7 +71,7 @@ The simulator can't tell us how the keys feel. These are about touch, timing and
 - [ ] **Blacks 6 · 7, sirens:** the pitch rises smoothly as you lean, up to an octave, with no stepping.
 - [ ] **How far a light touch reaches** on those keys feels right. A plain tap is about half the move: too little, or about right?
 - [ ] **Mutes land on the line** (the quantise): the runway counts down and the mute happens on the one.
-- [ ] **The encoders' push switches** work on every knob (the Big Knob press toggles HP/LP; a press with a channel key held turns its filter off).
+- [ ] **SEL and the Big Knob:** SEL toggles the Big Knob between high-pass and low-pass; SEL with a channel key held turns that channel's filter off. (The knobs have no push switches: SEL is the button.)
 - [ ] **The Big Knob's steps** click audibly and evenly; none skipped when turned fast.
 - [ ] **The LEDs:** the knob colours and key lights match the manual, and read clearly in daylight and in the dark.
 - [ ] **The screen:** text readable at arm's length; the amber EQ mark and the pan tick on a strip are visible; nothing flickers or tears.

@@ -135,7 +135,7 @@ expect ui.ch1.filt 16
 expect ui.ch2.filt 16
 expect ui.ch3.filt 16
 expect ui.ch4.filt 0
-# and the snap back to bypass: the Big Knob pressed with the keys still held (the Big Knob's own LP left as it was)
+# and the snap back to bypass: SEL pressed with the keys still held (the Big Knob's own LP left as it was)
 tap SEL
 wait 30
 said 3 FILTERS OFF

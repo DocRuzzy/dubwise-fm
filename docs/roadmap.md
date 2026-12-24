@@ -304,7 +304,7 @@ else. Vocal fragments are left out: they wait on the live input's upstream chang
 | 8.1 | **Each channel's own EQ and stepped filter** | **Done (2026-11-10).** Built as `docs/plan-8.1-channel-eq.md` (approved; SAVE keeps the desk). Played from the DUB page with no menus:
 - a white key held + KNOB 4 or the Big Knob steps that channel's filter (up: high-pass, down: low-pass);
 - several keys held move together, the drums as one;
-- the Big Knob pressed with keys held snaps them OFF;
+- SEL pressed with keys held snaps them OFF;
 - a key held + EDIT opens its STRIP (LO, MID, FREQ, HI), and ALGORITHM on STRIP walks the desk;
 - an EQ'd strip's name shows amber, underlined.
 
@@ -366,11 +366,11 @@ until the hardware steps (9.H) are done.
 
 ## From the other dub firmwares (2026-12-24)
 
-`docs/rival-firmwares-2026-12.md` compares the nine other reggae and dub firmwares for the FM-1. None is a fork of
+`docs/rival-firmwares-2026-12.md` compares the nine other reggae and dub firmwares for the FM-1. 10.5 and 10.6 are the owner's own (2026-12-24): another instrument in place of a channel's voice, loaded from a file while stopped. None is a fork of
 Dubwise or contains its code. **The owner (2026-12-24):** add these four to the list. They wait for the feature
 freeze to end, so they come after the hardware steps (9.H).
 
-**Order of work: after 9.H, 10.4 and 10.1 first (sound), then 10.2 (handling); 10.3 only if players ask.**
+**Order of work: after 9.H, 10.4 and 10.1 first (sound), then 10.2 (handling); 10.3 only if players ask. 10.5 before 10.6.**
 
 | # | Item | Plan |
 |---|---|---|
@@ -378,6 +378,8 @@ freeze to end, so they come after the hardware steps (9.H).
 | 10.2 | **A notch at the centre of centred knobs** (DUB-1, GPL-3.0: `ui.c`) | Pan, the strip's EQ and other values centred on 0 stop at 0, and leave it only after a few clicks in a short time, so a live turn doesn't drift off centre. UI only. |
 | 10.3 | **The hand wins over automation** (RIDDIM ROOTS, GPL-3.0 + exception: `rr_fx.c`) | **Mostly built:** touching a control overrides its recorded motion until the bar line (MANUAL, "Take over by hand"). Theirs holds for 4 s after the last touch. Change it only if players find the bar too short. |
 | 10.4 | **Longer echoes in the same memory** (KO DUB, GPL-3.0: `dub_delay_samples()`) | When the echo time is too long for the line at this tempo, run the tape at ½ (¼ …) speed instead of falling back to the next shorter division (`engine.c`, `echo_line_t`): the time asked, with darker repeats. No RAM. Check the change of speed for clicks, and that replays stay bit-exact. |
+| 10.5 | **Your own instrument in a channel: a sampled one** (the owner, 2026-12-24) | Load a multisample from the computer while stopped (as the one-shots load today) and play it in a tonal channel in place of its voice: the melodica's channel first, then the others. A few WAV recordings across the instrument's range, stored µ-law as the one-shots are, each played from its nearest root. WAV is the one sound format FM-1 firmwares already share, so packs made for a sampler firmware work here too. It is data, not code: a bad file can't crash the desk. Costs: flash for the samples, a little CPU (likely less than the FM melodica), a few hundred bytes of state. **A stored format** (which instrument a channel uses, the samples' store): a plan first, with its version bump, converter and old-save test (CLAUDE.md). |
+| 10.6 | **Your own instrument in a channel: a voice module** (the owner, 2026-12-24) | Code loaded while stopped into one channel's slot, run from flash. The module gets the replaced voice's budget: a fixed reserve of about 8–16 KB of pool and that channel's CPU share; one that runs over is stopped and the built-in voice plays (as fm1-dock does), so the guard tiers hold. Its header is checked (ABI, CRC, size) before anything of it runs. Authors build modules with the JieLi toolchain against a documented voice interface (`app/engine/voices.c`: config, trigger, release, render), plus a host build for the simulator and the browser. fm1-dock's `.dock` files can't load as they are (each is linked to a fixed 272 KiB RAM block that Dubwise uses for the echo, spring and motion); a header modelled on its `hb_module.h` makes porting their GPL instruments easy, with credit. **A stored format** and a flash area: a plan first (CLAUDE.md). |
 
 ## Open questions
 
