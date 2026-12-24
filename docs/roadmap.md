@@ -425,7 +425,7 @@ owner's OK).
 
 | # | Item | State |
 |---|---|---|
-| 13.1 | **Dubwise on the SMK-37 Elite** (the owner will use it most of the time) | **Planned.** Needs the keyboard: its chip is not confirmed (the Pro's is the FM-1's). Faders as the channels' levels, pads as throws. A platform port; `base/` changes go upstream. |
+| 13.1 | **Dubwise on the SMK-37 Elite** (the owner will use it most of the time) | **Planned.** Needs the keyboard: its chip is not confirmed (the Pro's is the FM-1's). Faders as the channels' levels, pads as throws. A 3.5 mm audio out and no built-in speaker (from its manual). A platform port; `base/` changes go upstream. |
 | 13.2 | **Controller mode**: every desk gesture sent as MIDI when it takes effect (mutes, throws, the Big Knob, the echo, the black keys, scenes, pattern launches), the notes on a channel each, clock and transport | **Planned; the plan waits for an OK** (two new settings: CONTROLLER, DESK CHANNEL). No DSP cost. |
 | 13.3 | **An Ableton Live Set and an MPC template** that answer 13.2, and lessons for both | **Planned**, in dubwise-schoolhouse. The MPC's MIDI-learn reach is unchecked. |
 

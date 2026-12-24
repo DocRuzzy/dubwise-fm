@@ -25,6 +25,13 @@ Three pieces, in this order:
   identity for it. Reviews say the Elite and Pro share community firmware tools and that the Elite's pads differ.
 - The Elite has pads and faders the FM-1 lacks. Proposed: **faders 1–8 are the channels' levels; pads are the throws**
   (pressure is the throw's amount). The FM-1's layout stays as it is.
+- **Sound out (looked up 2026-12-24, from the maker's manual and reviews; not from a unit):** one 3.5 mm audio output
+  for headphones or powered speakers, a 3.5 mm MIDI out, USB-C, a 1/4" sustain pedal input. **No built-in speaker**
+  (the FM-1 has one), so Dubwise on the Elite is heard on headphones or a small powered speaker. No speaker mod is
+  published; the usual way on other keyboards is a small class-D amplifier board (a PAM8403) on the audio output and a
+  speaker where there is room, and whether the Elite has the room or the spare power is unknown without a teardown.
+- A review describes the Pro as a USB audio interface too. If the Elite is one, Dubwise's sound could reach the MPC
+  or the computer on the same cable as its MIDI. Unverified; to check when it arrives.
 - This is a port of the platform layer (fm1-base's side), not of the app. If fm1-base has no SMK-37 target, that is an
   upstream proposal first (`base/` is never edited here).
 
