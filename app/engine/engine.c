@@ -285,6 +285,10 @@ static inline void prof_mark(uint32_t part)      /* the time since the last mark
     prof_acc[part] += t - prof_t;
     prof_t = t;
 }
+#include "bounce.h"                              /* 8.5: the bounce (this file's: static) */
+static uint32_t bnc_mask;                        /* the group, 0: off */
+static int bnc_gens, bnc_any;                    /* (any: a channel of the group sounded this segment) */
+static float bnc_amt;
 static void tier_track(uint32_t total16, uint32_t blk);
 static volatile uint32_t blk_peak;               /* 9.11: the costliest block's ticks since eng_block_peak_take */
 static volatile uint32_t blk_sum, blk_n;         /* 9.5: the blocks' ticks and count since eng_prof_reset */
@@ -886,6 +890,17 @@ static void bus_update(void)                     /* the echo's and the voices' s
             ph_mode = pc.mode;
         }
         phaser_config(&pc);
+    }
+    {                                            /* 8.5: the bounce: its group and generations (Seven-inch: one) */
+        int g = ev[P_BOUNCE_GEN];
+        uint32_t m = g > 0 ? (uint32_t)ev[P_BOUNCE] & 0xFFu : 0u;
+        if (tier_now >= TIER_SEVEN && g > 1)
+            g = 1;
+        if (!m && bnc_mask)
+            bounce_reset();                      /* (off: emptied, so it starts clean the next time) */
+        bnc_mask = m;
+        bnc_gens = g;
+        bnc_amt = (float)ev[P_DRIVE_AMT] * (1.0f / 127.0f);
     }
     sg_hold_n = (uint32_t)((10.0f + 390.0f * (float)ev[P_SGATE_HOLD] * (1.0f / 127.0f)) * 44.1f);
     sg_rel = fm_exp2f(-9.966f / ((5.0f + 295.0f * (float)ev[P_SGATE_REL] * (1.0f / 127.0f)) * 44.1f));
@@ -1675,6 +1690,10 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
         return;
     for (i = 0; i < n; i++)
         dry[i] = ebus[i] = sbus[i] = 0.0f;
+    bnc_any = 0;
+    if (bnc_mask)
+        for (i = 0; i < n; i++)
+            bnc[i] = 0.0f;
     phaser_clock((float)(t_beat % 16u) + (float)t_phase * (1.0f / (float)BEAT_UNITS),
                  (float)ev[P_TEMPO] * (1.0f / (float)BEAT_UNITS), t_playing);   /* (as the sirens': fxv_clock) */
     prof_mark(PART_MIX);
@@ -1682,6 +1701,8 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
     for (ch = 0; ch < NCH; ch++) {               /* a fixed order: the same sum on one core or two */
         strip_t *s = &strip[ch];
         float pk = 0.0f;
+        float *dst = bnc_mask >> ch & 1u ? bnc : dry;   /* 8.5: its dry to the bounce's group, or to the mix */
+        int mci = desk_mci && dst == dry;        /* (the group goes through the desk as one strip, after its tape) */
         int on = source(ch, buf, n);
 #ifdef PLAT_HOST
         if (on)                                  /* (tests) the voice's own level, before its strip */
@@ -1706,6 +1727,8 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
                     org_side[i] += g * sd[i];
             }
         }
+        if (on && dst == bnc)
+            bnc_any = 1;
         if (!on) {
             ramp_jump(&s->dry);
             ramp_jump(&s->echo);
@@ -1716,7 +1739,7 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
         if (s->dry.left | s->echo.left | s->spring.left) {   /* a gain moving: per sample */
             for (i = 0; i < n; i++) {
                 float x = buf[i], d = ramp_next(&s->dry) * x;
-                dry[i] += desk_mci ? desk_enc(d) : d;
+                dst[i] += mci ? desk_enc(d) : d;
                 ebus[i] += ramp_next(&s->echo) * x;
                 sbus[i] += ramp_next(&s->spring) * x;
                 pk = fm_maxf(pk, fm_fabsf(d));
@@ -1727,7 +1750,7 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
             float gd = s->dry.g, ge = s->echo.g, gs = s->spring.g;
             if (gd != 0.0f) {
                 uint32_t k = stem_col(ch);
-                if (desk_mci)
+                if (mci)
                     for (i = 0; i < n; i++) {
                         float d = gd * buf[i];
                         dry[i] += desk_enc(d);
@@ -1736,7 +1759,7 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
                 else
                     for (i = 0; i < n; i++) {
                         float d = gd * buf[i];
-                        dry[i] += d;
+                        dst[i] += d;
                         pk = fm_maxf(pk, fm_fabsf(d));
                     }
                 if (stem_mode != STEMS_OFF)
@@ -1778,6 +1801,17 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
             pp->s0 = pp->s1;
         }
         s->peak = pk;                            /* (the block's last part: a meter, not a measurement) */
+        prof_mark(PART_MIX);
+    }
+    if (bnc_mask && (bnc_any || bounce_ringing())) {   /* 8.5: the group through its tape generations, then into the
+                                                  * mix (nothing in it and its tape run out: skipped) */
+        bounce_run(bnc, n, bnc_gens, bnc_amt);
+        if (desk_mci)
+            for (i = 0; i < n; i++)
+                dry[i] += desk_enc(bnc[i]);
+        else
+            for (i = 0; i < n; i++)
+                dry[i] += bnc[i];
         prof_mark(PART_MIX);
     }
     if (eret_last_n) {                           /* the echo's return into the spring (9.H2: a segment late, as the

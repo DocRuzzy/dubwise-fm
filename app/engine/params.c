@@ -252,6 +252,8 @@ static const pdesc_t THROW_SPR = {"thrspr", 0, (NCH << 7) | 127, 0};   /* 9.15 *
 static const pdesc_t LEAN[4] = {{"lean.push", 0, 127, 0}, {"lean.dive", 0, 127, 0}, {"lean.wet", 0, 127, 0},
                                 {"lean.siren", 0, 127, 0}};   /* 9.16 */
 static const pdesc_t DICE_SEED = {"dice.seed", 0, 30000, 0};
+static const pdesc_t BOUNCE = {"bounce", 0, 255, 0x0F};   /* 8.5: the drums and the bass */
+static const pdesc_t BOUNCE_GEN = {"bounce.gen", 0, 3, 0};
 static const pdesc_t SIMPLE = {"simple", 0, 1, 0};
 static const pdesc_t PH_SYNC = {"ph.sync", 0, PHS_N - 1, 0};
 static const pdesc_t DEV_LOAD = {"dev.load", 0, 100, 0};
@@ -360,6 +362,10 @@ const pdesc_t *param_desc(uint32_t id)
         return &PH_SYNC;
     if (id == P_SIMPLE)
         return &SIMPLE;
+    if (id == P_BOUNCE)
+        return &BOUNCE;
+    if (id == P_BOUNCE_GEN)
+        return &BOUNCE_GEN;
     if (id == P_DEV_LOAD)
         return &DEV_LOAD;
     if (id == P_DEV_ECHO_AA)

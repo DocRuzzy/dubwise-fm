@@ -127,6 +127,8 @@ enum {
                                * 1 BAR, 1/2, 1/4, 1/8, 1/16 (PHS_N). Saved in the settings (DST2) */
     P_SIMPLE = 0x037,         /* 9.H3: 1, the SIMPLE desk: mutes, throws, the four knobs, the Big Knob and the black keys;
                                * the pages and their buttons asleep (the UI's; saved in the settings) */
+    P_BOUNCE = 0x038,         /* 8.5: the bounce's group, a bit a channel (bit 0 the kick); saved in the settings */
+    P_BOUNCE_GEN = 0x039,     /* its tape generations, 0 (off) .. 3 */
     P_DEV_ECHO_AA = 0x03D,    /* 9.7 (an A/B for the owner's ear): 1, the echo's input through two half-band FIRs (as
                                * the spring's) instead of two one-poles: less fold-back on hat and snare throws */
     P_DEV_LOAD = 0x03E,       /* development: this much % added to the measured load (the guard's host tests) */
