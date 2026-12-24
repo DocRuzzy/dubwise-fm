@@ -25,3 +25,5 @@ void fxv_shots_hold(void);
 void fxv_shots_use(const uint32_t off[3], const uint32_t len[3], const char *const name[3]);
 void fxv_shots_factory(void);
 int fxv_render(float *o, uint32_t n);            /* 1: wrote n samples; 0: silent */
+void fxv_clock(float beat, float beats_per_sample, int playing);   /* 11.5: the transport, before fxv_render */
+float fxv_lfo(void);                             /* (tests) the sirens' wobble, its phase 0..1 */

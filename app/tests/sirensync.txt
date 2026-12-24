@@ -1,0 +1,33 @@
+# 11.5: the sirens' SYNC. FREE (0, as before): RATE in Hz, running on its own. A division: the wobble's period is that
+# much of the beat, its phase locked to the transport, so siren A's two tones swap on the beat's divisions and
+# siren B's sweep starts on them. Checked against the beat itself (SYNC 1/4: a period a beat).
+wait 600
+listen
+expect ui.v8.sync 0
+param v8.sync 3
+wait 30
+expect ui.v8.sync 3
+tap PLAY
+wait 1000
+key b5 down 100 0
+wait 437
+expect siren_beat_err <15
+wait 611
+expect siren_beat_err <15
+wait 1283
+expect siren_beat_err <15
+# a new tempo: still on the beat
+param tempo 1100
+wait 1500
+expect siren_beat_err <15
+key b5 up
+wait 100
+# FREE again: RATE's own speed (2 Hz here), not the beat's
+param tempo 750
+param v8.sync 0
+param v8.rate 26
+key b5 down 100 0
+wait 900
+expect siren_beat_err >-1
+key b5 up
+tap PLAY

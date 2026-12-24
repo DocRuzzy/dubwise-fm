@@ -1575,6 +1575,9 @@ static int source(uint32_t ch, float *o, uint32_t n)   /* the channel's sound, m
 {
     uint32_t i;
     int any = 0;
+    if (ch == CH_VOX)                            /* 11.5: the sirens' SYNC: the beat (in 4 bars, for the float) */
+        fxv_clock((float)(t_beat % 16u) + (float)t_phase * (1.0f / (float)BEAT_UNITS),
+                  (float)ev[P_TEMPO] * (1.0f / (float)BEAT_UNITS), t_playing);
     any = ch == CH_SKANK || ch == CH_ORGAN ? chordv_render(ch, o, n) : ch == CH_VOX ? fxv_render(o, n)
                                                                                   : voice_render(ch, o, n);
     if (ch == CH_VOX)
