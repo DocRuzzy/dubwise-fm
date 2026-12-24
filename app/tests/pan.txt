@@ -49,10 +49,32 @@ param ch5.pan 0
 listen
 key w4 down 80
 wait 30
+# 10.2: the centre notch. Two clicks from centre stay there; the third (inside a second) leaves, and the turn goes on
+turn ALGO 2
+wait 30
+expect ui.ch5.pan 0
 turn ALGO 5
 wait 30
 said SKANK PAN R 10
 expect ui.ch5.pan 10
+# back through the centre: it stops at 0 (five clicks down to it, the sixth held there)
+turn ALGO -6
+wait 30
+expect ui.ch5.pan 0
+# two more the same way inside the second: the third click of the three leaves (L 2)
+turn ALGO -2
+wait 30
+expect ui.ch5.pan -2
+param ch5.pan 0
+wait 1200
+# and a slow turn (over a second between clicks) never leaves it
+turn ALGO 1
+wait 1200
+turn ALGO 1
+wait 1200
+turn ALGO 1
+wait 30
+expect ui.ch5.pan 0
 key w4 up
 wait 400
 expect eng.ch5.mute 0

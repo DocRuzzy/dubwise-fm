@@ -288,6 +288,61 @@ static int strip_id(uint32_t id)         /* 1: a channel's EQ field (8.1) */
     uint32_t f = (id - P_CH_BASE) % CH_STRIDE;
     return id >= P_CH_BASE && id < P_CH_BASE + NCH * CH_STRIDE && f >= CHF_LO && f <= CHF_FILT;
 }
+/* 10.2: the centre notch (after DUB-1's centred knobs, GPL-3.0; the idea, not its code). A centred value (a pan, the
+ * strip's LO, MID and HI, a MAIN macro) stops at 0 on its way through, and leaves 0 only after NOTCH_CLICKS clicks
+ * the same way inside NOTCH_MS: a live turn doesn't drift off centre, a deliberate one gets through. Interface only:
+ * the parameter, its range and every save are as they were */
+#define NOTCH_CLICKS 3u
+#define NOTCH_MS 1000u
+static int centred_id(uint32_t id)
+{
+    uint32_t f = (id - P_CH_BASE) % CH_STRIDE;
+    int32_t mch;
+    uint32_t mk;
+    if (id >= P_CH_BASE && id < P_CH_BASE + NCH * CH_STRIDE)
+        return f == CHF_PAN || f == CHF_LO || f == CHF_MID || f == CHF_HI;
+    return macro_of(id, &mch, &mk);
+}
+static struct {
+    uint16_t key;                        /* the turn's knob (and, for a pan, the first held channel) */
+    int8_t dir;
+    uint8_t n;                           /* clicks so far away from 0 */
+    uint32_t t;                          /* the last one */
+} notch_st;
+static int notch_leave(uint32_t key, int32_t dir, int32_t clicks)   /* 1: this turn may leave 0 */
+{
+    uint32_t now = plat_ms();
+    if (notch_st.key != (uint16_t)key || notch_st.dir != (int8_t)dir || now - notch_st.t > NOTCH_MS)
+        notch_st.n = 0;
+    notch_st.key = (uint16_t)key;
+    notch_st.dir = (int8_t)dir;
+    notch_st.t = now;
+    notch_st.n = (uint8_t)(notch_st.n + (uint32_t)(clicks < 0 ? -clicks : clicks));
+    if (notch_st.n < NOTCH_CLICKS)
+        return 0;
+    notch_st.n = 0;
+    return 1;
+}
+static int32_t notch(uint32_t key, uint32_t id, int32_t cur, int32_t d, int32_t clicks, int *leave)
+{                                        /* the value after a turn of d (clicks detents) from cur, the notch applied;
+                                          * *leave: -1 not asked yet this turn, then 0 or 1 (one count a turn, however
+                                          * many channels it moves) */
+    int32_t nv = cur + d;
+    if (!d || !centred_id(id))
+        return nv;
+    if (cur != 0) {                      /* through 0: it stops there, and the count starts from there */
+        if ((cur > 0 && nv < 0) || (cur < 0 && nv > 0)) {
+            notch_st.key = (uint16_t)key;
+            notch_st.n = 0;
+            notch_st.t = plat_ms();
+            return 0;
+        }
+        return nv;
+    }
+    if (*leave < 0)
+        *leave = notch_leave(key, d > 0 ? 1 : -1, clicks);
+    return *leave ? nv : 0;
+}
 static const char *pan_name(int32_t v)   /* 8.9: "CENTRE", "L 20", "R 63" */
 {
     static char t[12];
@@ -1040,7 +1095,10 @@ static void knob(uint32_t i, int32_t e)  /* K1-K4 */
         int32_t sid = sound_id(i);
         if (sid < 0)
             return;
-        ctl_set((uint32_t)sid, ctl_get((uint32_t)sid) + e);
+        {
+            int lv = -1;                 /* (10.2: the centred ones stop at 0) */
+            ctl_set((uint32_t)sid, notch((uint32_t)sid, (uint32_t)sid, ctl_get((uint32_t)sid), e, e, &lv));
+        }
         {
             int32_t mch;
             uint32_t mk;
@@ -1110,11 +1168,13 @@ static void encoder(uint32_t k, int32_t e)
     } else if (k == EN_ALGO && dub.page == PAGE_DUB && held_mute() >= 0) {   /* 8.9: a channel's key held + FOCUS:
                                                                             * its pan (every key held: theirs) */
         uint32_t m = held_mutes(), ch, first = NCH;
+        int lv = -1;                     /* (10.2: one count for the turn, however many keys are held) */
         char t[24];
         hold_edits(m);
         for (ch = 0; ch < NCH; ch++)
             if (m >> ch & 1u) {
-                ctl_set(P_CH(ch, CHF_PAN), ctl_get(P_CH(ch, CHF_PAN)) + 2 * e);
+                ctl_set(P_CH(ch, CHF_PAN), notch(0x8000u | m, P_CH(ch, CHF_PAN), ctl_get(P_CH(ch, CHF_PAN)), 2 * e, e,
+                                                 &lv));
                 if (first == NCH)
                     first = ch;
             }
