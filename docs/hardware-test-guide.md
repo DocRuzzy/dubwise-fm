@@ -494,6 +494,11 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** â
 - [ ] **The horn section:** **ALGORITHM** to **LEAD**, **EDIT**, **EDIT** again until INST shows; set INST to **HORN**.
   Keep pressing **EDIT** to the bank with **SECTION**: OCTAVE, 3RDS, 3RDS+6THS. Play the lead (hold **White 7** and
   press **REC** for its keyboard). Do the harmonies fit the key? Is it as loud as one horn, no louder?
+- [ ] **Your own instrument** (needs a computer with Python and the `mido` package): record two or three notes of
+  something that sustains (a melodica, a whistle, your voice on "aah") as WAV files named by their notes, then, the
+  FM-1 stopped: `python3 tools/dubwise_slots.py instrument put A3.wav E4.wav A4.wav`. On the FM-1: LEAD's SOUND view,
+  the bank with **SAMPLED**, on. Play it. Does it sound like the recording? Does the held note loop smoothly? Is it
+  in tune with the bass? Switch off and on: still there?
 
 Notes:
 

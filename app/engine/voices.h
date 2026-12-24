@@ -20,6 +20,21 @@ void voice_trig(uint32_t ch, int32_t note, uint32_t vel);   /* a hit / a note on
 void voice_locks(uint32_t ch, int32_t tune, int32_t decay);   /* the next hit's step locks (5.8; drums; -8..+7, 0 none) */
 void voice_release(uint32_t ch, int32_t note);   /* a note off (the bass; the drums ring out) */
 int voice_render(uint32_t ch, float *o, uint32_t n);   /* 1: wrote n samples; 0: silent, nothing written */
+/* 10.5: your own sampled instrument on the lead (docs/plan-10.5-sampled-instrument.md): up to 8 zones of 8-bit mu-law
+ * at 22,050 Hz, 16 KB in all, in the pool (the render never reads the flash). The main loop fills the memory between
+ * hold and use (app/instr.c); VL_SAMPLED plays it in place of the built-in voice */
+#define VOICE_INSTR_MAX 16384u
+#define VOICE_INSTR_ZONES 8u
+typedef struct {
+    uint8_t root, lo, hi, trim;                  /* its note; the notes it covers; its level (64: as recorded) */
+    uint16_t off, len, lstart, llen;             /* in the data; the loop (llen 0: none, it plays once) */
+    int8_t fine;                                 /* cents */
+    uint8_t rsv[3];
+} voice_zone_t;
+uint8_t *voice_instr_ram(void);                  /* VOICE_INSTR_MAX bytes: written only between hold and use */
+void voice_instr_hold(void);                     /* none plays (the built-in voice does) */
+void voice_instr_use(const voice_zone_t *z, uint32_t n, const char *name);   /* n 0: none */
+const char *voice_instr_name(void);              /* "" none */
 int32_t voice_sec_note(uint32_t k);              /* (tests, 8.4) the section's under-voice k's note, -1 none */
 int32_t voice_note(uint32_t ch);                 /* the bass's note held, -1 none */
 void voices_panic(void);

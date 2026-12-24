@@ -7,6 +7,8 @@
 #include "dsp.h"
 #include "d808.h"                                /* 7.6: the 808 models, after Plaits */
 #include "plat.h"                                /* PLAT_POOL (7.3: the reed's tables) */
+#include "fxv.h"                                 /* 10.5: the mu-law table */
+#define INSTR_GAIN 1.0f                          /* (10.5: a full-scale recording against the built-in lead) */
 #include "horn_data.h"                           /* 7.7: HORN's bell and horns, fitted (tools/brass/) */
 
 #define SR 44100.0f
@@ -106,6 +108,7 @@ static struct {
     float bright, att, rel, vdepth, spread;
     int inst;                                    /* INST_MELODICA, INST_BRASS, INST_REED (7.3), HORN, LAYER (7.7) */
     int horn;                                    /* (7.7) HORN_TRUMPET, HORN_SAX */
+    int sampled;                                 /* (10.5) 1: the loaded instrument plays */
     float blend;                                 /* (7.7) FM+HORN: HORN's share, 0.5 .. 1 */
     int32_t note;                                /* held, -1 none */
     int on;
@@ -146,6 +149,73 @@ void voices_init(void)
     kick.tmul = rim.tmul = kick.dinv = rim.dinv = 1.0f;
     bass.note = -1;
     kick.amp = rim.amp = hat.amp = bass.amp = 0.0f;
+}
+
+/* 10.5: the sampled instrument (voices.h). A note takes the zone that covers it (else the nearest root) and reads it
+ * from the zone's root's speed, linearly interpolated, round its loop while held and after, under the lead's own
+ * envelope, velocity and vibrato */
+static PLAT_POOL uint8_t ins_ram[VOICE_INSTR_MAX];
+static struct {
+    volatile int held;
+    uint32_t n;
+    voice_zone_t z[VOICE_INSTR_ZONES];
+    char name[9];
+    const float *ulaw;
+    /* the note playing */
+    const uint8_t *d;
+    float pos, inc, gain, end, lend, llen;
+    int on;
+} ins;
+uint8_t *voice_instr_ram(void) { return ins_ram; }
+void voice_instr_hold(void)
+{
+    ins.held = 1;
+    ins.n = 0;
+    ins.on = 0;
+    ins.name[0] = 0;
+}
+void voice_instr_use(const voice_zone_t *z, uint32_t n, const char *name)
+{
+    uint32_t i;
+    n = n > VOICE_INSTR_ZONES ? VOICE_INSTR_ZONES : n;
+    for (i = 0; i < n; i++)
+        ins.z[i] = z[i];
+    for (i = 0; i < 8u && name && name[i]; i++)
+        ins.name[i] = name[i];
+    ins.name[i] = 0;
+    ins.ulaw = fxv_ulaw();
+    ins.on = 0;
+    ins.n = n;
+    ins.held = 0;
+}
+const char *voice_instr_name(void) { return ins.n ? ins.name : ""; }
+static int ins_ready(void) { return ins.n && !ins.held; }
+static void ins_note(int32_t note)               /* (voice_trig) the zone and the speed for this note */
+{
+    uint32_t i, best = 0;
+    int32_t bd = 999;
+    const voice_zone_t *z;
+    for (i = 0; i < ins.n; i++) {
+        int32_t d = note - (int32_t)ins.z[i].root;
+        d = d < 0 ? -d : d;
+        if (note >= (int32_t)ins.z[i].lo && note <= (int32_t)ins.z[i].hi) {
+            best = i;
+            bd = -1;
+            break;
+        }
+        if (d < bd)
+            bd = d, best = i;
+    }
+    z = &ins.z[best];
+    ins.d = ins_ram + z->off;
+    ins.pos = 0.0f;
+    ins.inc = 0.5f * fm_exp2f(((float)(note - (int32_t)z->root) + (float)z->fine * 0.01f) * (1.0f / 12.0f));   /* (22,050 Hz
+                                                  * data at 44.1 kHz) */
+    ins.gain = (float)z->trim * (1.0f / 64.0f);
+    ins.end = (float)z->len - 1.0f;
+    ins.llen = z->llen >= 2u && (uint32_t)z->lstart + z->llen <= z->len ? (float)z->llen : 0.0f;
+    ins.lend = (float)z->lstart + ins.llen;
+    ins.on = z->len >= 2u;
 }
 
 static int sec_mode, sec_n;                      /* 8.4: the horn section (below, with the horn) */
@@ -270,6 +340,7 @@ void voices_config(const int16_t *ev, int tier)
     lead.inst = ev[P_VOICE(CH_LEAD, VL_INST)];
     lead.horn = ev[P_VOICE(CH_LEAD, VL_HORN)] == HORN_SAX ? HORN_SAX : HORN_TRUMPET;
     lead.blend = 0.5f + 0.5f * (float)ev[P_VOICE(CH_LEAD, VL_BLEND)] * (1.0f / 127.0f);
+    lead.sampled = ev[P_VOICE(CH_LEAD, VL_SAMPLED)] && ins_ready();   /* 10.5 (none loaded: the built-in voice) */
     sec_mode = tier == TIER_STUDIO && (lead.inst == INST_HORN || lead.inst == INST_LAYER)   /* 8.4 */
                    ? ev[P_VOICE(CH_LEAD, VL_SECTION)] : SEC_OFF;
     sec_scale = scale_mask(ev[P_KEY_ROOT], ev[P_SCALE]);
@@ -349,6 +420,8 @@ void voice_trig(uint32_t ch, int32_t note, uint32_t vel)
     case CH_LEAD:                                /* mono, the last note wins; the phases run on */
         lead.note = note;
         sec_set(note);                           /* (8.4) */
+        if (ins_ready())
+            ins_note(note);                      /* (10.5) */
         lead.f = midi_hz(note);
         lead.vel = v;
         lead.t = 0.0f;
@@ -867,7 +940,24 @@ static int render_lead(float *o, uint32_t n)
         if (lead.t > 0.3f)                       /* vibrato, after 300 ms (the player's breath settles) */
             vib = lead.vdepth * fm_sin_turns(lead.vib);
         lead.vib = wrap(lead.vib + 4.5f * INV_SR);
-        if (lead.inst == INST_REED) {            /* 7.3: the free reed */
+        if (lead.sampled) {                      /* 10.5: your recordings, in place of the voice */
+            if (ins.on) {
+                uint32_t j = (uint32_t)ins.pos;
+                float fr = ins.pos - (float)j, x0 = ins.ulaw[ins.d[j]], x1 = ins.ulaw[ins.d[j + 1u]];
+                s = (x0 + fr * (x1 - x0)) * ins.gain * INSTR_GAIN;
+                ins.pos += ins.inc * fm_exp2f(vib);
+                if (ins.llen > 0.0f) {
+                    if (ins.pos >= ins.lend - 1.0f)
+                        ins.pos -= ins.llen;     /* (the loop's last sample interpolates to the one after it: the
+                                                  * image's maker keeps the loop's ends matched) */
+                } else if (ins.pos >= ins.end) {
+                    ins.on = 0;                  /* played to its end: the note is over */
+                    lead.note = -1;
+                    lead.amp = 0.0f;
+                }
+            } else
+                s = 0.0f;
+        } else if (lead.inst == INST_REED) {     /* 7.3: the free reed */
             float hard = env * (0.4f + 0.6f * lead.vel), dt, air;   /* (how hard it's blown: the puff's width) */
             uint32_t oc;
             f *= fm_exp2f(vib + 0.003f * (1.0f - env));   /* (sharp as the breath falls: ~2 Hz at A4) */

@@ -1,7 +1,10 @@
 # Plan: your own sampled instrument in a channel (10.5)
 
-**Status: the owner chose memory option A (2026-12-24): 16 KB of pool, the free floor to about 20 KB. The rest of
-the plan waits for the owner's go-ahead to build. No code yet.** It adds a stored format (the instrument's image in the
+**Status: built (2026-12-24, v0.10), on the lead, with memory option A (the owner's choice: 16 KB of pool).**
+`instrument.txt` and `tests/instr_transfer_test.py` are the tests. Differences from the text below: a zone's entry
+is 16 bytes, not 12 (the header 152); the SysEx commands are 55–58 (answers 67–69, 66, 65); the image is not in
+the backup tool's list (the one-shots aren't either: both are kept with `get`). The bass and chord channels are
+not done. It adds a stored format (the instrument's image in the
 flash, and which channel uses it), so the rule in `CLAUDE.md` applies.
 
 ## What it is

@@ -17,6 +17,11 @@
                                                                  beside a backup (fm1_backup.py doesn't carry them)
   python3 tools/dubwise_slots.py shots factory                   the built-in BIM, HORN and LASER back
   python3 tools/dubwise_slots.py shots info FILE                 what a .dwshots file holds
+  python3 tools/dubwise_slots.py instrument put FILE.dwinst      your own sampled instrument for the lead (stopped; an
+                                                                 image from make_instrument.py, or its WAVs: A3.wav ..)
+  python3 tools/dubwise_slots.py instrument get FILE             the FM-1's instrument into FILE (.dwinst)
+  python3 tools/dubwise_slots.py instrument remove               no instrument: the built-in voice
+  python3 tools/dubwise_slots.py instrument info FILE            what a .dwinst file holds
 
 A .dwpatch file is one sound patch (48 bytes, roadmap 5.4; app/patches.c has the layout): one channel's voice.
 A .dws file is the slot exactly as the FM-1's flash holds it: a whole project (the desk, sounds, key, patterns, scenes,
@@ -209,6 +214,82 @@ class ShotsDump:
             self.done = "the FM-1 plays its factory one-shots (none of yours)"
 
 
+def instr_frames(image):                          # (app/instr.c: 56 IDX DATA .., then 57 LEN)
+    frames = []
+    for idx, off in enumerate(range(0, len(image), PIECE)):
+        frames.append(bytes([0xF0, *HDR, 0x56, idx & 0x7F, idx >> 7 & 0x7F]) + pack7(image[off:off + PIECE]) + b"\xF7")
+    n = len(image)
+    frames.append(bytes([0xF0, *HDR, 0x57, n & 0x7F, n >> 7 & 0x7F, n >> 14 & 0x7F, 0xF7]))
+    return frames
+
+
+class InstrDump:
+    """Collects an instrument dump (67 pieces, then 68 LEN or 69 none); done is the image or an error string."""
+
+    def __init__(self):
+        self.parts, self.done = {}, None
+
+    def take(self, f):
+        if len(f) < 6 or f[1:4] != HDR:
+            return
+        if f[4] == 0x67:
+            self.parts[f[5] | f[6] << 7] = unpack7(f[7:-1])
+        elif f[4] == 0x68:
+            n = f[5] | f[6] << 7 | f[7] << 14
+            image = b"".join(self.parts[i] for i in sorted(self.parts))
+            self.done = image if len(image) == n and sorted(self.parts) == list(range(len(self.parts))) else "incomplete"
+        elif f[4] == 0x69:
+            self.done = "the FM-1 has no instrument of yours"
+
+
+def instr_main(o):
+    import make_instrument as I
+    sub, files = o.a, [f for f in (o.b, o.c, o.d) if f] + list(getattr(o, "more", []) or [])
+    if sub == "info":
+        print(I.image_info(open(files[0], "rb").read()))
+        return 0
+    if sub == "put":
+        if not files:
+            sys.exit("instrument put FILE.dwinst, or A3.wav E4.wav ...")
+        image = I.from_wavs(files) if files[0].lower().endswith(".wav") else open(files[0], "rb").read()
+        print(I.image_info(image))
+        if not I.image_info(image).startswith("instrument"):
+            sys.exit(1)
+    inp, out = open_ports(o.port)
+    if sub == "get":
+        if not files:
+            sys.exit("instrument get FILE")
+        d = InstrDump()
+        send(out, bytes([0xF0, *HDR, 0x55, 0xF7]))
+        end = time.time() + 20
+        while d.done is None and time.time() < end:
+            for m in inp.iter_pending():
+                if m.type == "sysex":
+                    d.take(bytes([0xF0, *m.data, 0xF7]))
+            time.sleep(0.005)
+        if not isinstance(d.done, bytes):
+            sys.exit(d.done or "no answer")
+        open(files[0], "wb").write(d.done)
+        print(f"-> {files[0]}: {I.image_info(d.done)}")
+        return 0
+    frames = instr_frames(image) if sub == "put" else [bytes([0xF0, *HDR, 0x58, 0xF7])] if sub == "remove" else None
+    if frames is None:
+        sys.exit("instrument put | get | remove | info")
+    for f in frames:
+        send(out, f)
+        time.sleep(0.02)                          # (a flash write a piece: let it keep up)
+    end, ok = time.time() + 5, None
+    while ok is None and time.time() < end:
+        for m in inp.iter_pending():
+            if m.type == "sysex" and bytes(m.data[:3]) == HDR and m.data[3] in (0x65, 0x66):
+                ok = m.data[3] == 0x66
+        time.sleep(0.01)
+    if not ok:
+        sys.exit("refused (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
+    print("kept: turn the lead's SAMPLED on (its SOUND view) to play it" if sub == "put" else "removed")
+    return 0
+
+
 def shots_main(o):
     import make_oneshots as M
     sub, files = o.a, [f for f in (o.b, o.c, o.d) if f]
@@ -277,17 +358,20 @@ def send(out, frame):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["get", "put", "info", "patch", "shots"])
+    ap.add_argument("cmd", choices=["get", "put", "info", "patch", "shots", "instrument"])
     ap.add_argument("a")
     ap.add_argument("b", nargs="?")
     ap.add_argument("c", nargs="?")
     ap.add_argument("d", nargs="?")
+    ap.add_argument("more", nargs="*")           # (instrument put: more WAVs, up to 8 in all)
     ap.add_argument("--port")
     o = ap.parse_args(argv)
     if o.cmd == "patch":
         return patch_main(o)
     if o.cmd == "shots":
         return shots_main(o)
+    if o.cmd == "instrument":
+        return instr_main(o)
     if o.cmd == "info":
         print(info(open(o.a, "rb").read()))
         return 0

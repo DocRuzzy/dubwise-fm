@@ -404,6 +404,7 @@ static void slot_sx_tick(void)                   /* every frame: a dump's next p
 
 static int pl_sysex(const uint8_t *p, uint32_t n);   /* (patches.c: 31..37, the patches) */
 static int sh_sysex(const uint8_t *p, uint32_t n);   /* (shots.c: 51..54, the one-shots) */
+static int in_sysex(const uint8_t *p, uint32_t n);   /* (instr.c: 55..58, the sampled instrument) */
 static int slot_sysex(const uint8_t *p, uint32_t n)   /* app_sysex: the bytes between F0 and F7; 1: ours */
 {
     uint32_t cmd, s, idx, i, got, off;
@@ -412,6 +413,8 @@ static int slot_sysex(const uint8_t *p, uint32_t n)   /* app_sysex: the bytes be
     cmd = p[3];
     if (cmd >= 0x51u && cmd <= 0x54u)            /* (shots.c: the one-shots) */
         return sh_sysex(p, n);
+    if (cmd >= 0x55u && cmd <= 0x58u)            /* (instr.c: the sampled instrument, 10.5) */
+        return in_sysex(p, n);
     if (n < 5u)
         return 1;
     if ((cmd >= 0x31u && cmd <= 0x37u) || cmd == 0x40u || cmd == 0x41u)   /* (patches.c: the patches, a field set,
