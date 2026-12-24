@@ -406,6 +406,17 @@ static int32_t rec_line(void)            /* the next bar line, fine ticks */
 
 static void rec_say(const char *a, const char *b) { app_say(a, b); }
 
+static int32_t rec_beats_left(void)      /* 11.1: armed, the beats to the pass's line (1 in its last beat) */
+{
+    int32_t d = st.rec_from - eng_fine();
+    return d > 0 ? (d + (int32_t)PPQ - 1) / (int32_t)PPQ : 0;
+}
+static int32_t rec_bar(void)             /* 11.1: recording, the pass's bar now, from 1 */
+{
+    int32_t d = eng_fine() - st.rec_from;
+    return d > 0 ? d / ((int32_t)PPQ * 4) + 1 : 1;
+}
+
 static void rec_start(int armed)         /* a pass: now, or from the next bar line */
 {
     uint32_t ch;
@@ -895,6 +906,8 @@ static uint32_t steps_sig(void)          /* changes whenever the grid would */
 {
     uint32_t h = (uint32_t)st.ch * 7u + st.page * 131u + (uint32_t)(steps_held() + 2) * 7919u + st.rec * 13u
                  + st.armed * 17u + st.kb * 19u
+                 + (st.armed && eng_playing() ? (uint32_t)rec_beats_left() * 6151u : 0u)   /* (11.1: the count-in) */
+                 + (st.rec && eng_playing() ? (uint32_t)rec_bar() * 7349u : 0u)
                  + (dub.btn >> B_HOME & 1u) * 104729u, ch, i;
     for (ch = 0; ch < NCH; ch++) {
         h = h * 31u + (uint32_t)pmeta_pack(ctl_meta_now(ch)) + pat_now((int32_t)ch) * 977u + eng_pat(ch) * 3571u
@@ -988,6 +1001,27 @@ static void steps_draw_centre(void)      /* the channel's page, bigger, with its
             cv_rect(x - 1, 22, 1, 34, C_DIM);   /* the beats (a triplet grid: every 6) */
         if (LVL(s) && s.off)             /* played or nudged off its line: a tick that way */
             cv_rect(x + 6 + s.off * 6 / (grid_fine(ctl_meta_now((uint32_t)st.ch).grid) / 2), 20, 1, 2, C_WHITE);
+    }
+    if (st.rec || st.armed) {            /* 11.1: recording, seen at a glance: a frame, red recording, amber waiting;
+                                          * waiting, the beats to the line, big; recording, the pass's bar */
+        uint16_t c = st.rec ? C_RED : C_AMB;
+        cv_rect(0, 0, 240, 2, c);
+        cv_rect(0, CENTRE_H - 2, 240, 2, c);
+        cv_rect(0, 0, 2, CENTRE_H, c);
+        cv_rect(238, 0, 2, CENTRE_H, c);
+        if (st.armed && eng_playing()) {
+            int32_t left = rec_beats_left();
+            int_text(left, n);
+            cv_rect(196, 2, 42, 24, C_BLACK);
+            cv_text(232 - text_w(&FONT_L, n), 4, &FONT_L, n, C_AMB);
+        } else if (st.rec && eng_playing()) {
+            int_text(rec_bar(), t);
+            text_cat(t, "/");
+            int_text((steps_len() + 15) / 16, n);
+            text_cat(t, n);
+            cv_rect(196, 2, 42, 12, C_BLACK);
+            cv_text(232 - text_w(&FONT_XS, t), 4, &FONT_XS, t, C_RED);
+        }
     }
     cv_blit(0, CENTRE_Y);
 }

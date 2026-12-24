@@ -675,6 +675,23 @@ static void button_press(uint32_t k)
     } else if (k == B_GLO && (dub.btn >> B_HOME & 1u)) {   /* HOME + GLO: redo */
         dub.home_used = 1;
         undo_key(1);
+    } else if (k == B_REC && dub.page == PAGE_DUB && held_mute() >= 0) {   /* 11.1: a channel's key held + REC: record
+                                                  * that channel now: its STEPS page, the keyboard on, a pass armed for
+                                                  * the next line (stopped: the keyboard, and PLAY counts it in) */
+        int32_t ch = held_mute();
+        if (!dub.dbl[ch]) {              /* (the hold is for choosing: the mute stays as it was) */
+            dub.dbl[ch] = 1;
+            ctl_cue(P_CH(ch, CHF_MUTE), dub.m0[ch], act_beats());
+        }
+        st.ch = ch;
+        st.last = -1;
+        dub.page = PAGE_STEPS;
+        if (dub.sound)                   /* (the knobs back on the steps' own) */
+            dub.sound = 0;
+        if (st.kb)                       /* (a keyboard or a pass left on from before, any channel: closed first, so
+                                          * this one starts clean) */
+            kb_off();
+        steps_rec();
     } else if (k == B_REC && (dub.page == PAGE_DUB || dub.page == PAGE_ARRANGE)) {
         song_rec_toggle();
     } else if (k == B_FX) {
