@@ -548,6 +548,7 @@ static void autosave_tick(void)
 
 void app_frame(void)
 {
+    dub_xr_tick();                       /* 9.21: the dropouts since the last frame, heard or silent */
     dub_input();
     ml_tick();                           /* a controller's CCs, learned or applied (midilearn.c) */
     usbh_tick();                         /* the USB port: a computer or a keyboard */
@@ -691,6 +692,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "oldmotion")) {     /* the motion as saved before 4,096 moves: 5,000 (motion.c) */
         mot_oldsave();
+        return 1;
+    }
+    if (!strcmp(cmd, "xrun")) {          /* xrun N: N late blocks, as the device's platform would count (9.21) */
+        dub_xr_test((uint32_t)atoi(a));
         return 1;
     }
     if (!strcmp(cmd, "perfref")) {       /* 9.5: this moment's cost the reference for perf_ratio (the same run) */
@@ -966,6 +971,8 @@ int app_expect(const char *what, int *got)
         *got = eng_playing();
     else if (!strncmp(what, "hit", 3) && what[3] >= '1' && what[3] <= '8' && !what[4])
         *got = (int)eng_seq_hit_at((uint32_t)(what[3] - '1'));   /* hitN: channel N's last hit, samples since PLAY */
+    else if (!strcmp(what, "shed"))          /* 9.H6: 1 while the guard sheds */
+        *got = eng_shed();
     else if (!strcmp(what, "tier"))          /* the guard tier: 0 Studio, 1 Four-track, 2 Seven-inch */
         *got = eng_tier();
     else if (!strcmp(what, "load"))          /* the load, % of the block (the host's ticks) */

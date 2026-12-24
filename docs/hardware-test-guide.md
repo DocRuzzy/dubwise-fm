@@ -132,8 +132,11 @@ Every CPU figure we have is a simulator estimate. Your readings replace them.
 part of the sound costs, then:
 - **TOTAL:** the average load, as a % of what the FM-1 can do.
 - **PEAK:** the heaviest moment in the last 2 seconds.
-- **DROPOUTS:** how many times the sound missed its deadline since switch-on. It only counts up, so note it before
-  and after each test. If it goes up, something dropped out.
+- **DROPOUTS** (from v0.9: heard ones only): how many times the sound missed its deadline while playing, or with
+  echoes still ringing. It only counts up, so note it before and after each test. If it goes up, something dropped out.
+- **SILENT** (from v0.9): the same count while stopped and quiet. Saving writes to the FM-1's memory, which holds the
+  sound for a moment; stopped and silent, nobody hears it. These are expected (a few for each save) and harmless.
+  On v0.8 and before, both were added together under DROPOUTS.
 - **CLOCK:** the chip's speed in MHz.
 - **TIER:** STUDIO (everything), FOUR-TRACK or SEVEN-INCH (the FM-1 simplified the sound because it was working too
   hard).
@@ -198,10 +201,16 @@ PERF page first, then on the DUB page while playing:
 3. **A kit:** stop first (kits load while stopped): **GLO**, **KNOB 1** to **LOAD KIT**, **KNOB 2** picks a kit,
    press **SAVE** (twice if it asks), then **HOME**, **PLAY**.
 4. Open PERF. Did DROPOUTS go up? Did you hear a click at any of these moments?
+5. **Which changes drop out** (from v0.9, the question 9.21 waits on). Playing, note DROPOUTS, then do one kind of
+   change at a time for half a minute and read it again: (a) turning effects on and off on the FX page; (b) PRESET
+   through a channel's patches; (c) scene recalls; (d) nothing at all, for comparison. Write which of them moved
+   **DROPOUTS** (not SILENT): ______
 
 **Then:**
 
 - [ ] **A 30-minute session**, playing and stopped, with no clicks or dropouts (DROPOUTS still the same at the end).
+- [ ] **The quiet step** (from v0.9): on the heavy scene, does the PERF page ever say **TIER (SHEDDING)**? If the
+  B-3 is playing with the FULL Leslie when it does, can you hear it change?
 - [ ] **The guard:** did the TIER ever change by itself? If so, what was playing, and did you hear it change?
 - [ ] **The push can't run away:** turn **KNOB 2 (FB)** all the way up (the bottom line shows INF). Throw the snare
   (hold **White 10** for a bar), and as you let go, hold **Black 3** firmly for 20 seconds. It should ring and

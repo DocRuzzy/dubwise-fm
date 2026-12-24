@@ -9,7 +9,7 @@
 #include <stdint.h>
 
 void chordv_init(void);
-void chordv_config(const int16_t *ev, int tier);   /* tier: TIER_SEVEN thins them (2 skank voices, organ 1+2) */
+void chordv_config(const int16_t *ev, int tier, int shed);   /* tier: TIER_SEVEN thins them (2 skank voices, organ 1+2) */
 void chordv_trig(uint32_t ch, int32_t chord, int32_t voicing, uint32_t vel);   /* ch: CH_SKANK or CH_ORGAN */
 float chordv_rotor(int drum);                      /* the B-3's rotor speed now, Hz (0 the horn, 1 the drum; tests) */
 uint32_t chordv_perc_n(void);                     /* .. its percussion strikes so far (tests) */

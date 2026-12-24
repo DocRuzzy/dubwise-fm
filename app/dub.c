@@ -2179,6 +2179,14 @@ void dub_speak(void)
 #ifdef PLAT_HOST
 static int dub_expect(const char *what, int *got)
 {
+    if (!strcmp(what, "xr_heard")) {             /* 9.21: the dropouts a listener could hear, and the silent ones */
+        *got = (int)xr_heard;
+        return 1;
+    }
+    if (!strcmp(what, "xr_silent")) {
+        *got = (int)xr_silent;
+        return 1;
+    }
     if (!strncmp(what, "led_w", 5))      /* led_wN: white key N's (1-8): 1 dim, 2 bright, 3 blinking (cued) */
         *got = led_state((uint32_t)(atoi(what + 5) - 1) % NCH);
     else if (!strcmp(what, "vel"))       /* the last key's velocity */

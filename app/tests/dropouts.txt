@@ -1,0 +1,50 @@
+# 9.21: the dropouts told apart. The platform counts every late block, and a flash write (interrupts off, the output
+# silenced) is one. Stopped with the sound died away, nobody hears it: SILENT. Playing, or with tails ringing: DROPOUTS.
+# (The host has no late blocks of its own: "xrun N" stands in for the platform's count.)
+wait 600
+listen
+expect xr_heard 0
+expect xr_silent 0
+# stopped and quiet (an autosave's writes): silent
+xrun 3
+wait 50
+expect xr_heard 0
+expect xr_silent 3
+# playing: heard
+tap PLAY
+wait 500
+xrun 2
+wait 50
+expect xr_heard 2
+expect xr_silent 3
+# stopped, the echo still ringing: heard
+param ch1.echo 127
+param ch2.echo 127
+param echo.ret 127
+param echo.fb 110
+wait 1600
+tap PLAY
+wait 200
+expect out_db >-60
+xrun 1
+wait 50
+expect xr_heard 3
+# died away: silent again
+param echo.fb 0
+param ch1.echo 0
+param ch2.echo 0
+wait 6000
+expect out_db <-70
+xrun 4
+wait 50
+expect xr_heard 3
+expect xr_silent 7
+# the PERF page shows both
+tap GLO
+wait 30
+turn K1 14
+wait 30
+said PERFORMANCE
+turn K2 1
+wait 600
+shot dropouts-perf.png
