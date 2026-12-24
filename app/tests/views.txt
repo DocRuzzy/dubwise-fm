@@ -1,0 +1,41 @@
+# 11.2: the screen's modes on the DUB page. LFO: INFO (as it was), SPLIT (the middle a live scene), SHOW (the whole
+# screen a sound system at work). Only the drawing changes: the keys and knobs do what they did. The scene reads the
+# engine's meters, in the main loop.
+wait 600
+listen
+expect view 0
+tap PLAY
+wait 2000
+tap LFO
+wait 30
+said SCREEN SPLIT
+expect view 1
+key w9 down 120
+wait 700
+shot view-split.png
+key w9 up
+tap LFO
+wait 30
+said SCREEN SHOW
+expect view 2
+key w9 down 120
+key b5 down 120 80
+wait 900
+shot view-show.png
+key b5 up
+key w9 up
+# the keys still mute and throw in SHOW: the bass out on the line
+tapkey w3
+wait 3400
+expect eng.ch4.mute 1
+# a knob still turns, and what it says shows for a moment
+turn K2 3
+wait 100
+shot view-show-knob.png
+expect ui.echo.fb >40
+tapkey w3
+tap LFO
+wait 30
+said SCREEN INFO
+expect view 0
+tap PLAY

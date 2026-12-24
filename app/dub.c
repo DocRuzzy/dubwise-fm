@@ -93,6 +93,7 @@ static uint16_t kc_or(uint32_t k, uint16_t c)     /* knob k's colour, or c (OFF:
 static void song_rec_toggle(void);
 static void song_undo_last(void);
 static void song_sync(void);
+static void view_next(void);              /* (scene.c, 11.2: LFO, the screen's mode) */
 static int song_section(uint32_t *from, uint32_t *to);
 static void demo_load(void);
 static void slot_value(char *t, int load);      /* (slots.c: song slots) */
@@ -694,6 +695,8 @@ static void button_press(uint32_t k)
         steps_rec();
     } else if (k == B_REC && (dub.page == PAGE_DUB || dub.page == PAGE_ARRANGE)) {
         song_rec_toggle();
+    } else if (k == B_LFO && dub.page == PAGE_DUB) {   /* 11.2: the screen's mode: INFO, SPLIT, SHOW */
+        view_next();
     } else if (k == B_FX) {
         fx_next(dub.page == PAGE_FX);
         dub.page = PAGE_FX;
@@ -1889,6 +1892,8 @@ static void border_draw(int force)       /* the screen's 2 px edge: the runway's
     }
 }
 
+#include "scene.c"                       /* 11.2: the screen's modes, INFO, SPLIT, SHOW (GPL-3.0-only) */
+
 void dub_draw(void)
 {
     uint32_t now = plat_ms(), b = eng_beat(), cm = cued_mask(), blink = blink_on();
@@ -1969,6 +1974,31 @@ void dub_draw(void)
         dub.foot_sig = foot_sig();
         dub.dirty_foot = 1;
     }
+    if (dub.page == PAGE_DUB && sc.view != VIEW_INFO && !help.up) {   /* 11.2: SPLIT's middle at 20 frames a second,
+                                                  * SHOW's whole screen at 15 */
+        if (now - sc.t >= (sc.view == VIEW_SHOW ? 66u : 50u)) {
+            sc_update(now);
+            if (sc.view == VIEW_SPLIT)
+                dub.dirty_centre = 1;
+            else
+                dub.dirty_hdr = 1;       /* (SHOW: the frame, below) */
+        }
+    }
+    if (dub.page == PAGE_DUB && sc.view == VIEW_SHOW && !help.up) {   /* 11.2 SHOW: the scene is the whole screen */
+        if (dub.page != dub.page_drawn) {
+            dub.page_drawn = dub.page;
+            dub.border_drawn = 0;
+        }
+        if (dub.dirty_hdr || dub.dirty_strips || dub.dirty_centre || dub.dirty_foot) {
+            dub.dirty_hdr = dub.dirty_strips = dub.dirty_centre = dub.dirty_foot = 0;
+            scene_show(now);
+            drew = 1;
+        }
+        if (drew && dub.border)
+            border_draw(1);
+        lights();
+        return;
+    }
     if (dub.dirty_hdr) {
         dub.dirty_hdr = 0;
         draw_header();
@@ -2032,7 +2062,11 @@ void dub_draw(void)
         if (dub.dirty_centre) {
             dub.dirty_centre = 0;
             dub.centre_t = now;
-            draw_centre();
+            if (sc.view == VIEW_SPLIT && !env_view())   /* 11.2: the scene in the middle (the SOUND view's envelopes
+                                                         * still win: they're what the knobs edit) */
+                scene_split(now);
+            else
+                draw_centre();
             drew = 1;
         }
         if (dub.dirty_foot) {
@@ -2127,6 +2161,8 @@ static int dub_expect(const char *what, int *got)
         *got = lands_in();
     else if (!strncmp(what, "turns", 5)) /* turnsN: encoder N's count (plat.h EN_*) */
         *got = dub.turns[atoi(what + 5) % NE];
+    else if (!strcmp(what, "view"))      /* 11.2: the screen's mode, 0 INFO, 1 SPLIT, 2 SHOW */
+        *got = sc.view;
     else if (!strcmp(what, "sound"))     /* the SOUND view's bank, 0: closed (the knobs on the echo) */
         *got = dub.sound;
     else if (!strcmp(what, "page"))
