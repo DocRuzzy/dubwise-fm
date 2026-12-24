@@ -266,11 +266,12 @@ static void setup_draw(int all)          /* the list in the strips' and centre's
         }
         for (i = su_top(); i < SU_N && i < su_top() + SU_ROWS; i++) {
             /* each group its colour, lighter and darker on alternate rows; a bar of it at the row's left */
-            static const uint16_t GC[SG_N][2] = {
-                {RGB(250, 205, 95), RGB(200, 150, 55)},  {RGB(95, 215, 205), RGB(62, 165, 158)},
-                {RGB(250, 105, 95), RGB(200, 72, 66)},   {RGB(120, 180, 255), RGB(80, 132, 215)},
-                {RGB(200, 145, 250), RGB(152, 102, 205)}, {RGB(185, 185, 185), RGB(135, 135, 135)},
-                {RGB(130, 228, 130), RGB(88, 175, 88)}};
+            static const uint16_t GC[SG_N][2] = {   /* (the darker about 55 % of the lighter: the owner, 2026-12-24:
+                                                      * "the difference between dim and bright ... isn't enough") */
+                {RGB(255, 215, 110), RGB(150, 112, 40)}, {RGB(110, 235, 225), RGB(48, 128, 122)},
+                {RGB(255, 125, 115), RGB(160, 58, 52)},  {RGB(140, 195, 255), RGB(62, 104, 175)},
+                {RGB(215, 165, 255), RGB(118, 78, 165)}, {RGB(215, 215, 215), RGB(110, 110, 110)},
+                {RGB(150, 240, 150), RGB(64, 138, 64)}};
             uint32_t item = su_order()[i];
             int32_t y = 16 + (int32_t)(i - su_top()) * 10, cur = (int32_t)item == su_cur;
             uint16_t gc = GC[su_group(item)][i & 1u];
