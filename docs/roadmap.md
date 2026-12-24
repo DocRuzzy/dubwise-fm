@@ -418,6 +418,17 @@ desk its controls or timing. Plan agreed 2026-12-24 ("do 1-4 as you planned"); 1
 | 12.7 | **The Schoolhouse's findings** (`docs/schoolhouse-questions.md`, from planning the lessons) | **Done (2026-12-24)** for Q2, Q3, Q4, Q6. **Q2, a bug:** a run of riddims on KNOB 4 (one step of the history) overflowed the undo ring (1,024 changes; a riddim rewrites hundreds of steps), so the step was dropped whole and the work before it could not be undone to. A step now keeps one entry a key (`undo.c`: the step's existing entry takes the new value), so it is bounded by what it touched, not by how long the knob turned. `undoriddims.txt` (fails on the old code). Cost: a search back through the current step for each change, in the main loop (a riddim click: about 10^5 compares). **Q3:** the cheat sheet, tester guide and help card say KEYS first. **Q4:** a white key held + REC ends by saying where the mute is (KEYS NOT MUTED / MUTED: REC RECORDS). **Q6:** a knob value wider than its column is drawn smaller (the lead's MELODICA ran into BRIGHT). Q1 and Q5: 12.8. |
 | 12.8 | **A rewind during a capture keeps the take; the notes' capture is KEPT** (Schoolhouse Q1, Q5; the owner's two decisions, 2026-12-24) | **Done (2026-12-24).** **Q1:** HOME + PLAY while capturing restarted the take from bar 1 and the longer take was gone. It still restarts (a pull-up plays the tune again), says REWIND, TAKE STARTS AGAIN, and copies the take so far into the capture's undo copy with its length; HOME + REC brings it back (SONG, FIRST TAKE BACK). One copy: the song from before the capture gives way to it. A capture's undo now restores the length too (it did not). No new RAM (the existing `song_undo`). `rewindtake.txt`. **Q5:** SAVE + REC says KEPT n NOTES / KEEP, NOTHING PLAYED; SONG CAPTURE is the song's alone. |
 
+## The SMK-37 Elite, and Dubwise as a controller (the owner, 2026-12-24)
+
+Planned, after the feature freeze. The plan and the draft MIDI list: `docs/plan-13-controller-mode.md` (waits for the
+owner's OK).
+
+| # | Item | State |
+|---|---|---|
+| 13.1 | **Dubwise on the SMK-37 Elite** (the owner will use it most of the time) | **Planned.** Needs the keyboard: its chip is not confirmed (the Pro's is the FM-1's). Faders as the channels' levels, pads as throws. A platform port; `base/` changes go upstream. |
+| 13.2 | **Controller mode**: every desk gesture sent as MIDI when it takes effect (mutes, throws, the Big Knob, the echo, the black keys, scenes, pattern launches), the notes on a channel each, clock and transport | **Planned; the plan waits for an OK** (two new settings: CONTROLLER, DESK CHANNEL). No DSP cost. |
+| 13.3 | **An Ableton Live Set and an MPC template** that answer 13.2, and lessons for both | **Planned**, in dubwise-schoolhouse. The MPC's MIDI-learn reach is unchecked. |
+
 ## Open questions
 
 1. Panel and black-key groupings, and velocity reliability, on the device.
