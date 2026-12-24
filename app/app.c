@@ -16,6 +16,7 @@
 #include "engine/chordv.h"                  /* (the B-3's tables, built in the main loop: 5.15) */
 #include "engine/chaneq.h"                  /* (8.1: the STRIP bank's frequency in Hz) */
 #include "engine/phaser.h"                  /* (tests: phaser_lfo) */
+#include "engine/voices.h"                  /* (tests: voice_sec_note) */
 #include "engine/lpc.h"                     /* (the deejay voice's names: 6.6) */
 #include "engine/params.c"                  /* (GPL-3.0-only: the parameters and the main loop's side of them) */
 #include "engine/control.c"
@@ -1118,6 +1119,8 @@ int app_expect(const char *what, int *got)
             d += 1.0f;
         *got = (int)(1000.0f * (d > 0.5f ? 1.0f - d : d) + 0.5f);
     }
+    else if (!strncmp(what, "sec_note", 8))  /* 8.4: sec_note1 / sec_note2: the section's under-voices' notes (-1: none) */
+        *got = voice_sec_note((uint32_t)(atoi(what + 8) - 1));
     else if (!strcmp(what, "phaser_beat_err")) {   /* the phaser's SYNC 1/4: its sweep against the beat, thousandths of
                                                  * a turn apart (as siren_beat_err) */
         float b = (float)(eng_fine() % (int32_t)PPQ) / (float)PPQ, d = phaser_lfo() - b;

@@ -1,0 +1,107 @@
+# 8.4: the horn section. SECTION on the lead (HORN, FM+HORN) adds horns under the played note: an octave below; a
+# third below; or a third and a sixth below, by the key and scale. The same loudness as one horn (within 2 dB); it
+# ends; no DC. Studio only: the other tiers play one horn. OFF: the one horn as before (lead.txt, unchanged).
+wait 600
+listen
+param ch7.echo 0
+param ch7.spring 0
+param v7.inst 3
+wait 30
+# one horn: the reference
+wav sec-one.wav
+midi 91 45 7F
+wait 30
+expect sec_note1 -1
+wait 870
+midi 81 45 00
+wait 800
+wavstop
+# A minor (the default key): under A4 (69), the third below is F (65), the sixth below C (60)
+param v7.section 3
+wait 30
+wav sec-three.wav
+midi 91 45 7F
+wait 30
+expect sec_note1 65
+expect sec_note2 60
+wait 870
+midi 81 45 00
+wait 800
+expect ch7_db <-80
+wavstop
+# under C (60): A (57) and E (52)
+midi 91 3C 7F
+wait 30
+expect sec_note1 57
+expect sec_note2 52
+midi 81 3C 00
+wait 600
+# 3RDS: one under-voice; OCTAVE: the octave below
+param v7.section 2
+wait 30
+midi 91 45 7F
+wait 30
+expect sec_note1 65
+expect sec_note2 -1
+midi 81 45 00
+wait 600
+param v7.section 1
+wait 30
+wav sec-octave.wav
+midi 91 45 7F
+wait 30
+expect sec_note1 57
+wait 870
+midi 81 45 00
+wait 800
+wavstop
+# another key and scale: C major, under G (67): E (64) and B (59)
+param key 0
+param scale 4
+param v7.section 3
+wait 30
+midi 91 43 7F
+wait 30
+expect sec_note1 64
+expect sec_note2 59
+midi 81 43 00
+wait 600
+# a pentatonic (A minor pentatonic: A C D E G): under A (69), two degrees down is E (64), five down A (57)
+param key 9
+param scale 2
+wait 30
+midi 91 45 7F
+wait 30
+expect sec_note1 64
+expect sec_note2 57
+midi 81 45 00
+wait 600
+# FM+HORN has it too; the melodica and the reed don't
+param v7.inst 4
+wait 30
+midi 91 45 7F
+wait 30
+expect sec_note1 64
+midi 81 45 00
+wait 600
+param v7.inst 0
+wait 30
+midi 91 45 7F
+wait 30
+expect sec_note1 -1
+midi 81 45 00
+wait 600
+# Four-track and Seven-inch: one horn
+param v7.inst 3
+param tier.lock 2
+wait 60
+midi 91 45 7F
+wait 30
+expect sec_note1 -1
+midi 81 45 00
+wait 600
+param tier.lock 0
+# (one horn here: rms -31.4 dBFS; the sections within 2 dB of it)
+#wav sec-one.wav peak<-1 dc<-55 tail<-60 rms>-33.4 rms<-29.4
+#wav sec-three.wav peak<-1 dc<-55 tail<-60 rms>-33.4 rms<-29.4
+#wav sec-octave.wav peak<-1 dc<-55 tail<-60 rms>-33.4 rms<-29.4

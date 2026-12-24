@@ -20,5 +20,6 @@ void voice_trig(uint32_t ch, int32_t note, uint32_t vel);   /* a hit / a note on
 void voice_locks(uint32_t ch, int32_t tune, int32_t decay);   /* the next hit's step locks (5.8; drums; -8..+7, 0 none) */
 void voice_release(uint32_t ch, int32_t note);   /* a note off (the bass; the drums ring out) */
 int voice_render(uint32_t ch, float *o, uint32_t n);   /* 1: wrote n samples; 0: silent, nothing written */
+int32_t voice_sec_note(uint32_t k);              /* (tests, 8.4) the section's under-voice k's note, -1 none */
 int32_t voice_note(uint32_t ch);                 /* the bass's note held, -1 none */
 void voices_panic(void);

@@ -485,6 +485,16 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** â
 - [ ] **Your settings survived the update:** everything you had set in SETUP and on the FX page (and your knob
   colours) is as you left it after installing v0.9 over v0.8. (The settings are stored a new way from v0.9.)
 
+### New in v0.10
+
+- [ ] **The bounce:** press **FX** until the top says **BOUNCE** (the last bank). **KNOB 1 (GENERATIONS)** to 1, then
+  2, then 3, playing. Each should sound denser and darker, like a tape copied again. **KNOB 2 (GROUP)**: DRUMS,
+  DRUMS+BASS, BAND, ALL BUT VOX, ALL. **KNOB 3 (DRIVE)**: how hard. By ear: is one generation too much, three too
+  dark? Read PERF with three generations on ALL.
+- [ ] **The horn section:** **ALGORITHM** to **LEAD**, **EDIT**, **EDIT** again until INST shows; set INST to **HORN**.
+  Keep pressing **EDIT** to the bank with **SECTION**: OCTAVE, 3RDS, 3RDS+6THS. Play the lead (hold **White 7** and
+  press **REC** for its keyboard). Do the harmonies fit the key? Is it as loud as one horn, no louder?
+
 Notes:
 
 ---
