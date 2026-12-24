@@ -364,6 +364,21 @@ until the hardware steps (9.H) are done.
 | 9.H7 | **UI rules from DUB-1** (§8.8) | A large readout of the value being turned, fading after a second; one rule for buttons with several pages. After a player has tried it. |
 | 9.H8 | **Later, to consider** (§8.9, 8.11, 8.12) | Factory content that follows a new version for items never edited (a stored format: a plan first); a set chain of the four slots fired by the player; a Big Knob option MIX BUT KICK AND BASS; the sirens tuned to the key (DUB-1's `en_siren`, GPL, with credit). Not in the freeze. |
 
+## From the other dub firmwares (2026-12-24)
+
+`docs/rival-firmwares-2026-12.md` compares the nine other reggae and dub firmwares for the FM-1. None is a fork of
+Dubwise or contains its code. **The owner (2026-12-24):** add these four to the list. They wait for the feature
+freeze to end, so they come after the hardware steps (9.H).
+
+**Order of work: after 9.H, 10.4 and 10.1 first (sound), then 10.2 (handling); 10.3 only if players ask.**
+
+| # | Item | Plan |
+|---|---|---|
+| 10.1 | **A synare** (DUB-BOX, GPL-3.0: `dub_core.h`, `dub_synare_t`) | A sine with a fast pitch drop and an exponential decay, the late-70s syn-drum "pew", with its own echo send. As a fourth factory one-shot or a kit voice; velocity and pressure as the other black keys. A few lines and a few bytes of state; state its cost and tier when built. Credit DUB-BOX in the header and `CREDITS.md` if its code is adapted. |
+| 10.2 | **A notch at the centre of centred knobs** (DUB-1, GPL-3.0: `ui.c`) | Pan, the strip's EQ and other values centred on 0 stop at 0, and leave it only after a few clicks in a short time, so a live turn doesn't drift off centre. UI only. |
+| 10.3 | **The hand wins over automation** (RIDDIM ROOTS, GPL-3.0 + exception: `rr_fx.c`) | **Mostly built:** touching a control overrides its recorded motion until the bar line (MANUAL, "Take over by hand"). Theirs holds for 4 s after the last touch. Change it only if players find the bar too short. |
+| 10.4 | **Longer echoes in the same memory** (KO DUB, GPL-3.0: `dub_delay_samples()`) | When the echo time is too long for the line at this tempo, run the tape at ½ (¼ …) speed instead of falling back to the next shorter division (`engine.c`, `echo_line_t`): the time asked, with darker repeats. No RAM. Check the change of speed for clicks, and that replays stay bit-exact. |
+
 ## Open questions
 
 1. Panel and black-key groupings, and velocity reliability, on the device.

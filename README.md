@@ -137,9 +137,11 @@ Dubwise stands on other people's open code and published research. Every source 
 
 ## Install and getting back
 
-- **Install:** download `dubwise.fwsc` from [Releases](https://github.com/DocRuzzy/dubwise-fm/releases) and install it
-  with the [Firmware Hub](https://thefirmwarehub.com)'s web installer, or `python3 base/tools/fm1_install.py
-  app/build/dubwise.fwsc`. The boot splash shows the SpIllt Beats mark, and the FM-1 appears on the computer as
+- **Install:** download `dubwise-X.Y.Z.fwsc` (for example `dubwise-0.4.2.fwsc`) from
+  [Releases](https://github.com/DocRuzzy/dubwise-fm/releases) and install it with the
+  [install page](https://docruzzy.github.io/dubwise-fm/install/) or the [Firmware Hub](https://thefirmwarehub.com)'s
+  web installer, or `python3 base/tools/fm1_install.py dubwise-0.4.2.fwsc`. (A local `./build.sh` writes
+  `app/build/dubwise.fwsc` instead.) The boot splash shows the SpIllt Beats mark, and the FM-1 appears on the computer as
   DUBWISE FM-1.
 - **Leave it:** install any other firmware (M-VAVE's V15, or another from the hub) over Dubwise. The package carries
   the update loader, so nothing extra is needed.
