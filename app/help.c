@@ -33,9 +33,9 @@ static const help_card_t HELP[] = {
       "HELD + A WHITE KEY: THAT CHANGE", "NOW, NOT ON THE LINE.", "HOME + PLAY: THE REWIND.",
       "THE SPIN-BACK, THEN BAR 1."}},
     {B_REC, PAGE_STEPS, "REC  (STEPS)",
-     {"PLAYING: RECORD AS YOU PLAY.", "EMPTY PATTERN: FROM THE ONE,", "ONE PASS, THEN IT LOOPS.",
-      "ELSE AT ONCE, UNTIL REC.", "DRUMS: WHITE 1-4 ARE PADS.", "STOPPED: A STEP A NOTE;",
-      "THEN PLAY COUNTS IN A BAR.", "SEQ: BACK TO THE STEPS.", "SETUP: REC QUANTISE, MODE."}},
+     {"ONCE: KEYS. THEY PLAY,", "NOTHING IS WRITTEN.", "AGAIN: RECORD. EMPTY PATTERN:",
+      "FROM THE ONE, ONE PASS, LOOPS.", "ELSE AT ONCE. STOPPED: A STEP", "A NOTE; PLAY COUNTS IN.",
+      "AGAIN: BACK TO KEYS.", "FX: THROW TO THE BAR'S END.", "SAVE+REC: KEEP WHAT YOU PLAYED."}},
     {B_REC, HELP_NONE, "REC",
      {"SONG CAPTURE ON / OFF:", "PLAY, AND EVERY BAR AND", "MOVE IS KEPT AS THE SONG.", "HOME + REC: UNDO.",
       "HOME + GLO: REDO.", "SAVE + REC: CLEAR THE MOVES.", "WHITE 1-8 HELD + REC: RECORD", "THAT CHANNEL NOW."}},
@@ -184,7 +184,9 @@ static int help_input(uint32_t *keys, uint32_t *btn, uint32_t now)
     kp = *keys & ~dub.keys;
     bp = *btn & ~dub.btn;
     if (bp && !kp && *btn == bp && !*keys && !(bp & (bp - 1u))
-        && !(bp == 1u << B_OCTUP && dub.page != PAGE_STEPS)) {   /* one button, on its own (OCT+ held: FILL, 6.7) */
+        && !(bp == 1u << B_OCTUP && dub.page != PAGE_STEPS)
+        && !(bp == 1u << B_FX && dub.page == PAGE_STEPS && st.kb)) {   /* one button, on its own (OCT+ held: FILL,
+                                                  * 6.7; FX held on the keyboard: its throw) */
         uint32_t k = 0;
         while (!(bp >> k & 1u))
             k++;

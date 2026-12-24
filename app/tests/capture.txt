@@ -10,9 +10,7 @@ wait 30
 said STEPS LEAD
 tap PLAY
 wait 600
-# the keyboard on, playing along: REC (a pass armed), REC (off: the keyboard plays on)
-tap REC
-wait 30
+# the keyboard on, playing along: REC (KEYS: the keys play, nothing is written)
 tap REC
 wait 30
 expect rec 0

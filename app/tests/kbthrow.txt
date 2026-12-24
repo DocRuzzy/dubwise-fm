@@ -1,0 +1,64 @@
+# The keyboard's throw (the owner: "a button that throws to echo from wherever I'm at to the end of the bar/loop ...
+# trigger it and then get back to playing", "not on a key of the keyboard but another button"). With the keys on
+# (KEYS or REC), FX throws the channel being played: a tap, from now to the end of the bar, then it lets go by itself;
+# a second tap within 400 ms, to the end of the pattern's loop; held, as long as it is held. Stopped: while held.
+# FX opens the FX page as ever when the keyboard is off.
+wait 600
+listen
+# the lead's keys, playing (75 BPM: a bar is 3.2 s)
+key w6 down 80
+wait 30
+tap REC
+wait 30
+key w6 up
+wait 30
+said KEYS PLAY: REC RECORDS
+tap PLAY
+wait 1000
+expect eng.ch7.throw 0
+# a tap: thrown at once, to the bar's end (3.2 s), then off by itself
+tap FX
+wait 60
+said THROW TO THE BAR'S END
+expect page 1
+expect eng.ch7.throw 1
+shot kbthrow.png
+wait 1900
+expect eng.ch7.throw 1
+wait 400
+expect eng.ch7.throw 0
+# the notes played meanwhile go to the echo: a note, thrown
+tap FX
+wait 40
+key w8 down 110 0
+wait 150
+key w8 up
+wait 700
+expect echo_ret_db >-70
+wait 2500
+expect eng.ch7.throw 0
+# held past the bar's end: on until it is let go
+wait 1000
+press FX
+wait 3400
+expect eng.ch7.throw 1
+release FX
+wait 60
+expect eng.ch7.throw 0
+tap PLAY
+wait 600
+# stopped: while held
+press FX
+wait 60
+said THROW WHILE HELD
+expect eng.ch7.throw 1
+release FX
+wait 60
+expect eng.ch7.throw 0
+# the keyboard off (SEQ): FX is the FX page again
+tap SEQ
+wait 30
+expect kb 0
+tap FX
+wait 30
+expect page 4

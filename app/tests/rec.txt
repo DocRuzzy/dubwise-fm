@@ -15,7 +15,13 @@ release HOME
 wait 30
 expect ui.ch4.pat 1
 tap PLAY
-wait 400
+wait 200
+# REC: the keys (nothing written); REC again: the pass
+tap REC
+wait 30
+said KEYS PLAY: REC RECORDS
+expect rec 0
+wait 90
 tap REC
 wait 30
 said ON THE ONE
@@ -100,6 +106,9 @@ wait 30
 tap REC
 wait 30
 expect kb 1
+expect rec 0
+tap REC
+wait 30
 expect rec 2
 expect step2_1 0
 tap PLAY
@@ -107,11 +116,10 @@ wait 50
 # stopped, the keyboard on: PLAY counts in a bar, then records; a pad played 3 ticks before the line starts it
 tap REC
 wait 30
-expect kb 0
-tap REC
-wait 30
-said KEYBOARD ON
-wait 70
+said REC STEP BY STEP
+expect kb 1
+# (PLAY again within 0.4 s of the stop would cut the tails instead)
+wait 300
 tap PLAY
 wait 200
 expect rec 1

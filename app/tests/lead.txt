@@ -70,9 +70,13 @@ tap SEQ
 tapkey b6
 wait 30
 said STEPS LEAD
+# (REC: the keys; REC again, stopped: a note a step)
 tap REC
 wait 30
-said KEYBOARD ON
+said KEYS PLAY: REC RECORDS
+tap REC
+wait 30
+said REC STEP BY STEP
 key 4 down
 wait 50
 expect note7_1 57

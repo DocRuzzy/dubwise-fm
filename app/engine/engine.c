@@ -1147,9 +1147,41 @@ void eng_init(void)
 }
 
 /* ------------------------------------------------------------- sequencer --- */
+/* SONG: SECTION (the owner, 2026-12-24: stay looped in one part of the song): the song plays, but at the end of the
+ * section the playhead is in (the bar before the next marker, or the song's end) it goes back to that section's first
+ * bar, over and over, its bars' mutes, scenes, patterns and motion with it. Back to LOOP or ONCE, it plays on from
+ * where it is. song_shift is how far the song's bar is behind the transport's (the sum of those jumps back). */
+static int32_t song_shift;
+static int song_marked(uint32_t b) { return b < SONG_BARS && (song[b].flags & BAR_SECTION) != 0; }
+static uint32_t song_sect_start(uint32_t b)      /* the first bar of the section bar b is in */
+{
+    while (b > 0u && !song_marked(b))
+        b--;
+    return b;
+}
+static uint32_t song_after(uint32_t b, uint32_t len)   /* the bar played after b, by the mode */
+{
+    uint32_t nb = b + 1u;
+    if (ev[P_SONG_MODE] == SONG_SECTION && (nb >= len || song_marked(nb)))
+        return song_sect_start(b);
+    return nb < len ? nb : 0u;
+}
+
 static void song_line(uint32_t bar)             /* a bar's line: the song captured or played */
 {
     uint32_t len = (uint32_t)ev[P_SONG_LEN], b = bar;
+    if (bar == 0u || ev[P_SONG_MODE] == SONG_OFF || ev[P_SONG_REC])
+        song_shift = 0;
+    else if (len) {                              /* (playing the song: its bar, the jumps back taken off) */
+        int32_t pos = (int32_t)bar - song_shift;
+        if (ev[P_SONG_MODE] == SONG_SECTION && pos > 0
+            && ((uint32_t)pos >= len || (song_marked((uint32_t)pos) && song_bar_now == (uint32_t)pos - 1u))) {
+            uint32_t start = song_sect_start((uint32_t)pos - 1u);
+            song_shift += pos - (int32_t)start;
+            pos = (int32_t)start;
+        }
+        b = (uint32_t)(pos < 0 ? 0 : pos);
+    }
     if (ev[P_SONG_REC]) {                        /* capture: this bar holds what the desk is now */
         if (bar < SONG_BARS) {                   /* (a pass from the top is the song: its length, what it took) */
             song_capture(bar, ev, scene_fired);
@@ -1160,7 +1192,7 @@ static void song_line(uint32_t bar)             /* a bar's line: the song captur
         mot_line(bar < SONG_BARS ? (int32_t)bar : -1, 1, ev);
     } else if (ev[P_SONG_MODE] != SONG_OFF) {   /* playback */
         int sc;
-        if (bar >= len) {
+        if (b >= len) {
             if (ev[P_SONG_MODE] == SONG_ONCE) {  /* the end: stop (the UI follows) */
                 t_playing = 0;
                 ev[P_PLAY] = 0;
@@ -1168,7 +1200,7 @@ static void song_line(uint32_t bar)             /* a bar's line: the song captur
                 mot_release();
                 return;
             }
-            b = bar % len;
+            b = len ? b % len : 0u;
         }
         song_bar_now = b;
         mot_line((int32_t)b, 0, ev);
@@ -1179,8 +1211,8 @@ static void song_line(uint32_t bar)             /* a bar's line: the song captur
             song_apply(b, ev);
         }
         evlog_diff();
-        if (b + 1u < len || ev[P_SONG_MODE] == SONG_LOOP) {   /* the next bar's patterns: known a bar ahead */
-            uint32_t nb = b + 1u < len ? b + 1u : 0u, ch;
+        if (b + 1u < len || ev[P_SONG_MODE] != SONG_ONCE) {   /* the next bar's patterns: known a bar ahead */
+            uint32_t nb = song_after(b, len), ch;
             const song_bar_t *s = &song[nb % SONG_BARS];
             int32_t line = (int32_t)((bar + 1u) * 4u * PPQ);
             if ((s->flags & BAR_SET) && s->scene && s->scene <= NSCENES && scenes[s->scene - 1u].used

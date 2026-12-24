@@ -1,6 +1,8 @@
-# 11.1: hold a channel's white key and press REC on the DUB page: that channel's STEPS page, the keyboard on, and a
-# pass (recording at once on a pattern with steps; armed for the next bar line, with the count-in, on an empty one).
-# The mute stays as it was. REC alone is still the song's capture. Stopped: the keyboard on, PLAY counts the pass in.
+# 11.1, and the keyboard's states (the owner: playing an instrument without recording had no direct way): hold a
+# channel's white key and press REC on the DUB page: that channel's STEPS page with the keys on (KEYS: they play,
+# nothing is written). REC again records: a pass at once on a pattern with steps; armed for the next bar line, with
+# the count-in, on an empty one; stopped, step by step. REC again: KEYS. The mute stays as it was. REC alone on the
+# DUB page is still the song's capture.
 wait 600
 listen
 expect page 0
@@ -11,10 +13,18 @@ tap REC
 wait 30
 key w3 up
 wait 30
-said KEYBOARD ON: PLAY COUNTS IN
+said KEYS PLAY: REC RECORDS
 expect page 1
 expect kb 1
 expect eng.ch4.mute 0
+# a key plays its note and writes nothing
+expect step4_1 0
+key w0 down 100 0
+wait 60
+key w0 up
+wait 30
+expect recorded 0
+shot recshort-keys.png
 tap HOME
 wait 30
 # playing, the lead (an empty pattern): armed for the line, the count-in on the screen
@@ -25,6 +35,11 @@ wait 30
 tap REC
 wait 30
 key w6 up
+wait 30
+said KEYS PLAY: REC RECORDS
+expect rec 0
+expect kb 1
+tap REC
 wait 30
 said REC ON THE ONE: ONE PASS
 expect page 1

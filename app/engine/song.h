@@ -10,7 +10,7 @@
 #include "riddim.h"
 
 #define SONG_BARS 512                            /* 28 min at 72 BPM, 15 at 140 */
-enum { SONG_OFF, SONG_ONCE, SONG_LOOP, SONG_N };
+enum { SONG_OFF, SONG_ONCE, SONG_LOOP, SONG_SECTION, SONG_N };   /* SECTION: the section playing, round and round */
 enum { BAR_SET = 1, BAR_SECTION = 2, BAR_PATS = 4 };   /* song_bar_t.flags */
 #define SECTIONS 15                              /* the black keys' 11, and HOME + black 1-4: the dub-plate words */
 #define SECTION_KEYS 11

@@ -719,8 +719,19 @@ static void button_press(uint32_t k)
         steps_rec();
     } else if (k == B_REC && (dub.page == PAGE_DUB || dub.page == PAGE_ARRANGE)) {
         song_rec_toggle();
+    } else if (k == B_LFO && (dub.btn >> B_HOME & 1u)) {   /* HOME + LFO, any page: the song's mode, without going to
+                                                           * ARRANGE: OFF (the patterns loop), ONCE, LOOP, SECTION */
+        static const char *const SM[SONG_N] = {"OFF: PATTERNS LOOP", "ONCE", "LOOP", "SECTION: THIS PART LOOPS"};
+        dub.home_used = 1;
+        ctl_set(P_SONG_MODE, (ctl_get(P_SONG_MODE) + 1) % SONG_N);
+        set_dirty = 1;
+        dub.dirty_hdr = 1;
+        app_say("SONG", SM[ctl_get(P_SONG_MODE) % SONG_N]);
     } else if (k == B_LFO && dub.page == PAGE_DUB) {   /* 11.2: the screen's mode: INFO, SPLIT, SHOW */
         view_next();
+    } else if (k == B_FX && dub.page == PAGE_STEPS && st.kb) {   /* the keyboard's throw (steps.c): this channel to
+                                                                 * the echo, to the bar's end, without leaving the keys */
+        kb_throw_press();
     } else if (k == B_FX) {
         fx_next(dub.page == PAGE_FX);
         dub.page = PAGE_FX;
@@ -797,6 +808,10 @@ static void button_release(uint32_t k)
 {
     if (simple_ate >> k & 1u) {                  /* (9.H3: asleep when pressed) */
         simple_ate &= ~(1u << k);
+        return;
+    }
+    if (k == B_FX && kt.held) {                  /* (the keyboard's throw let go) */
+        kb_throw_release();
         return;
     }
     if (k == B_PLAY && ctl_get(P_SPIN))
@@ -1568,7 +1583,8 @@ static void draw_header(void)            /* tempo, transport, the cycle bar, bar
         x = cv_text(6, 4, &FONT_B, msg.text[0], C_WHITE);
         cv_text(x + 8, 4, &FONT_B, msg.text[1], C_HI);
     } else {
-        uint32_t i, gaps = r.cyc / 4u - 1u, segw, w = 98u - (ctl_get(P_LOCK) ? 22u : 0u) - (eng_tier() ? 20u : 0u);
+        uint32_t i, gaps = r.cyc / 4u - 1u, segw, w = 98u - (ctl_get(P_LOCK) ? 22u : 0u) - (eng_tier() ? 20u : 0u)
+                                                                  - (ctl_get(P_SONG_MODE) ? 26u : 0u);
         int32_t bx;
         tempo_text(t);
         x = cv_text(4, 4, &FONT_B, t, C_WHITE);
@@ -1602,6 +1618,12 @@ static void draw_header(void)            /* tempo, transport, the cycle bar, bar
         if (eng_tier()) {                /* the guard tier's badge: 4T, 7" */
             const char *c = eng_tier() == TIER_FOUR ? "4T" : "7IN";
             cv_rect(x + 3, 5, text_w(&FONT_T, c) + 4, 14, C_RED);
+            x = cv_text(x + 5, 6, &FONT_T, c, C_BLACK);
+        }
+        if (ctl_get(P_SONG_MODE)) {      /* the song's mode, so a loop is never a guess: 1X, LOOP, SECT (HOME + LFO) */
+            static const char *const SM[SONG_N] = {"", "1X", "LOOP", "SECT"};
+            const char *c = SM[ctl_get(P_SONG_MODE) % SONG_N];
+            cv_rect(x + 3, 5, text_w(&FONT_T, c) + 4, 14, RGB(90, 160, 255));
             x = cv_text(x + 5, 6, &FONT_T, c, C_BLACK);
         }
         if (ctl_get(P_FILL)) {           /* FILL held (6.7) */
