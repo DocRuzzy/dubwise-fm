@@ -1,0 +1,27 @@
+# 9.H2: the spring on the second core (fm1.toml cpu2, cpu2_fallback). Running: the spring is its job (c2_pct, the
+# PERF page's SPRING 2) and the first core's SPRING part is only its wait. Held, as the device's fallback holds it after
+# a failure: the first core runs the spring itself, as before. (The simulator runs the job at once, in order, so its
+# time shows in ECHO here; on the device the two run side by side.) tests/cpu2_same_test.py: the sound is the same.
+wait 600
+listen
+expect cpu2 1
+param ch2.spring 127
+param spring.decay 100
+tap PLAY
+wait 1500
+perf reset
+wait 4000
+expect c2_pct >20
+expect perf_ch11 <20
+tap PLAY
+cpu2 0
+expect cpu2 0
+wait 600
+tap PLAY
+wait 1500
+perf reset
+wait 4000
+expect perf_ch11 >50
+tap PLAY
+cpu2 1
+expect cpu2 1

@@ -6,6 +6,7 @@
  * unity build: dub.c includes it. */
 
 static uint32_t perf_t;
+#define CPU2_STACK 2048u                         /* 9.H2: fm1.toml's cpu2_stack (keep the two in step) */
 static uint32_t perf_pk[8], perf_pki;
 static uint32_t perf_tot10;                      /* (tests: ui.perf.total) the TOTAL the page last showed, tenths of a % */               /* 9.11: the costliest block in each of the last eight draws (2 s) */
 
@@ -43,11 +44,16 @@ static void perf_draw(int all)
     perf_tot10 = tot;
     CV_BANDS(PAGE_H, C_BLACK) {                 /* (in two halves: the canvas holds 76 rows) */
         cv_text(6, 2, &FONT_XS, "PERF", C_GRAY);
-        cv_text(234 - text_w(&FONT_T, PERF_NOTE), 4, &FONT_T, PERF_NOTE, C_DIM);
+        {                                        /* 9.H2: the cores: 2CPU (the spring on the second), 1CPU */
+            const char *note = plat_cpu2_on() ? PERF_NOTE " 2CPU" : PERF_NOTE " 1CPU";
+            cv_text(234 - text_w(&FONT_T, note), 4, &FONT_T, note, plat_cpu2_on() ? C_DIM : C_AMB);
+        }
         for (i = 0; i < sizeof SHOW; i++) {          /* a bar a part, 25 % full width */
-            uint32_t p = part_pct10(SHOW[i]);
+            int c2 = SHOW[i] == PART_SPRING && plat_cpu2_on();   /* 9.H2: the spring's own cost on the second core
+                                                                 * (the first's wait for it is in TOTAL) */
+            uint32_t p = c2 ? eng_c2_pct10() * PERF_SCALE : part_pct10(SHOW[i]);
             int32_t y = 18 + (int32_t)i * 10, w = (int32_t)(p * 150u / 250u);
-            cv_text(6, y - 2, &FONT_T, NAME[i], C_GRAY);
+            cv_text(6, y - 2, &FONT_T, c2 ? "SPRING 2" : NAME[i], C_GRAY);
             cv_rect(56, y, w > 150 ? 150 : w, 7, C_HI);
             int_text((int32_t)(p / 10u), t);
             text_cat(t, ".");
@@ -101,7 +107,20 @@ static void perf_draw(int all)
                                                   * measured (the simulator). Amber under 512 B, red under 256 */
         static const char *const SK[] = {"M ", "I "};
         int k;
-        cv_text(180, 4, &FONT_XS, "STACK", C_GRAY);
+        {                                        /* 9.H2: the second core's stack beside the label, "STACK 2 n": its
+                                                  * bytes never used of fm1.toml's cpu2_stack (2048), as M and I */
+            uint32_t used = plat_cpu2_stack();
+            t[0] = 0;
+            text_cat(t, "STACK");
+            if (used) {
+                int32_t left = (int32_t)CPU2_STACK - (int32_t)used;
+                text_cat(t, " 2 ");
+                int_text(left, n);
+                text_cat(t, n);
+                cv_text(180, 4, &FONT_XS, t, left < 256 ? C_RED : left < 512 ? C_AMB : C_GRAY);
+            } else
+                cv_text(180, 4, &FONT_XS, t, C_GRAY);
+        }
         for (k = 0; k < 2; k++) {
             int32_t v = plat_stack_least_ever(k == 0 ? PLAT_STK_MAIN : PLAT_STK_IRQ);
             if (v < 0)

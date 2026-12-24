@@ -125,6 +125,23 @@ static void trig(uint32_t ch, int32_t note, uint32_t vel)   /* a voice struck: a
         sgate_key();
 }
 static float sret_last[ENG_BLOCK];               /* the spring's return a block ago: into the echo (cross-send) */
+static int16_t eret_last[ENG_BLOCK];             /* 9.H2: the echo's return a segment ago: into the spring (cross-send);
+                                                  * 16 bits (a send: -96 dB is plenty; half the RAM) */
+static uint32_t eret_last_n;
+/* 9.H2: the spring on the second core (fm1.toml cpu2, cpu2_fallback). It needs nothing of this segment's echo (the
+ * echo's return reaches it a segment late, as the spring's reaches the echo), so the second core runs it while the
+ * first runs the echo and its return; the first waits for it before the returns are mixed. Off, given up or barred:
+ * the first core runs it itself, as before. The job's own time (its core's ticks) for the PERF page */
+static uint32_t spring_n;
+static volatile uint32_t c2_ticks;               /* (written by the second core only; read after the wait) */
+static uint32_t c2_seen, c2_avg, c2_peak;        /* (the first core's: the job's ticks a block, x16 average, peak) */
+static void spring_job(uint32_t arg)
+{
+    uint32_t t0 = plat_ticks24();
+    (void)arg;
+    spring_run(sbus, sret, sretr, spring_n);
+    c2_ticks += plat_ticks24() - t0;
+}
 static uint32_t sret_last_n;
 static ramp_t xs_e2s, xs_s2e;                    /* the cross-sends' levels (P1.3) */
 #define XS_LOOP_CAP 0.5f                         /* echo -> spring -> echo: their product at most this */
@@ -263,11 +280,25 @@ static void prof_block(void)                     /* the block done: averages and
     }
     if (blk > blk_peak)
         blk_peak = blk;
+    {                                            /* 9.H2: the second core's job this block */
+        uint32_t c = c2_ticks, d = c - c2_seen;
+        c2_seen = c;
+        c2_avg = c2_avg - (c2_avg >> 4) + d;
+        if (d > c2_peak)
+            c2_peak = d;
+    }
     blk_sum += blk;                              /* (9.5: the mean since eng_prof_reset, for ratios that hold still) */
     blk_n++;
     tier_track(total);
 }
 eng_prof_t eng_prof(uint32_t part) { return part < NPARTS ? prof[part] : prof[0]; }
+uint32_t eng_c2_pct10(void) { return c2_avg / 16u * 1000u / ENG_BLOCK_TICKS; }   /* 9.H2: tenths of a % */
+uint32_t eng_c2_peak_take(void)                  /* 9.H2: the second core's costliest job since the last call, ticks */
+{
+    uint32_t p = c2_peak;
+    c2_peak = 0;
+    return p;
+}
 uint32_t eng_block_peak_take(void)               /* 9.11: the costliest block since the last call, ticks; then from 0 */
 {
     uint32_t p = blk_peak;
@@ -1686,24 +1717,47 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
         s->peak = pk;                            /* (the block's last part: a meter, not a measurement) */
         prof_mark(PART_MIX);
     }
-    if (sret_last_n) {                           /* the spring's return into the echo (a block late) */
-        uint32_t m = sret_last_n < n ? sret_last_n : n;
+    if (eret_last_n) {                           /* the echo's return into the spring (9.H2: a segment late, as the
+                                                  * spring's into the echo, so the spring can run beside the echo) */
+        uint32_t m = eret_last_n < n ? eret_last_n : n;
         for (i = 0; i < m; i++)
-            ebus[i] += ramp_next(&xs_s2e) * sret_last[i];
+            sbus[i] += ramp_next(&xs_e2s) * ((float)eret_last[i] * (1.0f / 32768.0f));
     }
-    echo_run(ebus, eret, eretr, n);
-    prof_mark(PART_ECHO);
-    if (xs_e2s.g != 0.0f || xs_e2s.left)         /* the echo's return into the spring */
-        for (i = 0; i < n; i++)
-            sbus[i] += ramp_next(&xs_e2s) * eret[i];
-    if (ph_on == PH_ECHO)                        /* the phaser on the echo's return */
-        phaser_run(eret, eretr, n);
-    if (ev[P_HPF_ON] == HPF_ON_ECHO) {           /* the Big Knob on the echo's return */
-        bigknob_run(&bk, eret, n);
-        bigknob_run(&bkr, eretr, n);
+    {
+        int handed;
+        spring_n = n;
+        handed = plat_cpu2_on() && plat_cpu2_run(spring_job, 0u);   /* 9.H2: the second core, if it's there */
+        if (!handed) {
+            spring_run(sbus, sret, sretr, n);
+            prof_mark(PART_SPRING);
+        }
+        if (sret_last_n) {                       /* the spring's return into the echo (a block late) */
+            uint32_t m = sret_last_n < n ? sret_last_n : n;
+            for (i = 0; i < m; i++)
+                ebus[i] += ramp_next(&xs_s2e) * sret_last[i];
+        }
+        echo_run(ebus, eret, eretr, n);
+        if (xs_e2s.g != 0.0f || xs_e2s.left) {   /* (the raw return, before the phaser and the Big Knob, as before) */
+            for (i = 0; i < n; i++) {
+                float v = eret[i] * 32768.0f;
+                eret_last[i] = (int16_t)(v > 32767.0f ? 32767.0f : v < -32768.0f ? -32768.0f : v);
+            }
+            eret_last_n = n;
+        } else
+            eret_last_n = 0;
+        if (ph_on == PH_ECHO)                    /* the phaser on the echo's return */
+            phaser_run(eret, eretr, n);
+        if (ev[P_HPF_ON] == HPF_ON_ECHO) {       /* the Big Knob on the echo's return */
+            bigknob_run(&bk, eret, n);
+            bigknob_run(&bkr, eretr, n);
+        }
+        prof_mark(PART_ECHO);
+        if (handed) {                            /* the second core's spring: waited for (the wait counts as SPRING) */
+            if (plat_cpu2_wait() < 0)            /* given up (cpu2_fallback): the job dropped, so here, now */
+                spring_run(sbus, sret, sretr, n);
+            prof_mark(PART_SPRING);
+        }
     }
-    spring_run(sbus, sret, sretr, n);
-    prof_mark(PART_SPRING);
     for (i = 0; i < n; i++)
         sret_last[i] = 0.5f * (sret[i] + sretr[i]);
     sret_last_n = xs_s2e.g != 0.0f || xs_s2e.left ? n : 0u;
