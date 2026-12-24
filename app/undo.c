@@ -52,6 +52,22 @@ static void undo_watch(uint32_t key, int32_t old, int32_t nw)   /* control.c: ea
         return;
     if (undo_cur < undo_n)                           /* a new change: the redo is gone */
         undo_n = undo_cur;
+    if (!undo_new && undo_n) {                   /* the step going on already changed this: its entry takes the new
+                                                  * value (the first "was" stays), so a step never holds more than one
+                                                  * entry a key. A run of riddims on KNOB 4 is one step, and each riddim
+                                                  * rewrites hundreds of the same steps: twelve of them once overflowed
+                                                  * the ring and took the work before them out of reach (Schoolhouse
+                                                  * Q2). */
+        uint32_t i = undo_n;
+        while (i-- > 0u) {
+            if (undo_ring[i].key == (uint16_t)key) {
+                undo_ring[i].now = nw;
+                return;
+            }
+            if (undo_ring[i].start)
+                break;
+        }
+    }
     if (undo_n == UNDO_N) {
         undo_drop_oldest();
         if (undo_n == UNDO_N) {                    /* (a step bigger than the whole ring: nothing kept of it) */

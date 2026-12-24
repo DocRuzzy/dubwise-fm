@@ -1,0 +1,34 @@
+# Schoolhouse Q2: a run of riddims on KNOB 4 is one step of the history, and it must not push your own work out of it.
+# Each riddim rewrites hundreds of the same steps; twelve in a row once overflowed the ring (1,024 changes), so undo
+# stopped at a riddim passed on the way and the kick added before was gone. A step now keeps one entry a key.
+wait 600
+listen
+tap SEQ
+wait 30
+# an own step: the kick's step 3 (one drop has no kick there)
+expect step1_3 0
+tapkey w2
+wait 30
+expect step1_3 2
+wait 800
+# twelve riddims, quickly: one step
+turn K4 12 40
+wait 800
+# one undo: the riddim it began on, the own step still there
+press HOME
+tap REC
+release HOME
+wait 30
+expect step1_3 2
+# the next: the own step
+press HOME
+tap REC
+release HOME
+wait 30
+expect step1_3 0
+# and redo brings both back
+press HOME
+tap GLO
+release HOME
+wait 30
+expect step1_3 2

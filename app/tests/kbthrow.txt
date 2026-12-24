@@ -12,7 +12,7 @@ tap REC
 wait 30
 key w6 up
 wait 30
-said KEYS PLAY: REC RECORDS
+said KEYS NOT MUTED: REC RECORDS
 tap PLAY
 wait 1000
 expect eng.ch7.throw 0

@@ -717,6 +717,8 @@ static void button_press(uint32_t k)
                                           * this one starts clean) */
             kb_off();
         steps_rec();
+        /* (the key's press said MUTE or UNMUTE, and the hold took it back: say where the mute is now) */
+        app_say("KEYS", dub.m0[ch] ? "MUTED: REC RECORDS" : "NOT MUTED: REC RECORDS");
     } else if (k == B_REC && (dub.page == PAGE_DUB || dub.page == PAGE_ARRANGE)) {
         song_rec_toggle();
     } else if (k == B_LFO && (dub.btn >> B_HOME & 1u)) {   /* HOME + LFO, any page: the song's mode, without going to
@@ -1861,7 +1863,14 @@ static void draw_footer(void)            /* the four knobs: the echo's, or the h
         } else
             cv_text(x, 4, &FONT_XS, ch >= 0 ? FOCUS_LABEL[i] : KNOB_LABEL[i], kc_or(KC_KNOB(i), ch >= 0 ? C_AMB : C_GRAY));
         knob_value(i, ch, t);
-        cv_text(x, 18, &FONT_B, t, i == 1u && ch < 0 && eng_echo_g() >= 1.0f ? C_RED : C_HI);
+        {                                /* (a value too wide for its knob's column, as the lead's MELODICA, goes
+                                          * smaller, so it never runs into the next one) */
+            uint16_t c = i == 1u && ch < 0 && eng_echo_g() >= 1.0f ? C_RED : C_HI;
+            if (text_w(&FONT_B, t) <= 56)
+                cv_text(x, 18, &FONT_B, t, c);
+            else
+                cv_text(x, 23, text_w(&FONT_XS, t) <= 56 ? &FONT_XS : &FONT_T, t, c);
+        }
     }
     if (ch >= 0)
         cv_text(234 - text_w(&FONT_T, CH_NAME[ch]), 4, &FONT_T, CH_NAME[ch], C_AMB);

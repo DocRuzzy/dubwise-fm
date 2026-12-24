@@ -33,7 +33,12 @@ riddim first.
 
 *Affects lesson 6.*
 
-**Answer:**
+**Answer:** No, and it was a bug; the cause was as you read it. A run of riddims on KNOB 4 is one step of the history, each
+riddim rewrites hundreds of the same steps, and twelve overflowed the ring, so the step was dropped whole and took
+what came before it out of reach. Fixed (roadmap 12.7): a step of the history now keeps one entry for each thing it
+changed, so a run of any length undoes in one step and the work before it is still there. `app/tests/undoriddims.txt`
+does your twelve clicks and fails on the old code. The manual's warning to choose the riddim first can come out once
+the lessons are on the release with this fix (see Q7). Simulator only.
 
 ### Q3. Is KEYS first, then REC to record, the final behaviour of "hold a white key + REC"?
 
@@ -49,7 +54,9 @@ If KEYS first is final, should these change too?
 
 *Affects lessons 7 and 8.*
 
-**Answer:**
+**Answer:** Yes, KEYS first is final (the owner's request of 2026-12-24: a way to play without recording). The three places
+are corrected: the cheat sheet's first ten minutes, the hardware test guide's section 8 (now "Play a channel now, then
+record it"), and the help card ("WHITE 1-8 HELD + REC: PLAY THAT CHANNEL (KEYS).").
 
 ### Q4. Should the screen reader say MUTE LEAD when you hold White 7 for its keyboard?
 
@@ -58,7 +65,9 @@ that the mute was taken back.
 
 *Affects lessons 7 and 8.*
 
-**Answer:**
+**Answer:** No. The key's press says MUTE or UNMUTE before the firmware can know REC is coming, so that stays, but the hold now
+ends by saying where the mute is: **KEYS NOT MUTED: REC RECORDS** (or KEYS MUTED: REC RECORDS for a channel that was
+muted before the hold). Roadmap 12.7.
 
 ### Q5. Could one of the two "captures" have another name?
 
@@ -76,7 +85,8 @@ ALGORITHM to LEAD, EDIT twice: on LEAD BANK 1 the bottom line reads MELODICA64, 
 
 *Affects lesson 11's pictures.*
 
-**Answer:**
+**Answer:** No. A value too wide for its knob's column is now drawn smaller, so MELODICA sits under INST and clear of BRIGHT's 64.
+The same rule covers every knob row, not only the lead's. Roadmap 12.7.
 
 ### Q7. Which release should the lessons be checked against?
 
@@ -85,7 +95,9 @@ worth waiting for, or that would change any of the controls above?
 
 *Affects every lesson.*
 
-**Answer:**
+**Answer:** Wait for the next release after v0.11.0-beta: it carries the Q2, Q4 and Q6 fixes and whatever Q1 and Q5 become,
+and Q4 and Q5 change words on the screen that lessons 7, 8 and 10 show. No control moves. The owner publishes releases;
+this answer is updated with the tag when it exists.
 
 ## Answered
 
