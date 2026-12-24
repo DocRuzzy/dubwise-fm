@@ -1,0 +1,34 @@
+# FOUR FLOOR (9.H3): a neutral template for players outside reggae, after UK STEPPERS on the STEPS page's KNOB 4:
+# the kick on every beat, a clap on 2 and 4, off-beat hats, the bass on the off-beat eighths, chord stabs, no bubble.
+wait 600
+listen
+tap SEQ
+wait 30
+turn K4 5
+wait 30
+said RIDDIM FOUR FLOOR
+# the kick's four, the clap's two
+expect step1_1 3
+expect step1_5 3
+expect step1_9 3
+expect step1_13 3
+expect step1_2 0
+expect step2_5 3
+expect step2_13 3
+expect step2_9 0
+# the bass off the beat, the stabs, no organ
+expect note4_3 33
+expect note4_15 40
+expect step4_1 0
+expect step5_4 2
+expect step5_7 2
+expect step5_1 0
+expect step6_3 0
+# it plays, and sounds
+tap HOME
+tap PLAY
+wav fourfloor.wav
+wait 3400
+wavstop
+tap PLAY
+#wav fourfloor.wav peak<-1 rms>-30 click<-30

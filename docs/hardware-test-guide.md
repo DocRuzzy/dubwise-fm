@@ -415,7 +415,7 @@ Start each from **a new project**, unless it says otherwise.
 
 ### The record riddims and riffs (v0.8)
 
-On the STEPS page (**SEQ**), **KNOB 4** goes past UK STEPPERS to **NILE, ZION, SATTA** (DUB-1's riffs), then 75 riddims
+On the STEPS page (**SEQ**), **KNOB 4** goes past UK STEPPERS and FOUR FLOOR (from v0.9: a neutral four-on-the-floor) to **NILE, ZION, SATTA** (DUB-1's riffs), then 75 riddims
 from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** …; the full list with each record:
 `docs/riddims-records.md`). Each loads on the next bar while playing.
 

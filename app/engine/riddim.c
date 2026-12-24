@@ -17,7 +17,7 @@ static const rec_t *rec_of(int32_t t) { (void)t; return 0; }   /* (taken out: no
 
 const char *template_name(int32_t t)
 {
-    static const char *const N[TPL_REC0] = {"ONE DROP", "ROCKERS", "STEPPERS", "FLYERS", "UK STEPPERS", "NILE", "ZION",
+    static const char *const N[TPL_REC0] = {"ONE DROP", "ROCKERS", "STEPPERS", "FLYERS", "UK STEPPERS", "FOUR FLOOR", "NILE", "ZION",
                                             "SATTA"};
     return rec_of(t) ? rec_of(t)->name : t >= 0 && t < TPL_REC0 ? N[t] : "";
 }
@@ -84,6 +84,11 @@ static const tpl_t TPL[TPL_REC0] = {
      * chopping every off-beat; no bubble */
     {"X...X...X...X...", "........X.......", "g.x.g.x.g.x.g.x.",
      {33, 0, 0, 33, 0, 0, 33, 0, 36, 0, 0, 36, 0, 0, 40, 38}, "..x...x...x...x.", "................"},
+    /* FOUR FLOOR (9.H3: a neutral start for players outside reggae): the kick on every beat, a clap on 2 and 4,
+     * off-beat hats, the bass on the off-beat eighths (the root, the fifth to turn the bar), chord stabs in the
+     * skank's channel on a dotted figure; no bubble. The desk, the throws and the echo do the rest */
+    {"X...X...X...X...", "....X.......X...", "..x...x...x...x.",
+     {0, 0, 33, 0, 0, 0, 33, 0, 0, 0, 33, 0, 0, 0, 40, 33}, "...x..x...x..x..", "................"},
     /* 10.7: the records' riffs over a one drop (the bass line two or four bars, its pattern that long) */
     {"........X.......", "........X.......", "x.x.x.x.x.x.x.x.", {0}, 0, 0, NILE, 2},
     {"........X.......", "........X.......", "x.x.x.x.x.x.x.x.", {0}, 0, 0, ZION, 4},
