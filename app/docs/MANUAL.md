@@ -29,6 +29,10 @@ https://docruzzy.github.io/dubwise-fm/cheat/
 That's the core of it: mutes on the one, throws, the Big Knob, the spring. Everything after this is depth: the
 channel EQ and pan (3f), scenes and the song (3e), the patterns (3c).
 
+**Then try:** tap **LFO** for the SHOW screen, a sound system playing along with you (LFO again: back). Press **SEQ** and
+turn **KNOB 4** past the built-in riddims to the records' (REAL ROCK, STALAG, SLENG TENG …): each brings its drums,
+bass and chords. To record a part, hold its white key and press **REC**.
+
 ![The DUB page, stopped: 75.0 BPM, BAR 1.1, Q 1 BAR in the header; eight channel strips, all playing; the echo's repeats falling; TIME 1/8., FB 3.2s, ECHO 100, SPRG 90](img/screen-ready.png "The DUB page at rest")
 
 ---

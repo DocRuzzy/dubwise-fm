@@ -1,8 +1,10 @@
 # Dubwise FM: the hardware test, step by step
 
-**For v0.4.2, 2026-12-24.** This is the hardware test list (`hardware-test-list.md`) with the button presses written
-out. Work through it with the FM-1 in front of you, tick the boxes, and write readings in the tables. Nothing here has
-run on an FM-1 before, so anything odd is worth a note.
+**For v0.5 (2026-12-24).** This is the hardware test list (`hardware-test-list.md`) with the button presses written
+out. Work through it with the FM-1 in front of you, tick the boxes, and write readings in the tables. Sections 1–7 are
+the first session's checks, updated; **section 8 is everything new in v0.5** (the second core, long echoes, the record
+riddims, recording a channel, capture, the screen modes, the sirens on the beat). The owner's first readings, on
+v0.4.2: `hardware-results-2026-12.md`.
 
 **To report:** open an issue with the "Beta test report" form
 (https://github.com/DocRuzzy/dubwise-fm/issues/new?template=beta-report.md). One finding an issue is easiest to act on.
@@ -23,7 +25,7 @@ Any section helps; **Install and remove** and **Saving** help most.
 | **The Big Knob** | The **SELECT** knob. The knobs don't press down: what the manual once called "pressing the Big Knob" is the **SEL** button. |
 | **KNOB 1–4** | The four knobs under the screen, left to right. |
 | **ALGORITHM, PRESET** | The two knobs with those names. |
-| **HOME, GLO, SEQ, ARP, EDIT, FX, REC, PLAY, SAVE, SEL, OCT−, OCT+, ENV** | The buttons with those names. |
+| **HOME, GLO, SEQ, ARP, EDIT, FX, REC, PLAY, SAVE, SEL, LFO, OCT−, OCT+, ENV** | The buttons with those names. |
 | **Tap** | Press and let go. **Hold** means keep it down while you do the next thing. |
 | **Turn a knob one click** | One detent. "Up" is clockwise. |
 
@@ -42,11 +44,12 @@ Any section helps; **Install and remove** and **Saving** help most.
   ECHO, SPRING, CROSS, TAPE, PHASER, DRIVE, GATE, WIDTH, BI-PHASE, ECHO TYPE. KNOB 1–4 change what the bottom line
   shows. HOME leaves it.
 - **A sound (the SOUND view):** turn **ALGORITHM** to move the focus (a line under a strip) to a channel, then press
-  **EDIT**. PRESET steps through that channel's patches.
-  **On v0.4.2, HOME doesn't close it** (from v0.4.3 it does): the DUB page comes back, but KNOB 1–4 stay on the sound (the bottom line shows its
-  names, such as DRAWBAR · LENGTH · CLICK · DETUNE, instead of TIME · FB · ECHO · SPRG). To get the echo knobs back:
-  hold any **White 1–8**, press **EDIT**, let go of the white key, then press **EDIT** once more. (EDIT alone steps
-  through every bank of the sound before it gets back.)
+  **EDIT**. PRESET steps through that channel's patches. **HOME** closes it: the knobs go back to the echo (the bottom
+  line reads TIME · FB · ECHO · SPRG). (On v0.4.2 HOME left the knobs on the sound; there, hold any White 1–8, press
+  EDIT, let go, press EDIT again.)
+- **The screen's modes (LFO):** a tap of **LFO** on the DUB page steps INFO (the page as described here) → SPLIT (the
+  middle a live scene) → SHOW (the whole screen a sound system). The keys and knobs work the same in all three. Tap
+  LFO until it says INFO to get the usual page back.
 - **Help:** hold any button for a second on its own: its help card shows. The next press puts the page back.
 - **"Asks twice":** loading the demo, UK STEPPERS or a slot over unsaved changes, and NEW PROJECT, show AGAIN TO
   CONFIRM. Do the same thing again within 3 seconds.
@@ -125,8 +128,8 @@ Notes:
 
 Every CPU figure we have is a simulator estimate. Your readings replace them.
 
-**Reading the PERF page.** (On v0.4.2, TOTAL reads double: halve it. v0.4.3 fixes it.) It lists what each part of
-the sound costs, then:
+**Reading the PERF page.** (On v0.4.2, TOTAL read double: halve those readings. Fixed from v0.4.3.) It lists what each
+part of the sound costs, then:
 - **TOTAL:** the average load, as a % of what the FM-1 can do.
 - **PEAK:** the heaviest moment in the last 2 seconds.
 - **DROPOUTS:** how many times the sound missed its deadline since switch-on. It only counts up, so note it before
@@ -135,12 +138,15 @@ the sound costs, then:
 - **TIER:** STUDIO (everything), FOUR-TRACK or SEVEN-INCH (the FM-1 simplified the sound because it was working too
   hard).
 - **STACK M · I** (bottom right): bytes of two memory areas never used since switch-on. Amber under 512, red under 256.
-  Red is worth reporting.
+  Red is worth reporting. From v0.5 the label reads **STACK 2 n**: the same for the second core's stack.
+- **2CPU or 1CPU** (top right, from v0.5): 2CPU while the second core runs the spring (its row reads **SPRING 2**, its
+  cost there). 1CPU means it was switched off after a fault and the first core does everything until you switch off:
+  please report it, with what was playing.
 
 **For each case:** set it up, let it play a minute, then open the PERF page (**GLO**, **KNOB 1** to **PERFORMANCE**,
 **KNOB 2** one click), wait a few seconds and copy the row. **HOME** to go back.
 
-| Case | TOTAL | PEAK | DROPOUTS (before → after) | TIER | CLOCK | STACK M · I | Notes |
+| Case | TOTAL | PEAK | DROPOUTS (before → after) | TIER | 2CPU? · SPRING 2 | STACK M · I · 2 | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | A. New project, playing | | | | | | | |
 | B. Demo song, start to end | | | | | | | |
@@ -160,19 +166,19 @@ song keeps playing. Watch PEAK through the whole song and write down the highest
 4. Press **FX** (now **GATE**): turn **KNOB 1** right one click to turn the **SPRING GATE** on.
 5. Press **FX** until the top says **ECHO TYPE**: turn **KNOB 1** to **BBD**.
 6. Press **FX** until the top says **CROSS**: turn **KNOB 1** (ECHO>SPR) and **KNOB 2** (SPR>ECHO) about halfway up.
-7. **HOME**. Check the bottom line reads **TIME · FB · ECHO · SPRG**. If it shows a sound's names instead (say DRAWBAR
-   · LENGTH · CLICK · DETUNE), a SOUND view is still open: hold any **White 1–8**, press **EDIT**, let go, press
-   **EDIT** again. Then turn **KNOB 3** (echo return) and **KNOB 4** (spring return) well up.
+7. **HOME**. Check the bottom line reads **TIME · FB · ECHO · SPRG** (if not, press HOME again). Then turn **KNOB 3**
+   (echo return) and **KNOB 4** (spring return) well up.
 8. Let it play a minute, then read PERF.
 
 **D. The heavy scene.** Continue from C, still playing:
 1. **Organ to the B-3:** turn **ALGORITHM** until the line is under **ORGN**, press **EDIT**, then turn **PRESET**
-   until the footer says **B3 PERC**. On this first page (MAIN), turn **KNOB 3 (ROTARY)** to **FAST**. Close the view: hold **White 6**, press **EDIT**, let go, press **EDIT**
-   again (the bottom line is back to TIME · FB · ECHO · SPRG).
+   until the footer says **B3 PERC**. On this first page (MAIN), turn **KNOB 3 (ROTARY)** to **FAST**. **HOME** closes
+   the view.
 2. **The desk to MCI:** **GLO**, turn **KNOB 1** to **DESK**, turn **KNOB 2** to **MCI**. **HOME**.
 3. **EQ on every channel:** hold **White 1** and press **EDIT** (the STRIP opens: LO, MID, FREQ, HI). Let go of
    White 1. Turn **KNOB 1 (LO)** up a few clicks, **KNOB 2 (MID)** up a few, **KNOB 4 (HI)** down a few. Turn
-   **ALGORITHM** one click to go to the next channel's STRIP and do the same, through all eight. Then press **EDIT** once: the knobs are back on the echo.
+   **ALGORITHM** one click to go to the next channel's STRIP and do the same, through all eight. **HOME** when done.
+   (From v0.5 LO, MID and HI stop at 0 on the way through: three quick clicks go past it.)
 4. **Pan:** hold **Whites 1, 3, 5 and 7** and turn **ALGORITHM** left a few clicks. Then hold **Whites 2, 4, 6 and 8**
    and turn it right a few clicks. (A small amber tick at each strip's foot shows its pan.)
 5. **Two throws latched on:** tap **White 10** twice quickly (the snare's throw stays on), then **White 13** twice
@@ -331,6 +337,10 @@ These sounds were set on studio monitors from the simulator. Judge them on the F
 | Channel EQ and pan | Section 2D steps 3–4 | The MID sweep (KNOB 3) smooth; the shelves useful | |
 | DESK: MCI against CLEAN | GLO, DESK | MCI thickens loud channels without mud | |
 | The speaker, OUTPUT BASS+ | No headphones; UK STEPPERS | Bass present without the speaker rattling | |
+| **v0.5:** the record riddims | STEPS, KNOB 4 past SATTA (section 8) | Do they sound like the records? Note any wrong note or chord | |
+| **v0.5:** SYNARE | The rim's SOUND view, PRESET to SYNARE; throw it (White 10) | The syn-drum "pew": level, length | |
+| **v0.5:** long echoes | KNOB 1 TIME to 1/2 at 72 BPM (section 8) | Darker repeats, still clean; the time glide | |
+| **v0.5:** the sirens on the beat | VOX SYNC 1/4 (section 8) | Siren A's tones swapping on the beat | |
 
 Notes:
 
@@ -360,6 +370,93 @@ Notes:
 
 ---
 
+## 8. New in v0.5
+
+Start each from **a new project**, unless it says otherwise.
+
+### The second core (the spring on it)
+
+- [ ] **PERF says 2CPU** (top right) after switching on, and still 2CPU after the 30-minute session.
+- [ ] **The heavy scene again** (section 2, case D): write its PEAK here: ______ (on v0.4.2 it was 75–80 %, 90 % with
+  the siren). It should be lower by about the spring's share. And DROPOUTS while it plays untouched: ______.
+- [ ] **STACK 2** (on the STACK label) is never amber or red. Its lowest reading: ______.
+- [ ] **No change in sound:** the spring (Black 1, throws to it) sounds as it did.
+
+### Long echoes (the tape slows down)
+
+1. Set the tempo to 72: hold **HOME** and turn the **Big Knob** until the header says 72.0.
+2. Turn **KNOB 1 (TIME)** right until it says **1/2**. (Before v0.5 the longest times didn't fit and played shorter.)
+3. Throw the snare (hold **White 10** for a bar).
+- [ ] The repeats come back **on time** (a half note apart), **darker** the longer the time, and clean.
+- [ ] Turning TIME between 1/4 and 1/2 while repeats ring **glides the pitch** like tape, with no clicks.
+- [ ] A **tape dive** (Black 4) on a long echo works and comes back.
+
+### The centre notch
+
+- [ ] **Pan:** hold **White 5** and turn **ALGORITHM** from left through the centre: it **stops at CENTRE**. Three quick
+  clicks the same way go past. Slow clicks (a second apart) never leave it.
+- [ ] **EQ:** hold **White 4** and press **EDIT** (the STRIP): LO, MID and HI stop at FLAT the same way.
+- [ ] **MAIN macros** (any channel's SOUND view, first page) stop at 0 the same way.
+- [ ] Does the stop feel right, or should leaving it take fewer (or more) clicks?
+
+### SYNARE
+
+- [ ] **ALGORITHM** to **SNR**, **EDIT**, turn **PRESET** to **SYNARE**, **HOME**. The rim is a falling "pew"; throw it
+  (White 10) for the dub repeat.
+
+### The record riddims and riffs
+
+On the STEPS page (**SEQ**), **KNOB 4** goes past UK STEPPERS to **NILE, ZION, SATTA** (DUB-1's riffs), then 75 riddims
+from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** …; the full list with each record:
+`docs/riddims-records.md`). Each loads on the next bar while playing.
+
+- [ ] A riddim loads its drums, bass, skank and organ (and a melody where it has one), and **its chords**: see them on
+  the KEY page's second bank (**ARP**, **ARP** again).
+- [ ] **By ear**, against the originals, for any you know: note the riddim and what's wrong (a bass note, a chord, the
+  drums). Ten checked well beat seventy-five glanced at.
+- [ ] The long names fit the STEPS page's footer.
+
+### Record a channel now
+
+- [ ] Playing, hold **White 4** (bass) and press **REC**: the STEPS page opens on the bass, recording (red frame,
+  "1/1" at the top right). Play the keys; **REC** stops; **HOME** goes back. The bass's mute didn't change.
+- [ ] On an empty channel (hold **White 7**, the lead, + **REC**): an **amber frame** and a big **count-in** (4, 3,
+  2, 1) to the bar, then red as it records.
+- [ ] Stopped: hold a white key + **REC**: the keyboard is on, and **PLAY** counts the pass in.
+- [ ] **REC alone** on the DUB page is still the song's capture.
+
+### Capture (keep what you just played)
+
+1. On the STEPS page of the lead, playing: **REC** (a pass starts), **REC** again (it stops; the keyboard plays on).
+2. Play a phrase you like, without recording.
+3. Hold **SAVE** and press **REC**: "CAPTURED n NOTES".
+- [ ] The phrase is in the pattern, where you played it. **HOME + REC** takes it all back at once.
+
+### The screen's modes (LFO)
+
+- [ ] **LFO** steps SCREEN SPLIT → SHOW → INFO.
+- [ ] **SHOW is smooth** (about 15 frames a second) and **the keys don't lag**: mutes still land on the line, throws
+  still catch the hit, the Big Knob still steps at once.
+- [ ] **Dropouts in SHOW:** note DROPOUTS, play two minutes untouched in SHOW, check again: ______ → ______.
+- [ ] In SHOW: the stacks pump with the kick and bass, the **reels turn** (slower on a long echo or a dive, backwards on
+  a rewind: HOME + PLAY), the spring tank shakes on a crash (Black 1), the **beacon** turns with a siren, a **throw
+  flies** into the echo or spring, a muted channel's lamp dims, and a turned knob's value shows for a moment.
+- [ ] In INFO: a mute **flashes its strip** as it lands; a scene recall flashes the strips it changes.
+- [ ] Does SHOW look good on the FM-1's screen? What would you add or take away?
+
+### The sirens on the beat
+
+1. **ALGORITHM** to **VOX**, **EDIT**, then **EDIT** twice more to the third bank: **SYNC** (KNOB 3).
+2. Set **SYNC** to **1/4**, **HOME**, then hold **Black 6** (siren A) while playing.
+- [ ] Siren A's two tones **swap on the beat**, and stay on it if you change the tempo.
+- [ ] Siren B (Black 7) sweeps **from the beat**. Try 1/8 and 1 BAR.
+- [ ] **FREE** brings back RATE's own speed.
+- [ ] Should the phaser's rate sync to the beat too?
+
+Notes:
+
+---
+
 ## What these results decide (the owner's list)
 
 | Decision | Waits on | Roadmap |
@@ -375,3 +472,7 @@ Notes:
 | Whether the push should build faster from a quiet tail, or the default feedback be longer | Section 3, Blacks 2 and 3 | 9.H3 |
 | The large value readout; one rule for buttons with several pages | Section 7 | 9.H7 |
 | A versioned settings object for the next settings | Before any new setting | 9.H4 |
+| Keep the second core, or take its RAM back | Section 8: 2CPU stays, PEAK lower, STACK 2 | 9.H2 |
+| SHOW's frame rate (15 a second), and whether it costs dropouts or key feel | Section 8 | 11.2 |
+| Fix wrong notes or chords in the record riddims | Section 8, by ear | 10.7 |
+| Sync the phaser's rates to the beat too | Section 8, the sirens' SYNC | 11.5 |
