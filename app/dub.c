@@ -92,6 +92,7 @@ static uint16_t kc_or(uint32_t k, uint16_t c)     /* knob k's colour, or c (OFF:
 /* (forward: the pages' files are included further down) */
 static void song_rec_toggle(void);
 static void song_undo_last(void);
+static int song_take_keep(void);
 static void song_sync(void);
 static void view_next(void);              /* (scene.c, 11.2: LFO, the screen's mode) */
 static int song_section(uint32_t *from, uint32_t *to);
@@ -717,6 +718,8 @@ static void button_press(uint32_t k)
                                           * this one starts clean) */
             kb_off();
         steps_rec();
+        /* (the key's press said MUTE or UNMUTE, and the hold took it back: say where the mute is now) */
+        app_say("KEYS", dub.m0[ch] ? "MUTED: REC RECORDS" : "NOT MUTED: REC RECORDS");
     } else if (k == B_REC && (dub.page == PAGE_DUB || dub.page == PAGE_ARRANGE)) {
         song_rec_toggle();
     } else if (k == B_LFO && (dub.btn >> B_HOME & 1u)) {   /* HOME + LFO, any page: the song's mode, without going to
@@ -740,9 +743,13 @@ static void button_press(uint32_t k)
         dub.home_used = dub.play_used = 1;
         static const char *const CALL[3][2] = {{"REWIND", "COME AGAIN"}, {"PULL UP", "SELECTA"}, {"WHEEL UP", ""}};
         static uint8_t call;             /* the selector's calls, in turn */
+        int kept = song_take_keep();     /* (capturing: the take so far kept for HOME + REC) */
         ctl_set(P_SPIN, 1);
         dub.spin_until = plat_ms() + 1500u;      /* 11.4: the scene's reels spin back with it */
-        app_say(CALL[call][0], CALL[call][1]);
+        if (kept)
+            app_say("REWIND", "TAKE STARTS AGAIN");
+        else
+            app_say(CALL[call][0], CALL[call][1]);
         call = (uint8_t)((call + 1u) % 3u);
     } else if (k == B_PLAY)
         dub.play_used = 0;               /* start / stop on release, unless used as a modifier */
@@ -1861,7 +1868,14 @@ static void draw_footer(void)            /* the four knobs: the echo's, or the h
         } else
             cv_text(x, 4, &FONT_XS, ch >= 0 ? FOCUS_LABEL[i] : KNOB_LABEL[i], kc_or(KC_KNOB(i), ch >= 0 ? C_AMB : C_GRAY));
         knob_value(i, ch, t);
-        cv_text(x, 18, &FONT_B, t, i == 1u && ch < 0 && eng_echo_g() >= 1.0f ? C_RED : C_HI);
+        {                                /* (a value too wide for its knob's column, as the lead's MELODICA, goes
+                                          * smaller, so it never runs into the next one) */
+            uint16_t c = i == 1u && ch < 0 && eng_echo_g() >= 1.0f ? C_RED : C_HI;
+            if (text_w(&FONT_B, t) <= 56)
+                cv_text(x, 18, &FONT_B, t, c);
+            else
+                cv_text(x, 23, text_w(&FONT_XS, t) <= 56 ? &FONT_XS : &FONT_T, t, c);
+        }
     }
     if (ch >= 0)
         cv_text(234 - text_w(&FONT_T, CH_NAME[ch]), 4, &FONT_T, CH_NAME[ch], C_AMB);

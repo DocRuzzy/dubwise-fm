@@ -118,7 +118,7 @@ can recover an FM-1 that doesn't start, too. For details, see felucca-bsp's `too
 | Black key 4 | Tape dive, while held: the echo's tape slows, so its repeats bend down in pitch; let go and they come back up. **How far it slows is how hard you press:** a light touch, a slight sag; lean in for the deep dive (all of DIVE). How far at most and how fast: FX page, TAPE bank (DIVE ×1.00–2.00, DIVE TIME 0.1–3 s). The same bank's WOW is the tape's wow and flutter on every repeat (a little by default; 0 for none): each repeat bends a few cents more than the last, as on a real tape echo. Its 3T HEAD adds a third playback head at three times the echo time, as on a Space Echo (whose heads sit at 1 : 2 : 3); with the ECHO bank's 2T HEAD it gives the triplet-feel scatter of the three heads together. When 3T would be longer than the tape (an echo time over about 0.55 s) it reads from the tape's end, 1.67 s. The FX page's last bank, ECHO TYPE: TAPE (as it was) or BBD, the sound of a bucket-brigade delay pedal: the longer the echo time, the darker its repeats (its chip runs slower), and each repeat darker than the one before. |
 | Black key 5 | Drop to wet, while held: every channel's dry sound drops out, and only the echo and the spring play on. Let go and the band is back. With nothing thrown or sent to them there is almost nothing to hear, so throw something first. **How much drops is how hard you press:** a light touch leaves part of the band under the effects (a partial drop), lean in and it all goes. |
 | Black key 11 | Drum and bass, while held: the skank, organ, lead and vox drop out (their sends too), leaving the kick, snare, hats and bass. |
-| HOME + PLAY | Rewind (the selector calls it: REWIND, COME AGAIN / PULL UP, SELECTA / WHEEL UP): the last second and a half spins backwards like a record pulled back, the echo and spring stop, and after a beat's silence the tune comes again from bar 1. Stopped, it just spins back. **Not while capturing a song:** the capture starts again from bar 1 too, and the take so far is lost (HOME + REC doesn't bring it back). |
+| HOME + PLAY | Rewind (the selector calls it: REWIND, COME AGAIN / PULL UP, SELECTA / WHEEL UP): the last second and a half spins backwards like a record pulled back, the echo and spring stop, and after a beat's silence the tune comes again from bar 1. Stopped, it just spins back. **While capturing a song:** the take starts again from bar 1 too (the screen says TAKE STARTS AGAIN), and the take so far is kept: HOME + REC brings it back. |
 | HOME + REC · HOME + GLO | Undo · redo, a step at a time: a mute, a key, a knob's turning, a step, a riddim, a scene. Throws, freezes, pushes and the like let go by themselves, so they aren't kept. When your last action was a song capture, HOME + REC takes that pass back first. |
 | (Stereo) | Each voice is mono; you place it with its pan (hold its key and turn ALGORITHM). The pan moves only what's above about 150 Hz, so the kick and bass stay solid in the middle whatever you do. The echo and the spring are stereo: the spring always, the echo with WIDTH. The Seven-inch tier (when the FM-1 is overloaded) folds everything to mono. |
 | Black key 1 | Spring crash: strikes the spring tank, a thunderclap even with nothing sent to it. **With a throw key held**, it doesn't crash: it adds the spring to that throw, for as long as you hold it, and **how much spring is how hard you press**. A light touch adds a little, lean in for all of it; let go and the throw goes back to its own destination. The song records the lean. (The keys sense pressure up to C5, so black key 1 does; on the top-row throws, white 13–16, the amount comes from how hard you hit black 1.) **Black keys 3–7 lean the same way:** the push, the dive and the drop start at about half of how hard you hit them, and pressing harder adds the rest; the sirens start at their pitch and rise. The song records every lean. |
@@ -275,10 +275,11 @@ Recording:
 - **Stopped,** recording puts notes in one step after another at a cursor. Press PLAY with it on: a bar of click,
   then the pass.
 - **SEQ** leaves the keyboard. A pass is one step of the undo history: HOME + REC takes the whole pass back.
-- **Keep what you just played (capture).** With the keyboard playing along in KEYS (no pass recording), the FM-1 still
+- **Keep what you just played.** With the keyboard playing along in KEYS (no pass recording), the FM-1 still
   keeps your notes. Played something you like?
   **Hold SAVE and press REC**: the notes of the last pattern's length (up to the end of this bar) go into the pattern,
-  each where a pass would have put it, with how hard and how long you played. One step to undo. It keeps the last
+  each where a pass would have put it, with how hard and how long you played (the screen says KEPT and how many
+  notes). One step to undo. It keeps the last
   64 notes.
 - **REC OFFSET** (SETUP) makes up for the time the sound takes to reach your ears: if your notes land late, raise it.
   In a browser, try 40–80 ms.
@@ -335,8 +336,8 @@ SAVE on its own (pressed and let go) saves everything to the FM-1, scenes includ
 The song is a list of bars (up to 512: about 28 minutes at 72 BPM, 15 at 140). Each bar can hold the mutes and solos, the Big Knob, a scene, and which pattern each channel plays (so launching B on the bass mid-take is in the song). To make
 one, play it: press REC (on the DUB or ARRANGE page) to arm capture, press PLAY, and dub. At every bar line, that
 bar takes what the desk is doing: your drops, mutes, solos, Big Knob moves and scene changes. Stop, and press REC to
-disarm. A pass that starts from bar 1 becomes the song, as long as you played. HOME + REC takes the last pass back. Don't rewind (HOME + PLAY) during a
-pass: it starts the capture again from bar 1, and what you had played is lost.
+disarm. A pass that starts from bar 1 becomes the song, as long as you played. HOME + REC takes the last pass back. A rewind (HOME + PLAY) during a
+pass starts the take again from bar 1; HOME + REC afterwards brings the first take back, at its full length.
 
 Then set KNOB 3 to ONCE (play it through and stop) or LOOP, and press PLAY: each bar lands on its line, as you played
 it.

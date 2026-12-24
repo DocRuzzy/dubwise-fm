@@ -1,0 +1,47 @@
+# Schoolhouse Q1 (the owner: "restart, but undoable"). A rewind (HOME + PLAY) during a song capture starts the take
+# again from bar 1, as a pull-up does; the longer take so far is kept, and HOME + REC brings it back, its length too.
+# 75 BPM: a bar is 3.2 s.
+wait 600
+listen
+param dev.tones 1
+tap REC
+wait 30
+said SONG CAPTURE ON
+tap PLAY
+wait 100
+# bar 2: the kick muted; five bars and a bit in all
+wait 3300
+tapkey w0
+wait 13100
+expect ui.song.len 6
+# the rewind: the take starts again
+press HOME
+tap PLAY
+release HOME
+wait 60
+said REWIND TAKE STARTS AGAIN
+wait 7400
+tap PLAY
+wait 60
+tap REC
+wait 60
+said SONG CAPTURE OFF
+expect ui.song.len <5
+# HOME + REC: the first take, its six bars and its mute at bar 3
+press HOME
+tap REC
+release HOME
+wait 60
+said SONG FIRST TAKE BACK
+expect ui.song.len 6
+expect song_mute1 0
+expect song_mute3 1
+# a rewind with no capture on is the selector's call, as ever
+tap PLAY
+wait 3400
+press HOME
+tap PLAY
+release HOME
+wait 60
+said PULL UP
+tap PLAY

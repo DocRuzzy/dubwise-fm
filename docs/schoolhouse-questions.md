@@ -7,7 +7,10 @@ answer under each question** (Answer:). The lessons will follow it.
 Everything below was seen in the simulator on **v0.11.0-beta** (`6981591`), not on a real FM-1. Line numbers and file
 names are as of that release.
 
-## Waiting for an answer
+## Answered (2026-12-24)
+
+All seven. The fixes are on main after the pull request that carries these answers, and in the release after
+v0.11.0-beta.
 
 ### Q1. Should a rewind during a song capture throw the take away?
 
@@ -19,7 +22,11 @@ it back? The manual now warns about it; the warnings (the HOME + PLAY row and "T
 
 *Affects lessons 10 and 12.*
 
-**Answer:**
+**Answer:** Not meant to be lost. The owner's decision (2026-12-24): the take restarts, as a pull-up should, but it is
+undoable. Built (roadmap 12.8): the screen says REWIND, TAKE STARTS AGAIN, the take so far is kept, and HOME + REC
+brings it back at its full length (it says SONG, FIRST TAKE BACK). There is one undo copy, so once a rewind has kept a
+take, the song from before the capture can no longer be returned to. A take of one bar or less isn't kept. The manual's
+two warnings are rewritten to say this. `app/tests/rewindtake.txt`. Simulator only.
 
 ### Q2. Should browsing riddims be able to wipe your own steps for good?
 
@@ -33,7 +40,12 @@ riddim first.
 
 *Affects lesson 6.*
 
-**Answer:**
+**Answer:** No, and it was a bug; the cause was as you read it. A run of riddims on KNOB 4 is one step of the history, each
+riddim rewrites hundreds of the same steps, and twelve overflowed the ring, so the step was dropped whole and took
+what came before it out of reach. Fixed (roadmap 12.7): a step of the history now keeps one entry for each thing it
+changed, so a run of any length undoes in one step and the work before it is still there. `app/tests/undoriddims.txt`
+does your twelve clicks and fails on the old code. The manual's warning to choose the riddim first can come out once
+the lessons are on the release with this fix (see Q7). Simulator only.
 
 ### Q3. Is KEYS first, then REC to record, the final behaviour of "hold a white key + REC"?
 
@@ -49,7 +61,9 @@ If KEYS first is final, should these change too?
 
 *Affects lessons 7 and 8.*
 
-**Answer:**
+**Answer:** Yes, KEYS first is final (the owner's request of 2026-12-24: a way to play without recording). The three places
+are corrected: the cheat sheet's first ten minutes, the hardware test guide's section 8 (now "Play a channel now, then
+record it"), and the help card ("WHITE 1-8 HELD + REC: PLAY THAT CHANNEL (KEYS).").
 
 ### Q4. Should the screen reader say MUTE LEAD when you hold White 7 for its keyboard?
 
@@ -58,7 +72,9 @@ that the mute was taken back.
 
 *Affects lessons 7 and 8.*
 
-**Answer:**
+**Answer:** No. The key's press says MUTE or UNMUTE before the firmware can know REC is coming, so that stays, but the hold now
+ends by saying where the mute is: **KEYS NOT MUTED: REC RECORDS** (or KEYS MUTED: REC RECORDS for a channel that was
+muted before the hold). Roadmap 12.7.
 
 ### Q5. Could one of the two "captures" have another name?
 
@@ -68,7 +84,9 @@ the screen for both.
 
 *Affects lessons 8 and 10.*
 
-**Answer:**
+**Answer:** Yes. The owner's decision (2026-12-24): the notes' one is renamed. SAVE + REC now says **KEPT 3 NOTES** (and KEEP,
+NOTHING PLAYED / KEEP, WHILE PLAYING). SONG CAPTURE stays for the song. The manual and cheat sheet call it "keep what
+you just played". Roadmap 12.8.
 
 ### Q6. Is the lead's INST value meant to touch the one beside it?
 
@@ -76,7 +94,8 @@ ALGORITHM to LEAD, EDIT twice: on LEAD BANK 1 the bottom line reads MELODICA64, 
 
 *Affects lesson 11's pictures.*
 
-**Answer:**
+**Answer:** No. A value too wide for its knob's column is now drawn smaller, so MELODICA sits under INST and clear of BRIGHT's 64.
+The same rule covers every knob row, not only the lead's. Roadmap 12.7.
 
 ### Q7. Which release should the lessons be checked against?
 
@@ -85,8 +104,7 @@ worth waiting for, or that would change any of the controls above?
 
 *Affects every lesson.*
 
-**Answer:**
+**Answer:** Wait for the next release after v0.11.0-beta: it carries the fixes for Q1, Q2, Q4, Q5 and Q6, and Q1, Q4 and Q5
+change words on the screen that lessons 7, 8 and 10 show. No control moves. The owner publishes releases;
+this answer is updated with the tag when it exists.
 
-## Answered
-
-Nothing yet.

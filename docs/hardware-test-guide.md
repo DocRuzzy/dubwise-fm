@@ -424,20 +424,21 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** â
   drums). Ten checked well beat seventy-five glanced at.
 - [ ] The long names fit the STEPS page's footer.
 
-### Record a channel now
+### Play a channel now, then record it
 
-- [ ] Playing, hold **White 4** (bass) and press **REC**: the STEPS page opens on the bass, recording (red frame,
-  "1/1" at the top right). Play the keys; **REC** stops; **HOME** goes back. The bass's mute didn't change.
-- [ ] On an empty channel (hold **White 7**, the lead, + **REC**): an **amber frame** and a big **count-in** (4, 3,
-  2, 1) to the bar, then red as it records.
-- [ ] Stopped: hold a white key + **REC**: the keyboard is on, and **PLAY** counts the pass in.
+- [ ] Playing, hold **White 4** (bass) and press **REC**: the STEPS page opens on the bass with a **blue frame**
+  (KEYS). Play the keys: nothing is written. The bass's mute didn't change (the screen says NOT MUTED or MUTED).
+- [ ] **REC** again: recording (red frame, "1/1" at the top right). **REC** stops it (blue again); **HOME** goes back.
+- [ ] On an empty channel (hold **White 7**, the lead, + **REC**, then **REC** again): an **amber frame** and a big
+  **count-in** (4, 3, 2, 1) to the bar, then red as it records one pass, then blue.
+- [ ] Stopped: hold a white key + **REC**, then **REC** again: notes go in step by step, and **PLAY** counts a pass in.
 - [ ] **REC alone** on the DUB page is still the song's capture.
 
 ### Capture: keep what you just played
 
 1. On the STEPS page of the lead, playing: **REC** (a pass starts), **REC** again (it stops; the keyboard plays on).
 2. Play a phrase you like, without recording.
-3. Hold **SAVE** and press **REC**: "CAPTURED n NOTES".
+3. Hold **SAVE** and press **REC**: "KEPT n NOTES".
 - [ ] The phrase is in the pattern, where you played it. **HOME + REC** takes it all back at once.
 
 ### The screen's modes on LFO
