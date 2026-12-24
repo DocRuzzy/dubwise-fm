@@ -118,6 +118,15 @@ static void side_need(uint32_t n)                /* the side bus in use this blo
 static volatile uint32_t trig_n[NCH];            /* each channel's hits so far (the envelope view's playhead, 5.10) */
 static void trig(uint32_t ch, int32_t note, uint32_t vel)   /* a voice struck: and a snare keys the gate */
 {
+    if (ch == CH_VOX) {                          /* 8.3: channel 8's steps: a one-shot (the step's note 1..3), in time
+                                                  * from the pattern; VX_STEPS 0 (an older save): silent, as before */
+        if (!ev[P_VOICE(CH_VOX, VX_STEPS)] || note < 1 || note > (int32_t)FXV_NSHOTS)
+            return;
+        evlog_ev(6, (uint32_t)(16 + note - 1), (int32_t)vel);
+        trig_n[ch]++;
+        fxv_shot((uint32_t)(note - 1), vel);
+        return;
+    }
     evlog_ev(1, ch, note | (int32_t)vel << 8);
     if (ch < NCH)
         trig_n[ch]++;

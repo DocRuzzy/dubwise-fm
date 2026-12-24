@@ -226,6 +226,8 @@ static const char *model_name(uint32_t id, int32_t v)   /* a MODEL field's value
         return v ? "SAX" : "TRUMPET";
     if (id == P_VOICE(CH_VOX, VX_SHAPE))         /* (7.1) */
         return v ? "NJD" : "CLASSIC";
+    if (id == P_VOICE(CH_VOX, VX_STEPS))         /* (8.3) */
+        return v ? "SHOTS" : "OFF";
     if (id == P_VOICE(CH_VOX, VX_SYNC) && v < 8) {   /* (11.5) */
         static const char *const S[8] = {"FREE", "1 BAR", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16"};
         return S[v];

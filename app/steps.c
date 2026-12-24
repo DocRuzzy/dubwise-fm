@@ -256,6 +256,10 @@ static void note_text(int32_t ch, int32_t n, char *t)   /* "A1"; hats "CL" / "OP
         text_cat(t, n == 46 ? "OP" : "CL");
         return;
     }
+    if (ch == CH_VOX) {                          /* 8.3: which one-shot */
+        text_cat(t, n == 2 ? "S2" : n == 3 ? "S3" : "S1");
+        return;
+    }
     if (ch == CH_SKANK || ch == CH_ORGAN) {      /* a voicing of the lane's chord */
         text_cat(t, n == VOICING_LO ? "LO" : n == VOICING_HI ? "HI" : "MD");
         return;
@@ -287,6 +291,12 @@ static void steps_key(uint32_t w)        /* white key w (0..15) pressed: its ste
         s.note = (int8_t)STEP_NOTE(s);   /* (a new step: no CONDITION, 6.7) */
         if (st.last >= 0 && st.ch != CH_HATS)   /* a new step takes the last note touched */
             s.note = (int8_t)STEP_NOTE(ctl_get_step((uint32_t)st.ch, (uint32_t)st.last));
+        if (st.ch == CH_VOX) {                   /* 8.3: a one-shot (1..3), and the steps play from now on */
+            if (STEP_NOTE(s) < 1 || STEP_NOTE(s) > (int32_t)FXV_NSHOTS)
+                STEP_NOTE_SET(s, 1);
+            if (!ctl_get(P_VOICE(CH_VOX, VX_STEPS)))
+                ctl_set(P_VOICE(CH_VOX, VX_STEPS), 1);
+        }
     }
     ctl_step((uint32_t)st.ch, i, s);
     st.last = (int32_t)i;
@@ -914,6 +924,11 @@ static void steps_knob(uint32_t i, int32_t e)
         s = ctl_get_step((uint32_t)st.ch, (uint32_t)k);
         if (st.ch == CH_HATS)
             STEP_NOTE_SET(s, STEP_NOTE(s) == 46 ? 42 : 46);
+        else if (st.ch == CH_VOX) {      /* 8.3: the one-shot this step plays, 1..3 */
+            int32_t q = (STEP_NOTE(s) >= 1 && STEP_NOTE(s) <= (int32_t)FXV_NSHOTS ? STEP_NOTE(s) - 1 : 0) + e;
+            q = (q % (int32_t)FXV_NSHOTS + (int32_t)FXV_NSHOTS) % (int32_t)FXV_NSHOTS;
+            STEP_NOTE_SET(s, q + 1);
+        }
         else if (st.ch == CH_SKANK || st.ch == CH_ORGAN)
             STEP_NOTE_SET(s, (STEP_NOTE(s) + e % VOICING_N + VOICING_N) % VOICING_N);
         else if (st.ch == CH_KICK || st.ch == CH_SNARE) {

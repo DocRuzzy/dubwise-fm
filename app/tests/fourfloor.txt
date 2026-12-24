@@ -31,4 +31,4 @@ wav fourfloor.wav
 wait 3400
 wavstop
 tap PLAY
-#wav fourfloor.wav peak<-1 rms>-30 click<-30
+#wav fourfloor.wav peak<-1 rms>-36 dc<-50
