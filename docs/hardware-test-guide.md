@@ -1,9 +1,9 @@
 # Dubwise FM: the hardware test, step by step
 
-**For v0.5 (2026-12-24).** This is the hardware test list (`hardware-test-list.md`) with the button presses written
+**For v0.8 (2026-12-24).** This is the hardware test list (`hardware-test-list.md`) with the button presses written
 out. Work through it with the FM-1 in front of you, tick the boxes, and write readings in the tables. Sections 1–7 are
-the first session's checks, updated; **section 8 is everything new in v0.5** (the second core, long echoes, the record
-riddims, recording a channel, capture, the screen modes, the sirens on the beat). The owner's first readings, on
+the first session's checks, updated; **section 8 is everything new since v0.4.2** (v0.5: the second core, long echoes, the
+centre notch, SYNARE; v0.8: the record riddims, recording a channel, capture, the screen modes, the sirens on the beat). The owner's first readings, on
 v0.4.2: `hardware-results-2026-12.md`.
 
 **To report:** open an issue with the "Beta test report" form
@@ -337,10 +337,10 @@ These sounds were set on studio monitors from the simulator. Judge them on the F
 | Channel EQ and pan | Section 2D steps 3–4 | The MID sweep (KNOB 3) smooth; the shelves useful | |
 | DESK: MCI against CLEAN | GLO, DESK | MCI thickens loud channels without mud | |
 | The speaker, OUTPUT BASS+ | No headphones; UK STEPPERS | Bass present without the speaker rattling | |
-| **v0.5:** the record riddims | STEPS, KNOB 4 past SATTA (section 8) | Do they sound like the records? Note any wrong note or chord | |
+| **v0.8:** the record riddims | STEPS, KNOB 4 past SATTA (section 8) | Do they sound like the records? Note any wrong note or chord | |
 | **v0.5:** SYNARE | The rim's SOUND view, PRESET to SYNARE; throw it (White 10) | The syn-drum "pew": level, length | |
 | **v0.5:** long echoes | KNOB 1 TIME to 1/2 at 72 BPM (section 8) | Darker repeats, still clean; the time glide | |
-| **v0.5:** the sirens on the beat | VOX SYNC 1/4 (section 8) | Siren A's tones swapping on the beat | |
+| **v0.8:** the sirens on the beat | VOX SYNC 1/4 (section 8) | Siren A's tones swapping on the beat | |
 
 Notes:
 
@@ -370,11 +370,11 @@ Notes:
 
 ---
 
-## 8. New in v0.5
+## 8. New in v0.5 and v0.8
 
 Start each from **a new project**, unless it says otherwise.
 
-### The second core (the spring on it)
+### The second core: the spring on it (v0.5)
 
 - [ ] **PERF says 2CPU** (top right) after switching on, and still 2CPU after the 30-minute session.
 - [ ] **The heavy scene again** (section 2, case D): write its PEAK here: ______ (on v0.4.2 it was 75–80 %, 90 % with
@@ -382,7 +382,7 @@ Start each from **a new project**, unless it says otherwise.
 - [ ] **STACK 2** (on the STACK label) is never amber or red. Its lowest reading: ______.
 - [ ] **No change in sound:** the spring (Black 1, throws to it) sounds as it did.
 
-### Long echoes (the tape slows down)
+### Long echoes: the tape slows down (v0.5)
 
 1. Set the tempo to 72: hold **HOME** and turn the **Big Knob** until the header says 72.0.
 2. Turn **KNOB 1 (TIME)** right until it says **1/2**. (Before v0.5 the longest times didn't fit and played shorter.)
@@ -391,7 +391,7 @@ Start each from **a new project**, unless it says otherwise.
 - [ ] Turning TIME between 1/4 and 1/2 while repeats ring **glides the pitch** like tape, with no clicks.
 - [ ] A **tape dive** (Black 4) on a long echo works and comes back.
 
-### The centre notch
+### The centre notch (v0.5)
 
 - [ ] **Pan:** hold **White 5** and turn **ALGORITHM** from left through the centre: it **stops at CENTRE**. Three quick
   clicks the same way go past. Slow clicks (a second apart) never leave it.
@@ -399,12 +399,12 @@ Start each from **a new project**, unless it says otherwise.
 - [ ] **MAIN macros** (any channel's SOUND view, first page) stop at 0 the same way.
 - [ ] Does the stop feel right, or should leaving it take fewer (or more) clicks?
 
-### SYNARE
+### SYNARE (v0.5)
 
 - [ ] **ALGORITHM** to **SNR**, **EDIT**, turn **PRESET** to **SYNARE**, **HOME**. The rim is a falling "pew"; throw it
   (White 10) for the dub repeat.
 
-### The record riddims and riffs
+### The record riddims and riffs (v0.8)
 
 On the STEPS page (**SEQ**), **KNOB 4** goes past UK STEPPERS to **NILE, ZION, SATTA** (DUB-1's riffs), then 75 riddims
 from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** …; the full list with each record:
@@ -416,7 +416,7 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** �
   drums). Ten checked well beat seventy-five glanced at.
 - [ ] The long names fit the STEPS page's footer.
 
-### Record a channel now
+### Record a channel now (v0.8)
 
 - [ ] Playing, hold **White 4** (bass) and press **REC**: the STEPS page opens on the bass, recording (red frame,
   "1/1" at the top right). Play the keys; **REC** stops; **HOME** goes back. The bass's mute didn't change.
@@ -425,14 +425,14 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** �
 - [ ] Stopped: hold a white key + **REC**: the keyboard is on, and **PLAY** counts the pass in.
 - [ ] **REC alone** on the DUB page is still the song's capture.
 
-### Capture (keep what you just played)
+### Capture: keep what you just played (v0.8)
 
 1. On the STEPS page of the lead, playing: **REC** (a pass starts), **REC** again (it stops; the keyboard plays on).
 2. Play a phrase you like, without recording.
 3. Hold **SAVE** and press **REC**: "CAPTURED n NOTES".
 - [ ] The phrase is in the pattern, where you played it. **HOME + REC** takes it all back at once.
 
-### The screen's modes (LFO)
+### The screen's modes on LFO (v0.8)
 
 - [ ] **LFO** steps SCREEN SPLIT → SHOW → INFO.
 - [ ] **SHOW is smooth** (about 15 frames a second) and **the keys don't lag**: mutes still land on the line, throws
@@ -444,7 +444,7 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** �
 - [ ] In INFO: a mute **flashes its strip** as it lands; a scene recall flashes the strips it changes.
 - [ ] Does SHOW look good on the FM-1's screen? What would you add or take away?
 
-### The sirens on the beat
+### The sirens on the beat (v0.8)
 
 1. **ALGORITHM** to **VOX**, **EDIT**, then **EDIT** twice more to the third bank: **SYNC** (KNOB 3).
 2. Set **SYNC** to **1/4**, **HOME**, then hold **Black 6** (siren A) while playing.
