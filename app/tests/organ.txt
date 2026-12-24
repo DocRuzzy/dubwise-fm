@@ -133,36 +133,42 @@ wait 3000
 tap PLAY
 wavstop
 wait 400
-# the cost (tenths of a % of a device block, the x80 rule; measured 2026-11-10: everything on with the FULL Leslie
-# ~15 %, with the LIGHT one ~8.6 %, Seven-inch ~6 %), the note held throughout: Studio with everything on (rotary FAST,
-# scanner C3, perc, drive), FULL then LIGHT, bound at about 1.5 and 1.7 times that (host jitter); Seven-inch (no
-# Doppler, no scanner, FULL not there) no dearer
+# the cost, as a share of this run's own reference (9.5's way: a slow host, CI's shared machines, moves both alike).
+# The reference: the whole engine with the B-3 held, everything on (rotary FAST, scanner C3, perc, drive) and the LIGHT
+# Leslie. Then the organ's own channel (ch6): LIGHT, FULL (setBfree's, the dearest), and Seven-inch (no Doppler, no
+# scanner, FULL not there) no dearer than LIGHT. In thousandths of the reference (measured 2026-12-24 on the host, eight
+# runs: LIGHT 457-480, FULL 792-1027 (once in twenty 1520), Seven-inch 232-373; on the device, x80, FULL was ~15 % of a block and LIGHT ~8.6 %).
+# Before, these were absolute host times over the last 16 blocks: one slow moment on a shared CI machine failed them.
 step 6 A 9 2 0 0 255
 param tier.lock 1
 param v6.vib/chorus 6
 param v6.perc 1
 param v6.drive 60
-tap PLAY
-wait 500
-perf reset
-wait 3000
-expect perf_ch6 <220
-tap PLAY
-wait 400
 param v6.leslie 0
 tap PLAY
 wait 500
 perf reset
 wait 3000
-expect perf_ch6 <115
+perfref
+expect perf_rch6 <700
 tap PLAY
 wait 400
+param v6.leslie 1
+tap PLAY
+wait 500
+perf reset
+wait 3000
+expect perf_rch6 <2000
+expect perf_rch6 >600
+tap PLAY
+wait 400
+param v6.leslie 0
 param tier.lock 3
 tap PLAY
 wait 500
 perf reset
 wait 3000
-expect perf_ch6 <115
+expect perf_rch6 <600
 tap PLAY
 wait 400
 param tier.lock 1

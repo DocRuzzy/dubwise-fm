@@ -7,7 +7,7 @@ Roadmap block 9.H acts on the results.
 **Step by step:** `hardware-test-guide.md` is this list with every button press written out, for testers new to
 Dubwise.
 
-**New in v0.5** (the second core, long echoes, the centre notch, SYNARE, the record riddims, recording a channel,
+**New in v0.5 and v0.8** (the second core, long echoes, the centre notch, SYNARE, the record riddims, recording a channel,
 capture, the screen's modes on LFO, the sirens on the beat): `hardware-test-guide.md` section 8.
 
 **To report:** [open an issue](https://github.com/DocRuzzy/dubwise-fm/issues/new?template=beta-report.md) (the
