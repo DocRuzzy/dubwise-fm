@@ -32,7 +32,7 @@ enum { VS_INDEX, VS_DECAY, VS_TONE, VS_RATIO, VS_ATTACK, VS_MODEL, VS_N };   /* 
 enum { VO_DRAWBAR, VO_DECAY, VO_CLICK, VO_DETUNE, VO_MODEL, VO_DB0, VO_DB1, VO_DB2, VO_DB3, VO_DB4, VO_DB5, VO_DB6,
        VO_DB7, VO_DB8, VO_PERC, VO_PFAST, VO_VIBCH, VO_ROTARY, VO_ODRIVE, VO_LESLIE, VO_N };      /* organ: bubble, B-3 (5.15) */
 enum { VX_PITCH, VX_RATE, VX_DEPTH, VX_WAVE, VX_LIVE, VX_SAY, VX_SAYPITCH, VX_STUTTER, VX_CRUSH, VX_SHAPE, VX_SYNC, VX_STEPS, VX_N };   /* vox / fx: the sirens (P2.1); LIVE: the input (P2.8) */
-enum { VL_INST, VL_BRIGHT, VL_ATTACK, VL_RELEASE, VL_VIBRATO, VL_DETUNE, VL_HORN, VL_BLEND, VL_N };   /* 7.7: HORN's horn, FM+HORN's blend */        /* lead: melodica / brass (P2.2) */
+enum { VL_INST, VL_BRIGHT, VL_ATTACK, VL_RELEASE, VL_VIBRATO, VL_DETUNE, VL_HORN, VL_BLEND, VL_SECTION, VL_SAMPLED, VL_N };   /* 7.7: HORN's horn, FM+HORN's blend */        /* lead: melodica / brass (P2.2) */
 /* the MAIN macros (roadmap 5.3, spec 4.9): four a channel (not the vox: its MAIN is the siren's own four), stored as
  * the voice's last four fields; -64..63, 0 every target at its default. The engine never reads them: turning one
  * rewrites its raw targets (sound.c) */
@@ -127,12 +127,15 @@ enum {
                                * 1 BAR, 1/2, 1/4, 1/8, 1/16 (PHS_N). Saved in the settings (DST2) */
     P_SIMPLE = 0x037,         /* 9.H3: 1, the SIMPLE desk: mutes, throws, the four knobs, the Big Knob and the black keys;
                                * the pages and their buttons asleep (the UI's; saved in the settings) */
+    P_BOUNCE = 0x038,         /* 8.5: the bounce's group, a bit a channel (bit 0 the kick); saved in the settings */
+    P_BOUNCE_GEN = 0x039,     /* its tape generations, 0 (off) .. 3 */
     P_DEV_ECHO_AA = 0x03D,    /* 9.7 (an A/B for the owner's ear): 1, the echo's input through two half-band FIRs (as
                                * the spring's) instead of two one-poles: less fold-back on hat and snare throws */
     P_DEV_LOAD = 0x03E,       /* development: this much % added to the measured load (the guard's host tests) */
     P_DEV_TONES = 0x03F,      /* development: a test tone on every channel (host tests of the mixer) */
 };
 #define PHS_N 8
+enum { SEC_OFF, SEC_OCTAVE, SEC_3RDS, SEC_3RDS_6THS, SEC_N };   /* 8.4: the lead's SECTION */
 enum { QUANT_BEAT, QUANT_1, QUANT_2, QUANT_4, QUANT_8, QUANT_16, QUANT_32, QUANT_CYCLE, QUANT_N };
 enum { CYCLE_8, CYCLE_16, CYCLE_32, CYCLE_64, CYCLE_N };
 enum { RUNWAY_1, RUNWAY_2, RUNWAY_4, RUNWAY_8, RUNWAY_N };

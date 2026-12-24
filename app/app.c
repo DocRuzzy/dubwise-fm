@@ -16,6 +16,7 @@
 #include "engine/chordv.h"                  /* (the B-3's tables, built in the main loop: 5.15) */
 #include "engine/chaneq.h"                  /* (8.1: the STRIP bank's frequency in Hz) */
 #include "engine/phaser.h"                  /* (tests: phaser_lfo) */
+#include "engine/voices.h"                  /* (tests: voice_sec_note) */
 #include "engine/lpc.h"                     /* (the deejay voice's names: 6.6) */
 #include "engine/params.c"                  /* (GPL-3.0-only: the parameters and the main loop's side of them) */
 #include "engine/control.c"
@@ -89,7 +90,7 @@ enum { KCOL_OFF, KCOL_WHITE, KCOL_RED, KCOL_ORANGE, KCOL_YELLOW, KCOL_GREEN, KCO
 #define NSET1_FX 29u                             /* the old record's FX bytes: SET_FX's first 29, in this order */
 typedef char kc_fits[NSET_FX >= NSET1_FX ? 1 : -1];
 /* settings added after the old record (9.H4): any parameter id, appended here */
-static const uint16_t SET_MORE[] = {P_BK_RES, P_DICE_LINE, P_PH_SYNC, P_SIMPLE};
+static const uint16_t SET_MORE[] = {P_BK_RES, P_DICE_LINE, P_PH_SYNC, P_SIMPLE, P_BOUNCE, P_BOUNCE_GEN};
 #define NSET_MORE (sizeof SET_MORE / sizeof SET_MORE[0])
 static const uint8_t KC_DEF[KC_N] = {KCOL_RED, KCOL_YELLOW, KCOL_OFF, KCOL_WHITE, KCOL_ORANGE, KCOL_BLUE, KCOL_GREEN};
 static uint16_t scenes_dirty;            /* (arrange.c sets the bits; saved and cleared by SAVE) */
@@ -422,6 +423,7 @@ static int ml_save(void);
 static void ml_load(void);
 static void pl_load(void);                 /* (patches.c: the patch library, 5.4) */
 static void sh_load(void);                 /* (shots.c: your own one-shots, 5.14) */
+static void in_load(void);                 /* (instr.c: your own sampled instrument, 10.5) */
 
 /* the live desk (8.1; docs/plan-8.1-channel-eq.md, 2c): every channel field a slot keeps (levels, mutes, solos,
  * sends, throw destinations and amounts, the strip's EQ; not the throws, not the pattern, which PAT2 keeps), so a
@@ -563,6 +565,7 @@ static void load_saved(void)             /* the store's objects into both sides 
     ml_load();
     pl_load();
     sh_load();
+    in_load();
     settings_load();                     /* (9.H4: last, as before: after the project's and the desk's objects) */
     if (set_newer)
         app_say("NEWER SETTINGS", "SOME IGNORED");
@@ -875,6 +878,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         plat_store_save(OBJ_SETTINGS, &set2, (uint32_t)len);
         return 1;
     }
+    if (!strcmp(cmd, "instrtest")) {     /* 10.5: instrtest HOW: a test instrument in the flash (instr.c: 0 good, 1-4
+                                          * damaged ways) */
+        in_test_image(atoi(a));
+        return 1;
+    }
     if (!strcmp(cmd, "factorytest")) {   /* 9.H8: factorytest N: as a release that retuned a factory patch would be
                                           * (N 1: the bass's STEPPERS gets another CUTOFF, the content version one up) */
         pl_factory_test(atoi(a));
@@ -1118,6 +1126,8 @@ int app_expect(const char *what, int *got)
             d += 1.0f;
         *got = (int)(1000.0f * (d > 0.5f ? 1.0f - d : d) + 0.5f);
     }
+    else if (!strncmp(what, "sec_note", 8))  /* 8.4: sec_note1 / sec_note2: the section's under-voices' notes (-1: none) */
+        *got = voice_sec_note((uint32_t)(atoi(what + 8) - 1));
     else if (!strcmp(what, "phaser_beat_err")) {   /* the phaser's SYNC 1/4: its sweep against the beat, thousandths of
                                                  * a turn apart (as siren_beat_err) */
         float b = (float)(eng_fine() % (int32_t)PPQ) / (float)PPQ, d = phaser_lfo() - b;

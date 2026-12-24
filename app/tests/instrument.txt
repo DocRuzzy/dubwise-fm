@@ -1,0 +1,87 @@
+# 10.5 (docs/plan-10.5-sampled-instrument.md): your own sampled instrument on the lead. A test image (two zones, a
+# sine at each root: A3 for notes up to 63, A4 above) stands in for one sent from a computer. With the lead's SAMPLED
+# on it plays in place of the built-in voice: at the right pitch across the range, round its loop with no click,
+# ending with RELEASE, no DC. Nothing loaded, or a damaged image: the built-in voice. Kept over a restart.
+wait 600
+listen
+param ch7.echo 0
+param ch7.spring 0
+param v7.vibrato 0
+expect instr 0
+# SAMPLED on with nothing loaded: the built-in melodica plays
+param v7.sampled 1
+wait 30
+wav ins-none.wav
+midi 91 45 7F
+wait 600
+midi 81 45 00
+wait 800
+wavstop
+# the test instrument
+instrtest 0
+wait 30
+expect instr 1
+expect instr_holes 1
+# A4 (69): its own zone, at its root: 440 Hz
+wav ins-a4.wav
+midi 91 45 7F
+wait 900
+midi 81 45 00
+wait 900
+expect ch7_db <-80
+wavstop
+# A3 (57): the low zone, 220 Hz
+wav ins-a3.wav
+midi 91 39 7F
+wait 900
+midi 81 39 00
+wait 900
+wavstop
+# E4 (64): the high zone, a fourth below its root: 329.6 Hz
+wav ins-e4.wav
+midi 91 40 7F
+wait 900
+midi 81 40 00
+wait 900
+wavstop
+# A5 (81): an octave above the high zone's root: 880 Hz
+wav ins-a5.wav
+midi 91 51 7F
+wait 900
+midi 81 51 00
+wait 900
+wavstop
+# SAMPLED off: the built-in voice again, the instrument still loaded
+param v7.sampled 0
+wait 30
+expect instr 1
+param v7.sampled 1
+# kept over a restart
+tap SAVE
+wait 100
+reboot
+wait 600
+expect instr 1
+expect ui.v7.sampled 1
+# damaged images are ignored: a wrong sum, a version from the future, a zone past the data, no header
+instrtest 1
+expect instr 0
+instrtest 2
+expect instr 0
+instrtest 3
+expect instr 0
+instrtest 4
+expect instr 0
+# and the built-in voice plays (nothing crashes)
+wav ins-bad.wav
+midi 91 45 7F
+wait 600
+midi 81 45 00
+wait 800
+wavstop
+#wav ins-a4.wav zc_hz>436 zc_hz<444 dc<-50 tail<-60 click<-30 peak<-3 rms>-40
+#wav ins-a3.wav zc_hz>218 zc_hz<222 dc<-50 tail<-60 click<-30
+#wav ins-e4.wav zc_hz>326 zc_hz<333 dc<-50 tail<-60 click<-30
+#wav ins-a5.wav zc_hz>872 zc_hz<888 dc<-50 tail<-60 click<-30
+#wav ins-none.wav rms>-45 tail<-60
+#wav ins-bad.wav rms>-45 tail<-60

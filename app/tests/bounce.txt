@@ -1,0 +1,88 @@
+# 8.5: the bounce (Perry's four-track density). A group of channels summed to one mono track through one to three
+# tape generations before the mix: each presses the loud sounds together (the crest falls), loses highs (hf falls) and
+# adds a little level; the sends still reach the echo; nothing grows, no DC, silence after. On the FX page's last
+# bank, BOUNCE: KNOB 1 the generations, KNOB 2 the group, KNOB 3 the drive. Kept by SAVE.
+wait 600
+listen
+expect ui.bounce.gen 0
+param ch8.echo 0
+wav bounce-0.wav
+tap PLAY
+wait 6400
+tap PLAY
+wait 1500
+wavstop
+# one generation, the drums and the bass (the default group)
+param bounce.gen 1
+wait 100
+wav bounce-1.wav
+tap PLAY
+wait 6400
+tap PLAY
+wait 1500
+wavstop
+# three, the whole band
+param bounce.gen 3
+param bounce 127
+param ch2.echo 100
+wait 100
+wav bounce-3.wav
+tap PLAY
+# (the sends still go to the echo from the strips: the snare's first repeat, 2.2 s in)
+wait 2200
+expect echo_ret_db >-70
+wait 4200
+tap PLAY
+wait 1500
+wavstop
+# Seven-inch: one generation (heard as less dark than three)
+param ch2.echo 0
+param tier.lock 3
+wait 100
+wav bounce-seven.wav
+tap PLAY
+wait 6400
+tap PLAY
+wait 1500
+wavstop
+param tier.lock 0
+# the FX page: BOUNCE is the last bank
+param bounce.gen 0
+param bounce 15
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+wait 30
+said FX BOUNCE
+turn K1 2
+wait 30
+said GENERATIONS 2
+expect ui.bounce.gen 2
+turn K2 1
+wait 30
+said GROUP BAND
+expect ui.bounce 112
+turn K2 -2
+wait 30
+said GROUP DRUMS
+expect ui.bounce 7
+# kept over a restart
+tap HOME
+tap SAVE
+wait 100
+reboot
+wait 600
+expect ui.bounce.gen 2
+expect ui.bounce 7
+#wav bounce-0.wav crest>20 tail<-60
+#wav bounce-1.wav crest<21 dc<-55 side_lo<-60 tail<-60 peak<-3
+#wav bounce-3.wav crest<17 hf<-33 dc<-55 side_lo<-60 tail<-60 peak<-3
+#wav bounce-seven.wav hf>-36 tail<-60

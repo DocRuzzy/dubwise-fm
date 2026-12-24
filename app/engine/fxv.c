@@ -27,6 +27,7 @@ static struct {
 static inline float lin(int16_t v, float lo, float hi) { return lo + (hi - lo) * (float)v * (1.0f / 127.0f); }
 
 #include "perc.h"                                /* 8.2: the percussion kit (this file's: static) */
+const float *fxv_ulaw(void) { return ulaw; }
 void fxv_perc(uint32_t k, uint32_t vel) { perc_hit(k, vel); }
 void fxv_tier(int seven) { perc_tier(seven); }
 

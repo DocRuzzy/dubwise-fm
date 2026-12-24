@@ -16,6 +16,7 @@ void fxv_off(int32_t which);
 void fxv_shot(uint32_t k, uint32_t vel);         /* one-shot k (0..2), from the top (main loop or render) */
 void fxv_shot_dir(uint32_t k, uint32_t vel, int rev);   /* rev: backwards, its end first (P3.3) */
 const char *fxv_shot_name(uint32_t k);
+const float *fxv_ulaw(void);                     /* the mu-law table (256: -1..1), filled by fxv_init */
 void fxv_perc(uint32_t k, uint32_t vel);         /* 8.2: the percussion kit's instrument k (0..FXV_NPERC-1), struck (the render's side) */
 void fxv_tier(int seven);                        /* (Seven-inch: one hit at a time) */
 #define FXV_NPERC 11u

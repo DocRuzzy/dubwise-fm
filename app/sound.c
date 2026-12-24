@@ -222,6 +222,12 @@ static const char *model_name(uint32_t id, int32_t v)   /* a MODEL field's value
     }
     if (id == P_VOICE(CH_SKANK, VS_MODEL))       /* (7.8) */
         return v ? "PLUCK" : "FM";
+    if (id == P_VOICE(CH_LEAD, VL_SAMPLED))      /* (10.5) */
+        return v ? (voice_instr_name()[0] ? voice_instr_name() : "NONE LOADED") : "OFF";
+    if (id == P_VOICE(CH_LEAD, VL_SECTION) && v < SEC_N) {   /* (8.4) */
+        static const char *const S[SEC_N] = {"OFF", "OCTAVE", "3RDS", "3RDS+6THS"};
+        return S[v];
+    }
     if (id == P_VOICE(CH_LEAD, VL_HORN) && v < HORN_N)   /* (7.7) */
         return v ? "SAX" : "TRUMPET";
     if (id == P_VOICE(CH_VOX, VX_SHAPE))         /* (7.1) */

@@ -21,9 +21,15 @@ static const fx_bank_t FX_BANK[] = {
     {"WIDTH", {P_ECHO_WIDTH, P_PH_SHAPE, P_ECHO_PP, 0}, {"ECHO WIDTH", "PH SHAPE", "PING-PONG", ""}},
     {"BI-PHASE", {P_PH_MODE, P_PH_RATE2, P_PH_SYNC, 0}, {"MODE", "RATE 2", "SYNC", ""}},
     {"ECHO TYPE", {P_ECHO_TYPE, 0, 0, 0}, {"TYPE", "", "", ""}},   /* 7.9 */
+    {"BOUNCE", {P_BOUNCE_GEN, P_BOUNCE, P_DRIVE_AMT, 0}, {"GENERATIONS", "GROUP", "DRIVE", ""}},   /* 8.5 */
 };
 #define FX_NBANKS (sizeof FX_BANK / sizeof FX_BANK[0])
 static uint32_t fx_bank, fx_sig;
+
+/* 8.5: the bounce's groups the knob steps through (the parameter is a mask: any group, from the editor or MIDI) */
+static const uint8_t BNC_GROUP[] = {0x07, 0x0F, 0x70, 0x7F, 0xFF};
+static const char *const BNC_NAME[] = {"DRUMS", "DRUMS+BASS", "BAND", "ALL BUT VOX", "ALL"};
+#define BNC_NGROUP (sizeof BNC_GROUP / sizeof BNC_GROUP[0])
 
 static void fx_value(uint16_t id, char *t)       /* a value as the page shows it */
 {
@@ -60,6 +66,15 @@ static void fx_value(uint16_t id, char *t)       /* a value as the page shows it
         text_cat(t, v ? "ON" : "OFF");
     } else if (id == P_ECHO_TYPE) {              /* 7.9 */
         text_cat(t, v == ECHO_BBD ? "BBD" : "TAPE");
+    } else if (id == P_BOUNCE_GEN) {             /* 8.5 */
+        static const char *const G[4] = {"OFF", "1", "2", "3"};
+        text_cat(t, G[v & 3]);
+    } else if (id == P_BOUNCE) {
+        uint32_t k;
+        for (k = 0; k < BNC_NGROUP; k++)
+            if (BNC_GROUP[k] == (uint8_t)v)
+                break;
+        text_cat(t, k < BNC_NGROUP ? BNC_NAME[k] : "CUSTOM");
     } else if (id == P_PH_SYNC) {                /* the sweep on the beat */
         static const char *const S[PHS_N] = {"FREE", "4 BARS", "2 BARS", "1 BAR", "1/2", "1/4", "1/8", "1/16"};
         text_cat(t, S[v & 7]);
@@ -118,6 +133,18 @@ static void fx_knob(uint32_t i, int32_t e)
     if (!b->id[i])
         return;
     const pdesc_t *d = param_desc(b->id[i]);
+    if (b->id[i] == P_BOUNCE) {                  /* 8.5: the group, from the list (a custom mask: from the first) */
+        int32_t k, cur = -1;
+        for (k = 0; k < (int32_t)BNC_NGROUP; k++)
+            if (BNC_GROUP[k] == (uint8_t)ctl_get(P_BOUNCE))
+                cur = k;
+        cur = cur < 0 ? 0 : cur + e;
+        cur = cur < 0 ? 0 : cur >= (int32_t)BNC_NGROUP ? (int32_t)BNC_NGROUP - 1 : cur;
+        ctl_set(P_BOUNCE, BNC_GROUP[cur]);
+        set_dirty = 1;
+        app_say(roots_name(b->label[i]), BNC_NAME[cur]);
+        return;
+    }
     int one = b->id[i] == P_ECHO_TIME || b->id[i] == P_ECHO_FB || (d && d->max - d->min < 16);   /* (a choice: a step) */
     ctl_set(b->id[i], ctl_get(b->id[i]) + (one ? e : 2 * e));
     set_dirty = 1;
