@@ -737,7 +737,7 @@ static void capture(void)                /* 11.3: SAVE held + REC: the notes jus
     uint32_t i;
     char t[16];
     if (!eng_playing()) {
-        app_say("CAPTURE", "WHILE PLAYING");
+        app_say("KEEP", "WHILE PLAYING");
         return;
     }
     for (i = 0; i < PCAP_N; i++) {
@@ -774,14 +774,14 @@ static void capture(void)                /* 11.3: SAVE held + REC: the notes jus
         n++;
     }
     if (!n) {
-        app_say("CAPTURE", "NOTHING PLAYED");
+        app_say("KEEP", "NOTHING PLAYED");
         return;
     }
     st.recorded += (uint32_t)n;
     set_dirty = 1;
     int_text(n, t);
     text_cat(t, n == 1 ? " NOTE" : " NOTES");
-    app_say("CAPTURED", t);
+    app_say("KEPT", t);
 }
 
 static void rec_tick(void)               /* every frame: the pass's line, its end, REPLACE's sweep, the click */

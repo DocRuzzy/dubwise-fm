@@ -20,7 +20,9 @@ static struct {
     uint32_t sig;
     int32_t cursor;                      /* the song's bar shown / marked while stopped */
     uint8_t has_undo;
-} arr = {-1, SCOPE_DESK, 0, 0, 0};
+    uint8_t undo_take;                   /* the copy is a take a rewind restarted (not the song before the capture) */
+    int32_t undo_len;                    /* the copy's length */
+} arr = {-1, SCOPE_DESK, 0, 0, 0, 0, 0};
 static PLAT_POOL song_bar_t song_undo[SONG_BARS];
 static uint32_t arr_cap_seq;                     /* the capture's place among the undo history's steps (undo.c) */          /* the song before the last capture */
 static uint8_t song_dirty;
@@ -33,6 +35,8 @@ static void song_rec_toggle(void)        /* REC: capture on / off */
         for (i = 0; i < SONG_BARS; i++)
             song_undo[i] = song[i];
         arr.has_undo = 1;
+        arr.undo_take = 0;
+        arr.undo_len = ctl_get(P_SONG_LEN);
         arr_cap_seq = undo_seq_next();
     }
     ctl_set(P_SONG_REC, on);
@@ -40,6 +44,25 @@ static void song_rec_toggle(void)        /* REC: capture on / off */
     set_dirty = 1;
     arr.sig = 0;
     app_say("SONG CAPTURE", on ? "ON" : "OFF");
+}
+
+/* A rewind during a capture (Schoolhouse Q1; the owner, 2026-12-24: "restart, but undoable"). A pull-up plays the tune
+ * again from the top, so the take starts again at bar 1 and its length with it; before, the longer take was gone for
+ * good. Now the take so far is kept as the capture's undo copy (in place of the song before the capture: there is one
+ * copy), and HOME + REC brings it back, length and all. 1: a take was kept. */
+static int song_take_keep(void)
+{
+    uint32_t i;
+    int32_t len = (int32_t)eng_param(P_SONG_LEN);
+    if (!ctl_get(P_SONG_REC) || !eng_playing() || len < 2)   /* (a bar or less: nothing worth keeping over the copy) */
+        return 0;
+    for (i = 0; i < SONG_BARS; i++)
+        song_undo[i] = song[i];
+    arr.has_undo = 1;
+    arr.undo_take = 1;
+    arr.undo_len = len;
+    arr_cap_seq = undo_seq_next();
+    return 1;
 }
 
 static void song_undo_last(void)         /* HOME + REC */
@@ -52,11 +75,13 @@ static void song_undo_last(void)         /* HOME + REC */
     ctl_set(P_SONG_REC, 0);
     for (i = 0; i < SONG_BARS; i++)
         song[i] = song_undo[i];
+    ctl_set(P_SONG_LEN, arr.undo_len);   /* (its length too: a capture from the top had set its own) */
     arr.has_undo = 0;
     song_dirty = 1;
     set_dirty = 1;
     arr.sig = 0;
-    app_say("SONG", "CAPTURE UNDONE");
+    app_say("SONG", arr.undo_take ? "FIRST TAKE BACK" : "CAPTURE UNDONE");
+    arr.undo_take = 0;
 }
 
 static uint32_t song_bar_ui(void)        /* the bar marks go to: the one playing, or the cursor */

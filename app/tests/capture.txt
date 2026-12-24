@@ -35,7 +35,7 @@ press SAVE
 tap REC
 release SAVE
 wait 30
-said CAPTURED 3 NOTES
+said KEPT 3 NOTES
 expect recorded 3
 # undone in one step
 press HOME
@@ -47,11 +47,11 @@ press SAVE
 tap REC
 release SAVE
 wait 30
-said CAPTURE NOTHING PLAYED
+said KEEP NOTHING PLAYED
 tap PLAY
 wait 600
 press SAVE
 tap REC
 release SAVE
 wait 30
-said CAPTURE WHILE PLAYING
+said KEEP WHILE PLAYING

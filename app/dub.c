@@ -92,6 +92,7 @@ static uint16_t kc_or(uint32_t k, uint16_t c)     /* knob k's colour, or c (OFF:
 /* (forward: the pages' files are included further down) */
 static void song_rec_toggle(void);
 static void song_undo_last(void);
+static int song_take_keep(void);
 static void song_sync(void);
 static void view_next(void);              /* (scene.c, 11.2: LFO, the screen's mode) */
 static int song_section(uint32_t *from, uint32_t *to);
@@ -742,9 +743,13 @@ static void button_press(uint32_t k)
         dub.home_used = dub.play_used = 1;
         static const char *const CALL[3][2] = {{"REWIND", "COME AGAIN"}, {"PULL UP", "SELECTA"}, {"WHEEL UP", ""}};
         static uint8_t call;             /* the selector's calls, in turn */
+        int kept = song_take_keep();     /* (capturing: the take so far kept for HOME + REC) */
         ctl_set(P_SPIN, 1);
         dub.spin_until = plat_ms() + 1500u;      /* 11.4: the scene's reels spin back with it */
-        app_say(CALL[call][0], CALL[call][1]);
+        if (kept)
+            app_say("REWIND", "TAKE STARTS AGAIN");
+        else
+            app_say(CALL[call][0], CALL[call][1]);
         call = (uint8_t)((call + 1u) % 3u);
     } else if (k == B_PLAY)
         dub.play_used = 0;               /* start / stop on release, unless used as a modifier */

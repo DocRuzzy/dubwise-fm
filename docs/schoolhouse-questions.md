@@ -7,7 +7,10 @@ answer under each question** (Answer:). The lessons will follow it.
 Everything below was seen in the simulator on **v0.11.0-beta** (`6981591`), not on a real FM-1. Line numbers and file
 names are as of that release.
 
-## Waiting for an answer
+## Answered (2026-12-24)
+
+All seven. The fixes are on main after the pull request that carries these answers, and in the release after
+v0.11.0-beta.
 
 ### Q1. Should a rewind during a song capture throw the take away?
 
@@ -19,7 +22,11 @@ it back? The manual now warns about it; the warnings (the HOME + PLAY row and "T
 
 *Affects lessons 10 and 12.*
 
-**Answer:**
+**Answer:** Not meant to be lost. The owner's decision (2026-12-24): the take restarts, as a pull-up should, but it is
+undoable. Built (roadmap 12.8): the screen says REWIND, TAKE STARTS AGAIN, the take so far is kept, and HOME + REC
+brings it back at its full length (it says SONG, FIRST TAKE BACK). There is one undo copy, so once a rewind has kept a
+take, the song from before the capture can no longer be returned to. A take of one bar or less isn't kept. The manual's
+two warnings are rewritten to say this. `app/tests/rewindtake.txt`. Simulator only.
 
 ### Q2. Should browsing riddims be able to wipe your own steps for good?
 
@@ -77,7 +84,9 @@ the screen for both.
 
 *Affects lessons 8 and 10.*
 
-**Answer:**
+**Answer:** Yes. The owner's decision (2026-12-24): the notes' one is renamed. SAVE + REC now says **KEPT 3 NOTES** (and KEEP,
+NOTHING PLAYED / KEEP, WHILE PLAYING). SONG CAPTURE stays for the song. The manual and cheat sheet call it "keep what
+you just played". Roadmap 12.8.
 
 ### Q6. Is the lead's INST value meant to touch the one beside it?
 
@@ -95,10 +104,7 @@ worth waiting for, or that would change any of the controls above?
 
 *Affects every lesson.*
 
-**Answer:** Wait for the next release after v0.11.0-beta: it carries the Q2, Q4 and Q6 fixes and whatever Q1 and Q5 become,
-and Q4 and Q5 change words on the screen that lessons 7, 8 and 10 show. No control moves. The owner publishes releases;
+**Answer:** Wait for the next release after v0.11.0-beta: it carries the fixes for Q1, Q2, Q4, Q5 and Q6, and Q1, Q4 and Q5
+change words on the screen that lessons 7, 8 and 10 show. No control moves. The owner publishes releases;
 this answer is updated with the tag when it exists.
 
-## Answered
-
-Nothing yet.
