@@ -52,6 +52,9 @@ static const factory_t FACTORY[] = {             /* (INIT, every channel's defau
     {CH_LEAD, "BRASS", 1, {{VL_INST, INST_BRASS}}},
     {CH_ORGAN, "B3 SOFT", 3, {{VO_MODEL, ORG_B3}, {VO_DB1, -8}, {VO_ROTARY, ROT_SLOW}}},   /* 808 000 000 (5.15) */
     {CH_ORGAN, "B3 PERC", 4, {{VO_MODEL, ORG_B3}, {VO_PERC, PERC_3RD}, {VO_PFAST, 1}, {VO_ROTARY, ROT_FAST}}},
+    /* 10.1: the synare, the late-70s syn-drum "pew" (after DUB-BOX's synare, the idea): the rim's SYNDRUM at the top of
+     * its range, a sine an octave up falling to 500 Hz, ringing ~450 ms. Throw it (white 10) for the dub repeat */
+    {CH_SNARE, "SYNARE", 4, {{VR_MODEL, RIM_SYNDRUM}, {VR_TUNE, 127}, {VR_DECAY, 90}, {VR_DROP, 127}}},
 };
 #define NFACTORY (sizeof FACTORY / sizeof FACTORY[0])
 static int8_t pl_pos[NCH] = {-1, -1, -1, -1, -1, -1, -1, -1};   /* the patch shown: 0..nf-1 factory, nf+s user s */
