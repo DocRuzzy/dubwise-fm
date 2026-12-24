@@ -1,0 +1,45 @@
+# The phaser's SYNC (the owner, 2026-12-24; the sirens' was 11.5): FREE (0, as before) is RATE in Hz; a division locks
+# phaser A's sweep to the transport, 4 BARS down to 1/16. Checked against the beat (SYNC 1/4: a sweep a beat), through
+# a tempo change; FREE runs at RATE. On the FX page's BI-PHASE bank, KNOB 3. Kept by SAVE (the settings, DST2).
+wait 600
+listen
+expect ui.ph.sync 0
+param ph.on 4
+param ph.sync 5
+tap PLAY
+wait 1437
+expect phaser_beat_err <15
+wait 611
+expect phaser_beat_err <15
+param tempo 1100
+wait 1500
+expect phaser_beat_err <15
+# FREE: RATE's own speed, not the beat's (sampled three times: not on the beat every time)
+param tempo 750
+param ph.sync 0
+param ph.rate 100
+wait 913
+expect phaser_beat_err >20
+tap PLAY
+# the FX page: BI-PHASE, KNOB 3
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+wait 30
+turn K3 3
+wait 30
+said SYNC 1 BAR
+expect ui.ph.sync 3
+# kept over a restart
+tap HOME
+tap SAVE
+wait 100
+reboot
+wait 600
+expect ui.ph.sync 3

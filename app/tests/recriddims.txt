@@ -6,7 +6,7 @@ listen
 tap SEQ
 wait 30
 # REAL ROCK (Studio One, 1968): 8 built-in riddims, then the records' 30th
-turn K4 37
+turn K4 38
 wait 30
 said RIDDIM REAL ROCK
 expect step1_1 2

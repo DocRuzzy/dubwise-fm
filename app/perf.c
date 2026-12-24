@@ -10,6 +10,26 @@ static uint32_t perf_t;
 static uint32_t perf_pk[8], perf_pki;
 static uint32_t perf_tot10;                      /* (tests: ui.perf.total) the TOTAL the page last showed, tenths of a % */               /* 9.11: the costliest block in each of the last eight draws (2 s) */
 
+/* 9.21: the dropouts, told apart. The platform counts a late block whatever made it late, and a flash write
+ * (interrupts off, the output silenced) is one: the autosave's, with the transport stopped and the sound died away,
+ * is heard by nobody. So each frame the new ones go to SILENT if the desk was stopped and quiet both before and after,
+ * else to DROPOUTS (the ones a listener could hear: playing, or tails ringing). On the device (2026-12-24) every
+ * count came at a change; the simulator finds no change that makes a block dearer than steady playing. */
+static uint32_t xr_seen, xr_heard, xr_silent, xr_test;
+static uint8_t xr_was_quiet = 1;
+void dub_xr_tick(void)                           /* once a frame (app_frame) */
+{
+    uint32_t now = plat_xruns() + xr_test, d = now - xr_seen;
+    uint8_t quiet = !eng_playing() && eng_out_peak() <= 0.001f;
+    if (d && quiet && xr_was_quiet)
+        xr_silent += d;
+    else
+        xr_heard += d;
+    xr_seen = now;
+    xr_was_quiet = quiet;
+}
+void dub_xr_test(uint32_t n) { xr_test += n; }   /* (tests: "xrun N", the host has none of its own) */
+
 #ifdef PLAT_HOST
 #define PERF_SCALE 80u                           /* the host runs ~80x faster than the device */
 #define PERF_NOTE "HOST x80 ESTIMATE"
@@ -69,11 +89,16 @@ static void perf_draw(int all)
             text_cat(t, n);
             text_cat(t, "%");
             cv_text(6, 134, &FONT_T, t, pk > 1000u ? C_RED : pk > 750u ? C_AMB : C_GRAY);
-            t[0] = 0;
+            t[0] = 0;                                /* 9.21: the heard ones, then the silent (saving, stopped) */
             text_cat(t, "DROPOUTS ");
-            int_text((int32_t)plat_xruns(), n);
+            int_text((int32_t)xr_heard, n);
             text_cat(t, n);
-            cv_text(80, 134, &FONT_T, t, plat_xruns() ? C_RED : C_GRAY);
+            cv_text(56, 134, &FONT_T, t, xr_heard ? C_RED : C_GRAY);
+            t[0] = 0;
+            text_cat(t, "SILENT ");
+            int_text((int32_t)xr_silent, n);
+            text_cat(t, n);
+            cv_text(122, 134, &FONT_T, t, C_GRAY);
             t[0] = 0;
             if (khz) {
                 int_text((int32_t)(khz / 1000u), n);
@@ -81,7 +106,7 @@ static void perf_draw(int all)
                 text_cat(t, " MHZ");
             } else
                 text_cat(t, "CLOCK ?");
-            cv_text(170, 134, &FONT_T, t, khz && khz != 360000u ? C_AMB : C_GRAY);
+            cv_text(234 - text_w(&FONT_T, t), 134, &FONT_T, t, khz && khz != 360000u ? C_AMB : C_GRAY);
         }
         {                                            /* the total, the guard's lines, the tier */
             int32_t y = 119, w = (int32_t)(tot * 220u / 1000u);
@@ -99,7 +124,8 @@ static void perf_draw(int all)
     int_text((int32_t)(tot / 10u), t);
     text_cat(t, "%");
     cv_text(6, 18, &FONT_B, t, C_HI);
-    cv_text(80, 4, &FONT_XS, ctl_get(P_TIER_LOCK) ? "TIER (LOCKED)" : "TIER (AUTO)", C_GRAY);
+    cv_text(80, 4, &FONT_XS, ctl_get(P_TIER_LOCK) ? "TIER (LOCKED)" : eng_shed() ? "TIER (SHEDDING)" : "TIER (AUTO)",
+            eng_shed() ? C_AMB : C_GRAY);   /* 9.H6 */
     cv_text(80, 18, &FONT_B, tier_name(eng_tier()), eng_tier() ? C_AMB : C_HI);
     {                                            /* 9.17: the stacks' least room (bytes never used), M the main loop's,
                                                   * I the interrupts' (the audio's): since this start (fm1.toml

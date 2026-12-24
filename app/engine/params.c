@@ -111,6 +111,8 @@ static const pdesc_t VOX_F[VX_N] = {
     [VX_STUTTER] = {"stutter", 0, 127, 0},          /* a frame said again now and then */
     [VX_CRUSH] = {"crush", 0, 5, 0},                /* the speech chip's DAC, fewer bits */
     [VX_SHAPE] = {"shape", 0, 1, 0},                /* 7.1: the sirens' shape, CLASSIC (0, as before) or NJD */
+    [VX_STEPS] = {"steps", 0, 1, 0},                /* 8.3, 8.2: channel 8's steps play the one-shots (a step's note 1..3) and the kit (16..);
+                                                     * 0: silent, as before (a save with stray steps there) */
     [VX_SYNC] = {"sync", 0, 7, 0},                  /* 11.5: the sirens' wobble, FREE (0: RATE, as before) or a division
                                                      * of the beat, locked to the bar */
 };
@@ -250,6 +252,8 @@ static const pdesc_t THROW_SPR = {"thrspr", 0, (NCH << 7) | 127, 0};   /* 9.15 *
 static const pdesc_t LEAN[4] = {{"lean.push", 0, 127, 0}, {"lean.dive", 0, 127, 0}, {"lean.wet", 0, 127, 0},
                                 {"lean.siren", 0, 127, 0}};   /* 9.16 */
 static const pdesc_t DICE_SEED = {"dice.seed", 0, 30000, 0};
+static const pdesc_t SIMPLE = {"simple", 0, 1, 0};
+static const pdesc_t PH_SYNC = {"ph.sync", 0, PHS_N - 1, 0};
 static const pdesc_t DEV_LOAD = {"dev.load", 0, 100, 0};
 static const pdesc_t DEV_ECHO_AA = {"dev.echoaa", 0, 1, 0};   /* 9.7 */
 const char *tier_name(int32_t t)
@@ -352,6 +356,10 @@ const pdesc_t *param_desc(uint32_t id)
         return &SPEAKER;
     if (id == P_DESK)
         return &DESK_COL;
+    if (id == P_PH_SYNC)
+        return &PH_SYNC;
+    if (id == P_SIMPLE)
+        return &SIMPLE;
     if (id == P_DEV_LOAD)
         return &DEV_LOAD;
     if (id == P_DEV_ECHO_AA)

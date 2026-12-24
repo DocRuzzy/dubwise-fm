@@ -138,7 +138,7 @@ typedef struct {
     uint8_t lane[8];
 } rec_t;
 #include "riddim_rec.h"
-enum { TPL_ONE_DROP, TPL_ROCKERS, TPL_STEPPERS, TPL_FLYERS, TPL_UKSTEP, TPL_NILE, TPL_ZION, TPL_SATTA, TPL_REC0 };   /* (append
+enum { TPL_ONE_DROP, TPL_ROCKERS, TPL_STEPPERS, TPL_FLYERS, TPL_UKSTEP, TPL_FOUR, TPL_NILE, TPL_ZION, TPL_SATTA, TPL_REC0 };   /* (append
                                                   * only: saved; 10.7 the records' riffs, then the records' riddims) */
 #define TPL_N (TPL_REC0 + (DW_RECORD_RIDDIMS ? (int32_t)RIDDIM_REC_N : 0))
 const char *template_name(int32_t t);

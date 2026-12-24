@@ -1,0 +1,69 @@
+# 9.H4 (docs/plan-9.H4-settings-and-factory.md, Part 1): the settings as DST2, a versioned list of (id, value) with a
+# CRC. The old record (DUB@, v0.8 and before) loads through its converter and is written as DST2 at the next save;
+# an id this firmware doesn't know is skipped, a value out of range clamped, a wrong CRC the defaults.
+wait 600
+listen
+# 1. an old record, every field off its default
+oldsettings
+expect settings_ver 1
+reboot
+wait 600
+expect ui.tempo 1234
+expect ui.quant 2
+expect ui.dice.line 1
+expect ui.echo.time 5
+expect ui.echo.fb 77
+expect ui.echo.ret 66
+expect ui.spring.ret 55
+expect ui.hpf.on 1
+expect ui.cycle 2
+expect ui.echo.tone 33
+expect ui.spring.decay 99
+expect ui.ph.on 2
+expect ui.echo.type 1
+expect ui.bk.res 2
+# (knob K1 green: 5; the others their defaults)
+expect kcol3 5
+expect kcol0 2
+expect kcol6 5
+expect ui.chord1 1
+expect ui.chord2 9
+# not written until a save: still the old record
+expect settings_ver 1
+# SAVE: DST2 now, and the same values after a restart
+tap SAVE
+wait 100
+said SAVED
+expect settings_ver 2
+expect settings_n >80
+reboot
+wait 600
+expect ui.tempo 1234
+expect ui.quant 2
+expect ui.dice.line 1
+expect ui.echo.time 5
+expect ui.echo.fb 77
+expect ui.hpf.on 1
+expect ui.cycle 2
+expect ui.ph.on 2
+expect ui.echo.type 1
+expect ui.bk.res 2
+expect kcol3 5
+expect ui.chord2 9
+expect set_newer 0
+# 2. an unknown id skipped (and said), a value out of range clamped, the rest loaded
+badsettings 2
+reboot
+wait 600
+expect set_newer 1
+expect ui.echo.fb 100
+expect ui.tempo 1234
+expect ui.ph.on 2
+# 3. a wrong CRC: the defaults
+badsettings 1
+reboot
+wait 600
+expect ui.tempo 750
+expect ui.ph.on 0
+expect ui.echo.fb 45
+expect kcol3 1

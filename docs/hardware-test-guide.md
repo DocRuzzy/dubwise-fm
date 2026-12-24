@@ -1,6 +1,6 @@
 # Dubwise FM: the hardware test, step by step
 
-**For v0.8 (2026-12-24).** This is the hardware test list (`hardware-test-list.md`) with the button presses written
+**For v0.8 and v0.9 (2026-12-24).** This is the hardware test list (`hardware-test-list.md`) with the button presses written
 out. Work through it with the FM-1 in front of you, tick the boxes, and write readings in the tables. Sections 1–7 are
 the first session's checks, updated; **section 8 is everything new since v0.4.2** (v0.5: the second core, long echoes, the
 centre notch, SYNARE; v0.8: the record riddims, recording a channel, capture, the screen modes, the sirens on the beat). The owner's first readings, on
@@ -132,8 +132,11 @@ Every CPU figure we have is a simulator estimate. Your readings replace them.
 part of the sound costs, then:
 - **TOTAL:** the average load, as a % of what the FM-1 can do.
 - **PEAK:** the heaviest moment in the last 2 seconds.
-- **DROPOUTS:** how many times the sound missed its deadline since switch-on. It only counts up, so note it before
-  and after each test. If it goes up, something dropped out.
+- **DROPOUTS** (from v0.9: heard ones only): how many times the sound missed its deadline while playing, or with
+  echoes still ringing. It only counts up, so note it before and after each test. If it goes up, something dropped out.
+- **SILENT** (from v0.9): the same count while stopped and quiet. Saving writes to the FM-1's memory, which holds the
+  sound for a moment; stopped and silent, nobody hears it. These are expected (a few for each save) and harmless.
+  On v0.8 and before, both were added together under DROPOUTS.
 - **CLOCK:** the chip's speed in MHz.
 - **TIER:** STUDIO (everything), FOUR-TRACK or SEVEN-INCH (the FM-1 simplified the sound because it was working too
   hard).
@@ -198,10 +201,16 @@ PERF page first, then on the DUB page while playing:
 3. **A kit:** stop first (kits load while stopped): **GLO**, **KNOB 1** to **LOAD KIT**, **KNOB 2** picks a kit,
    press **SAVE** (twice if it asks), then **HOME**, **PLAY**.
 4. Open PERF. Did DROPOUTS go up? Did you hear a click at any of these moments?
+5. **Which changes drop out** (from v0.9, the question 9.21 waits on). Playing, note DROPOUTS, then do one kind of
+   change at a time for half a minute and read it again: (a) turning effects on and off on the FX page; (b) PRESET
+   through a channel's patches; (c) scene recalls; (d) nothing at all, for comparison. Write which of them moved
+   **DROPOUTS** (not SILENT): ______
 
 **Then:**
 
 - [ ] **A 30-minute session**, playing and stopped, with no clicks or dropouts (DROPOUTS still the same at the end).
+- [ ] **The quiet step** (from v0.9): on the heavy scene, does the PERF page ever say **TIER (SHEDDING)**? If the
+  B-3 is playing with the FULL Leslie when it does, can you hear it change?
 - [ ] **The guard:** did the TIER ever change by itself? If so, what was playing, and did you hear it change?
 - [ ] **The push can't run away:** turn **KNOB 2 (FB)** all the way up (the bottom line shows INF). Throw the snare
   (hold **White 10** for a bar), and as you let go, hold **Black 3** firmly for 20 seconds. It should ring and
@@ -406,7 +415,7 @@ Start each from **a new project**, unless it says otherwise.
 
 ### The record riddims and riffs (v0.8)
 
-On the STEPS page (**SEQ**), **KNOB 4** goes past UK STEPPERS to **NILE, ZION, SATTA** (DUB-1's riffs), then 75 riddims
+On the STEPS page (**SEQ**), **KNOB 4** goes past UK STEPPERS and FOUR FLOOR (from v0.9: a neutral four-on-the-floor) to **NILE, ZION, SATTA** (DUB-1's riffs), then 75 riddims
 from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** …; the full list with each record:
 `docs/riddims-records.md`). Each loads on the next bar while playing.
 
@@ -452,6 +461,29 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** �
 - [ ] Siren B (Black 7) sweeps **from the beat**. Try 1/8 and 1 BAR.
 - [ ] **FREE** brings back RATE's own speed.
 - [ ] Should the phaser's rate sync to the beat too?
+
+### New in v0.9
+
+- [ ] **DROPOUTS and SILENT** (the PERF page): section 2's "which changes drop out" (2E step 5). This is the reading
+  that matters most in v0.9.
+- [ ] **FOUR FLOOR:** on the STEPS page (**SEQ**), **KNOB 4** one click past UK STEPPERS: a kick on every beat, a clap
+  on 2 and 4, chord stabs. Does the desk (mutes, throws, the Big Knob) make sense over it?
+- [ ] **Your one-shots in a pattern:** **SEQ**, then **Black 8** (the VOX channel's steps). Tap **White 1**: a step.
+  Play: the one-shot sounds on the one. With the step held (or just touched), **KNOB 2** picks SHOT 1, 2 or 3.
+- [ ] **The percussion kit:** on the same page keep turning **KNOB 2** past SHOT 3: NYA BASS, FUNDE, REPEATER, CONGA,
+  SLAP, BONGO, SHAKER, TAMBOURINE, COWBELL, WOODBLOCK, CLAVE. Put a few on different steps. **By ear, each one:** like
+  the instrument? Too loud, too quiet, too long, too short, too high, too low? (They are set by the numbers so far;
+  your notes, or recordings of the real ones, are what tune them.)
+- [ ] **A roll on it:** hold **ENV** and tap a lit step: FLAM, then X2, X3, X4.
+- [ ] The sirens and the one-shots on the black keys still play over the kit.
+- [ ] **SIMPLE:** **GLO**, **KNOB 1** left to **SIMPLE** (just above SAVE TO SLOT), **KNOB 2** one click: ON. **HOME**.
+  Hand the FM-1 to someone who has never seen it. Mutes, throws, the four knobs, the Big Knob and the black keys
+  work; the other buttons say SIMPLE. Is it the right set? Anything missed, anything that should also sleep?
+  (GLO, the same row, KNOB 2 back: OFF.)
+- [ ] **The phaser on the beat:** **FX** to **PHASER**, KNOB 1 to **MIX**; **FX** to **BI-PHASE**, **KNOB 3 (SYNC)** to
+  **1 BAR**. Playing, the sweep comes round with the bar. Try 1/4.
+- [ ] **Your settings survived the update:** everything you had set in SETUP and on the FX page (and your knob
+  colours) is as you left it after installing v0.9 over v0.8. (The settings are stored a new way from v0.9.)
 
 Notes:
 

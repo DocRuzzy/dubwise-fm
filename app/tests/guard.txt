@@ -1,4 +1,5 @@
-# The guard tiers (P1.9; design principles 5): over 75 % of the block for 8 blocks, a tier down (Studio ->
+# The guard tiers (P1.9; design principles 5): over 75 % of the block for 8 blocks, the shed (9.H6: the quiet step,
+# the organ's FULL Leslie as the LIGHT one); still over after half a second of it, a tier down (Studio ->
 # Four-track -> Seven-inch); under 45 % for 2 s, a tier up. The host never runs that hot, so dev.load adds load.
 # Four-track: mono returns, a simpler spring; Seven-inch: thinner voices, no echo diffusers, heavier tape. Locked,
 # a tier stays whatever the load. The PERF page shows each part's cost.
@@ -6,11 +7,15 @@ wait 600
 listen
 expect tier 0
 expect load <50
+expect shed 0
 param dev.load 80
-wait 70
+wait 100
+expect shed 1
+expect tier 0
+wait 520
 said TIER FOUR-TRACK
 expect tier 1
-wait 70
+wait 520
 said TIER SEVEN-INCH
 expect tier 2
 # Four-track and down: the returns mono, the width set or not
@@ -29,14 +34,24 @@ wavstop
 param tier.lock 0
 wait 100
 param dev.load 80
-wait 200
+wait 1300
 expect tier 2
 param dev.load 0
-wait 2200
+# (the shed runs out over half a second, then 2 s under the line)
+wait 2700
 said TIER FOUR-TRACK
 expect tier 1
+expect shed 0
 wait 2200
 said TIER STUDIO
+expect tier 0
+# 9.H6: one block over 90 % sheds at once (no 46 ms of average), and a short spike costs no tier
+param dev.load 95
+wait 12
+expect shed 1
+param dev.load 0
+wait 800
+expect shed 0
 expect tier 0
 # Seven-inch as a sound: locked
 param tier.lock 3

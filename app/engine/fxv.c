@@ -26,6 +26,10 @@ static struct {
 #define INV_SR (1.0f / 44100.0f)
 static inline float lin(int16_t v, float lo, float hi) { return lo + (hi - lo) * (float)v * (1.0f / 127.0f); }
 
+#include "perc.h"                                /* 8.2: the percussion kit (this file's: static) */
+void fxv_perc(uint32_t k, uint32_t vel) { perc_hit(k, vel); }
+void fxv_tier(int seven) { perc_tier(seven); }
+
 static struct {
     int gate, which;
     float ph, lfo, amp, vel;
@@ -231,7 +235,8 @@ int fxv_render(float *o, uint32_t n)
         int any;
         sr.amp = 0.0f;
         any = shots_render(o, n, 0);
-        return lpc_render(o, n, any) | any;      /* (6.6: the voice, on top) */
+        any |= lpc_render(o, n, any);            /* (6.6: the voice, on top) */
+        return perc_render(o, n, any) | any;     /* (8.2: the kit) */
     }
     if (sr.njd) {                                /* 7.1: the NJD's RC, per block (the rate's time constants) */
         float per = 1.0f / sr.rate;              /* (the LFO's period, s) */
@@ -284,5 +289,6 @@ int fxv_render(float *o, uint32_t n)
     }
     shots_render(o, n, 1);
     lpc_render(o, n, 1);
+    perc_render(o, n, 1);
     return 1;
 }

@@ -5,7 +5,7 @@ wait 600
 listen
 tap SEQ
 wait 30
-turn K4 5
+turn K4 6
 wait 30
 said RIDDIM NILE
 expect ui.ch4.len 32

@@ -1,0 +1,70 @@
+# 9.H8 (docs/plan-9.H4-settings-and-factory.md, Part 2): a save says which factory patch each channel holds
+# unedited (SND2). Loaded by a firmware whose factory content is newer, those channels take the patch as it is now;
+# an edited sound, a user's, and everything else load as saved. SND1 (v0.8 and before) loads as it did.
+wait 600
+listen
+# the bass on the factory's STEPPERS, unedited; the kick edited; the rest INIT (factory too)
+turn ALGO 3
+wait 30
+tap EDIT
+wait 30
+turn PRESET 2
+wait 30
+said BASS STEPPERS
+expect ui.v4.cutoff 20
+tap HOME
+param v1.tune 60
+tap SAVE
+wait 100
+said SAVED
+expect snd_ver 2
+expect snd_src4 1
+expect snd_src1 0
+expect snd_src6 1
+# the same factory content: nothing replaced
+reboot
+wait 600
+expect snd_followed 0
+expect ui.v4.cutoff 20
+expect ui.v1.tune 60
+# a release that retuned STEPPERS (its CUTOFF 33): the bass follows, the kick keeps its edit; said once; SAVE lit
+factorytest 1
+reboot
+wait 600
+said FACTORY SOUNDS UPDATED: 1 CHANNEL
+expect snd_followed 1
+expect ui.v4.cutoff 33
+expect ui.v4.sub 100
+expect ui.v1.tune 60
+expect dirty 1
+# saved under the new content: nothing more to follow
+tap SAVE
+wait 100
+reboot
+wait 600
+expect snd_followed 0
+expect ui.v4.cutoff 33
+# an edited sound never follows: the bass's CUTOFF moved by hand, saved under the old content again
+factorytest 0
+param v4.cutoff 50
+tap SAVE
+wait 100
+expect snd_src4 0
+factorytest 1
+reboot
+wait 600
+expect snd_followed 0
+expect ui.v4.cutoff 50
+# SND1 (v0.8 and before): loads as it did, nothing followed; saved, it is SND2
+factorytest 0
+oldsound
+expect snd_ver 1
+reboot
+wait 600
+expect ui.v1.tune 50
+expect ui.v4.cutoff 60
+expect snd_followed 0
+tap SAVE
+wait 100
+expect snd_ver 2
+expect pl_ids_unique 1

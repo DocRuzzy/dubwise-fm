@@ -1,0 +1,61 @@
+# 8.3: one-shots sequenced on channel 8. Its steps were silent; now a step plays a one-shot, in time from the
+# pattern. KNOB 2 picks which (S1, S2, S3) for the step held or last touched. VOX's STEPS setting turns on with the
+# first step entered; a save from before, with stray steps there, stays silent (STEPS OFF).
+wait 600
+listen
+param ch8.echo 0
+# a stray step from an older save: silent
+step 8 A 1 2 1
+tap PLAY
+wait 1200
+expect ch8_db <-80
+expect ui.v8.steps 0
+tap PLAY
+wait 200
+clearpat 8 A
+# the STEPS page on VOX: a step entered turns STEPS on and takes the first one-shot
+tap SEQ
+wait 30
+tapkey b7
+wait 30
+said STEPS VOX
+tapkey w0
+wait 50
+said STEP 1 ON
+expect step8_1 2
+expect note8_1 1
+expect ui.v8.steps 1
+# KNOB 2: which one-shot
+turn K2 1
+wait 30
+said NOTE SHOT 2
+expect note8_1 2
+turn K2 1
+wait 30
+said NOTE SHOT 3
+turn K2 -2
+wait 30
+said NOTE SHOT 1
+expect note8_1 1
+# a second step takes the last one touched
+turn K2 1
+wait 30
+tapkey w4
+wait 50
+expect note8_5 2
+# it plays in time: the one on step 1
+tap HOME
+wav shotsteps.wav
+tap PLAY
+wait 60
+expect ch8_db >-40
+wait 3200
+wavstop
+tap PLAY
+# STEPS OFF again: silent
+param v8.steps 0
+tap PLAY
+wait 1200
+expect ch8_db <-80
+tap PLAY
+#wav shotsteps.wav peak<-1 rms>-45

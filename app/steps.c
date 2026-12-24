@@ -247,6 +247,20 @@ static void nudge_text(step_t s, char *t)   /* "+12 MS" */
     text_cat(t, " MS");
 }
 
+/* 8.2, 8.3: what a step on channel 8 plays: the three one-shots (notes 1..3), then the percussion kit (16..) */
+#define VOX_NSND (FXV_NSHOTS + FXV_NPERC)
+static const char *const VOX_SND[VOX_NSND] = {"SHOT 1", "SHOT 2", "SHOT 3", "NYA BASS", "FUNDE", "REPEATER", "CONGA",
+                                              "SLAP", "BONGO", "SHAKER", "TAMBOURINE", "COWBELL", "WOODBLOCK", "CLAVE"};
+static const char *const VOX_SHORT[VOX_NSND] = {"S1", "S2", "S3", "NB", "FU", "RP", "CG", "SL", "BG", "SH", "TB", "CB",
+                                                "WB", "CV"};
+static int32_t vox_snd(int32_t note)             /* a step's note -> its place in the list (a stray note: the first) */
+{
+    if (note >= FXV_PERC_NOTE0 && note < FXV_PERC_NOTE0 + (int32_t)FXV_NPERC)
+        return (int32_t)FXV_NSHOTS + note - FXV_PERC_NOTE0;
+    return note >= 1 && note <= (int32_t)FXV_NSHOTS ? note - 1 : 0;
+}
+static int32_t vox_note(int32_t k) { return k < (int32_t)FXV_NSHOTS ? k + 1 : FXV_PERC_NOTE0 + k - (int32_t)FXV_NSHOTS; }
+
 static void note_text(int32_t ch, int32_t n, char *t)   /* "A1"; hats "CL" / "OP" */
 {
     static const char *const N[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
@@ -254,6 +268,10 @@ static void note_text(int32_t ch, int32_t n, char *t)   /* "A1"; hats "CL" / "OP
     t[0] = 0;
     if (ch == CH_HATS) {
         text_cat(t, n == 46 ? "OP" : "CL");
+        return;
+    }
+    if (ch == CH_VOX) {                          /* 8.3: which one-shot */
+        text_cat(t, VOX_SHORT[vox_snd(n)]);
         return;
     }
     if (ch == CH_SKANK || ch == CH_ORGAN) {      /* a voicing of the lane's chord */
@@ -287,6 +305,11 @@ static void steps_key(uint32_t w)        /* white key w (0..15) pressed: its ste
         s.note = (int8_t)STEP_NOTE(s);   /* (a new step: no CONDITION, 6.7) */
         if (st.last >= 0 && st.ch != CH_HATS)   /* a new step takes the last note touched */
             s.note = (int8_t)STEP_NOTE(ctl_get_step((uint32_t)st.ch, (uint32_t)st.last));
+        if (st.ch == CH_VOX) {                   /* 8.3: a one-shot (1..3), and the steps play from now on */
+            STEP_NOTE_SET(s, vox_note(vox_snd(STEP_NOTE(s))));   /* (a stray note: the first one-shot) */
+            if (!ctl_get(P_VOICE(CH_VOX, VX_STEPS)))
+                ctl_set(P_VOICE(CH_VOX, VX_STEPS), 1);
+        }
     }
     ctl_step((uint32_t)st.ch, i, s);
     st.last = (int32_t)i;
@@ -360,7 +383,7 @@ static void steps_cycle(uint32_t w, int repeat)  /* black 11 held + a white key:
         app_say("STEP", "OFF: TURN IT ON FIRST");
         return;
     }
-    if (repeat && !is_drum((uint32_t)st.ch)) {
+    if (repeat && !is_drum((uint32_t)st.ch) && st.ch != CH_VOX) {   /* (8.2: and channel 8's kit) */
         app_say("REPEAT", "THE DRUMS ONLY");
         return;
     }
@@ -914,6 +937,16 @@ static void steps_knob(uint32_t i, int32_t e)
         s = ctl_get_step((uint32_t)st.ch, (uint32_t)k);
         if (st.ch == CH_HATS)
             STEP_NOTE_SET(s, STEP_NOTE(s) == 46 ? 42 : 46);
+        else if (st.ch == CH_VOX) {      /* 8.3: the one-shot this step plays, 1..3 */
+            int32_t q = vox_snd(STEP_NOTE(s)) + e;   /* 8.2: ... then the kit, round and round */
+            q = (q % (int32_t)VOX_NSND + (int32_t)VOX_NSND) % (int32_t)VOX_NSND;
+            STEP_NOTE_SET(s, vox_note(q));
+            ctl_step((uint32_t)st.ch, (uint32_t)k, s);
+            st.last = k;
+            set_dirty = 1;
+            app_say("NOTE", VOX_SND[q]);
+            return;
+        }
         else if (st.ch == CH_SKANK || st.ch == CH_ORGAN)
             STEP_NOTE_SET(s, (STEP_NOTE(s) + e % VOICING_N + VOICING_N) % VOICING_N);
         else if (st.ch == CH_KICK || st.ch == CH_SNARE) {

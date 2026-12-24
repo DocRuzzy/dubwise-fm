@@ -145,7 +145,7 @@ const float *chordv_side(void) { return og_side_on ? og_side : 0; }
 
 static uint32_t nv_skank = NV, organ_full = 1;
 
-void chordv_config(const int16_t *ev, int tier)
+void chordv_config(const int16_t *ev, int tier, int shed)   /* shed (9.H6): the FULL Leslie as the LIGHT one */
 {
     nv_skank = tier >= TIER_SEVEN ? 2u : NV;
     organ_full = tier < TIER_SEVEN;
@@ -202,7 +202,7 @@ void chordv_config(const int16_t *ev, int tier)
     }
     b3.clickd = fm_minf(1.0f, og.click * 4.0f);  /* CLICK: how much the contacts bounce */
     b3.rot = ev[P_VOICE(CH_ORGAN, VO_ROTARY)];
-    b3.full = ev[P_VOICE(CH_ORGAN, VO_LESLIE)] == LES_FULL && tier == TIER_STUDIO;
+    b3.full = ev[P_VOICE(CH_ORGAN, VO_LESLIE)] == LES_FULL && tier == TIER_STUDIO && !shed;
     b3.stereo = tier == TIER_STUDIO;             /* (the stereo horn: Studio only, open question 5) */
     b3.doppler = tier < TIER_SEVEN;              /* (Seven-inch: the rotary's AM only, no scanner) */
     b3.scanner = tier < TIER_SEVEN;

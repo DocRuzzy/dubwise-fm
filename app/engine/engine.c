@@ -118,6 +118,23 @@ static void side_need(uint32_t n)                /* the side bus in use this blo
 static volatile uint32_t trig_n[NCH];            /* each channel's hits so far (the envelope view's playhead, 5.10) */
 static void trig(uint32_t ch, int32_t note, uint32_t vel)   /* a voice struck: and a snare keys the gate */
 {
+    if (ch == CH_VOX) {                          /* 8.3: channel 8's steps: a one-shot (the step's note 1..3), in time
+                                                  * from the pattern; VX_STEPS 0 (an older save): silent, as before */
+        if (!ev[P_VOICE(CH_VOX, VX_STEPS)])
+            return;
+        if (note >= FXV_PERC_NOTE0 && note < FXV_PERC_NOTE0 + (int32_t)FXV_NPERC) {   /* 8.2: the percussion kit */
+            evlog_ev(1, ch, note | (int32_t)vel << 8);
+            trig_n[ch]++;
+            fxv_perc((uint32_t)(note - FXV_PERC_NOTE0), vel);
+            return;
+        }
+        if (note < 1 || note > (int32_t)FXV_NSHOTS)
+            return;
+        evlog_ev(6, (uint32_t)(16 + note - 1), (int32_t)vel);
+        trig_n[ch]++;
+        fxv_shot((uint32_t)(note - 1), vel);
+        return;
+    }
     evlog_ev(1, ch, note | (int32_t)vel << 8);
     if (ch < NCH)
         trig_n[ch]++;
@@ -254,7 +271,11 @@ static eng_prof_t prof[NPARTS];
 static volatile int tier_now = TIER_STUDIO;
 static volatile uint32_t load_pct, tier_changes;
 static uint32_t over_blocks, under_blocks;
-#define TIER_DOWN_PCT 75u                        /* over this for 8 blocks (46 ms): a tier down */
+#define TIER_DOWN_PCT 75u                        /* over this for 8 blocks (46 ms): the shed (9.H6), then a tier down */
+#define TIER_PEAK_PCT 90u                        /* 9.H6: one block over this: the shed at once (the average misses it) */
+#define SHED_BLOCKS (44100u / 512u)              /* 9.H6: half a second */
+static volatile uint32_t shed_left;              /* 9.H6: blocks of the shed left (0: not shedding) */
+static uint32_t shed_hot;                        /* (blocks over the line while shedding) */
 #define TIER_UP_PCT 45u                          /* under this for 2 s: a tier up */
 #define UNDER_BLOCKS (2u * 44100u / 256u)
 static uint32_t prof_t;                          /* the last mark */
@@ -264,7 +285,7 @@ static inline void prof_mark(uint32_t part)      /* the time since the last mark
     prof_acc[part] += t - prof_t;
     prof_t = t;
 }
-static void tier_track(uint32_t total16);
+static void tier_track(uint32_t total16, uint32_t blk);
 static volatile uint32_t blk_peak;               /* 9.11: the costliest block's ticks since eng_block_peak_take */
 static volatile uint32_t blk_sum, blk_n;         /* 9.5: the blocks' ticks and count since eng_prof_reset */
 static volatile uint32_t part_sum[NPARTS];       /* (each part's ticks since eng_prof_reset: its window's mean) */
@@ -292,7 +313,7 @@ static void prof_block(void)                     /* the block done: averages and
     }
     blk_sum += blk;                              /* (9.5: the mean since eng_prof_reset, for ratios that hold still) */
     blk_n++;
-    tier_track(total);
+    tier_track(total, blk);
 }
 eng_prof_t eng_prof(uint32_t part) { return part < NPARTS ? prof[part] : prof[0]; }
 uint32_t eng_c2_pct10(void) { return c2_avg / 16u * 1000u / ENG_BLOCK_TICKS; }   /* 9.H2: tenths of a % */
@@ -330,20 +351,38 @@ const char *eng_part_name(uint32_t part)
 }
 
 /* ----------------------------------------------------------------- guard --- */
-static void tier_track(uint32_t total16)         /* the load (avg ticks x 16) -> the tier, with some patience */
+/* 9.H6: a quiet step first. A tier down is heard (the returns fold to mono, the spring thins, the phaser goes), and
+ * it came after 46 ms of a high average. Now the shed comes first: on that same average, or on one block over 90 %
+ * (the device, 2026-12-24: the average sat at 65 % while single blocks reached 90), the dearest extra that is hard
+ * to hear goes for as long as the load stays up and half a second after: the organ's FULL Leslie plays as the LIGHT
+ * one (15 % of a block to 8.6 %). Only a load still over the line after half a second of that takes a tier down. */
+static void tier_track(uint32_t total16, uint32_t blk)   /* the load (avg ticks x 16) -> the tier, with some patience */
 {
     uint32_t pct = total16 / 16u * 100u / ENG_BLOCK_TICKS + (uint32_t)ev[P_DEV_LOAD];   /* (32 bits: no 64-bit multiply) */
+    uint32_t bpct = blk * 100u / ENG_BLOCK_TICKS + (uint32_t)ev[P_DEV_LOAD];
     int t = tier_now;
     load_pct = pct;
     if (ev[P_TIER_LOCK]) {                       /* locked: a sound, chosen */
         t = ev[P_TIER_LOCK] - 1;
         over_blocks = under_blocks = 0;
-    } else if (pct > TIER_DOWN_PCT) {
+        shed_left = shed_hot = 0;
+    } else if (pct > TIER_DOWN_PCT || bpct > TIER_PEAK_PCT) {
         under_blocks = 0;
-        if (++over_blocks >= 8u && t < TIER_SEVEN) {
-            t++;
+        if (shed_left) {                         /* shedding already: half a second of it over the line, a tier down */
+            shed_left = SHED_BLOCKS;
+            if (pct > TIER_DOWN_PCT && ++shed_hot >= SHED_BLOCKS && t < TIER_SEVEN) {
+                t++;
+                shed_hot = 0;
+            }
+        } else if (bpct > TIER_PEAK_PCT || ++over_blocks >= 8u) {
+            shed_left = SHED_BLOCKS;
+            shed_hot = 0;
             over_blocks = 0;
         }
+    } else if (shed_left) {                      /* under the line: the shed runs out */
+        over_blocks = 0;
+        shed_hot = 0;
+        shed_left--;
     } else if (pct < TIER_UP_PCT) {
         over_blocks = 0;
         if (++under_blocks >= UNDER_BLOCKS && t > TIER_STUDIO) {
@@ -792,8 +831,9 @@ static void bus_update(void)                     /* the echo's and the voices' s
     echo_config(&c);
     ramp_to(&echo_ret, send(ev[P_ECHO_RET]));
     voices_config(ev, tier_now);
-    chordv_config(ev, tier_now);
+    chordv_config(ev, tier_now, shed_left != 0);
     fxv_config(ev);
+    fxv_tier(tier_now >= TIER_SEVEN);            /* (8.2: the kit one hit at a time on Seven-inch) */
     {                                            /* the spring: its decay as loop feedback (~40 ms a pass), damping */
         spring_cfg_t sc;
         float t60 = 0.5f + 5.5f * (float)ev[P_SPRING_DECAY] * (1.0f / 127.0f);
@@ -828,6 +868,13 @@ static void bus_update(void)                     /* the echo's and the voices' s
         pc.fb = (float)ev[P_PH_FB] * (0.7f / 127.0f);
         pc.square = ev[P_PH_SHAPE] != 0;
         pc.rate2 = 0.1f * fm_exp2f((float)ev[P_PH_RATE2] * (7.49f / 127.0f));
+        {                                        /* the sweep on the beat: its period in beats, and (for when the
+                                                  * transport is stopped) that period's rate at this tempo */
+            static const float PHS[PHS_N] = {0.0f, 16.0f, 8.0f, 4.0f, 2.0f, 1.0f, 0.5f, 0.25f};
+            pc.sync_beats = PHS[ev[P_PH_SYNC] & 7];
+            if (pc.sync_beats > 0.0f)
+                pc.rate = (float)ev[P_TEMPO] * (1.0f / 600.0f) / pc.sync_beats;
+        }
         {
             int on = tier_now == TIER_STUDIO ? ev[P_PH_ON] : PH_OFF;
             pc.mode = ev[P_PH_MODE];
@@ -1628,6 +1675,8 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
         return;
     for (i = 0; i < n; i++)
         dry[i] = ebus[i] = sbus[i] = 0.0f;
+    phaser_clock((float)(t_beat % 16u) + (float)t_phase * (1.0f / (float)BEAT_UNITS),
+                 (float)ev[P_TEMPO] * (1.0f / (float)BEAT_UNITS), t_playing);   /* (as the sirens': fxv_clock) */
     prof_mark(PART_MIX);
     org_side_n = 0;                              /* (the side bus: cleared at its first use this block) */
     for (ch = 0; ch < NCH; ch++) {               /* a fixed order: the same sum on one core or two */
@@ -1977,6 +2026,7 @@ uint32_t eng_cmds(void) { return cmds; }
 uint32_t eng_seq_hits(void) { return seq_hits; }
 uint32_t eng_ticks(void) { return ticks; }
 int eng_tier(void) { return tier_now; }
+int eng_shed(void) { return shed_left != 0; }   /* 9.H6 */
 uint32_t eng_load_pct(void) { return load_pct; }
 uint32_t eng_tier_changes(void) { return tier_changes; }
 uint32_t eng_song_bar(void) { return song_bar_now; }

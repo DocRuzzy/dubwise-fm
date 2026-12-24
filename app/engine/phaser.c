@@ -54,8 +54,25 @@ static float coef(float l)                       /* the LFO (0..1) to an all-pas
 
 static float shape(float ph) { return cfg.square ? (ph < 0.5f ? 1.0f : 0.0f) : 0.5f + 0.5f * fm_sin_turns(ph); }
 
+float phaser_lfo(void) { return lfo; }            /* (tests) phaser A's sweep, its phase 0..1 */
+static float clk_beat, clk_bps;
+static int clk_playing;
+void phaser_clock(float beat, float beats_per_sample, int playing)
+{
+    clk_beat = beat;
+    clk_bps = beats_per_sample;
+    clk_playing = playing;
+}
+
 static float step(float *ph, float rate, uint32_t n, float *s0)   /* the LFO's value now and after n samples */
 {
+    if (ph == &lfo && cfg.sync_beats > 0.0f && clk_playing) {   /* on the beat: its phase from the transport (stopped:
+                                                  * it runs on freely at its synced rate) */
+        float a = clk_beat / cfg.sync_beats, b = (clk_beat + (float)n * clk_bps) / cfg.sync_beats;
+        *s0 = shape(a - (float)(int32_t)a);
+        *ph = b - (float)(int32_t)b;
+        return shape(*ph);
+    }
     *s0 = shape(*ph);
     *ph += rate * (float)n / 44100.0f;
     if (*ph >= 1.0f)
