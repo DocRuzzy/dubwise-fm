@@ -47,6 +47,7 @@ static struct {
     int8_t held_ch[NKEYS];               /* the channel each held key plays */
     int8_t held_i[NKEYS];                /* the step it went into (-1 none), and when it was played */
     int32_t held_t[NKEYS];
+    int8_t cap_i[NKEYS];                 /* 11.3: the capture's entry each held key made (-1 none) */
     uint64_t done[NCH];                  /* REPLACE: the steps played this pass (kept) */
     int32_t swept[NCH];                  /* REPLACE: the last step position cleared */
 } st = {CH_KICK, 0, -1, TPL_ONE_DROP, -2, 0, 0, 0, {0}, 0, 0, 0, 0, 0, 0, 0, 0, {0}, {0}, {0}, {0}, {0}};
@@ -503,6 +504,36 @@ static int32_t pad_ch(uint32_t k, int32_t *note)   /* a key's channel and note, 
     return note_ok(*note) ? st.ch : -1;  /* outside the lock's set: silent, never moved to a neighbour */
 }
 
+/* 11.3: capture what you just played. While the keyboard plays along without recording (playing, no pass), every note
+ * is kept here; SAVE held + REC puts those of the last pattern's length (to the end of this bar) into their patterns,
+ * where a pass would have put them, as one undo step (as Ableton's Capture). In the pool: 64 notes, 768 bytes */
+#define PCAP_N 64u
+typedef struct {
+    int32_t t, dur;                      /* when (fine ticks, the REC OFFSET taken off), how long held (0: still held) */
+    int8_t ch, note;
+    uint8_t vel, used;
+} pcap_ev_t;
+static PLAT_POOL pcap_ev_t pcap_ev[PCAP_N];
+static uint32_t pcap_w;
+static int32_t pcap_on(int32_t ch, int32_t note, uint32_t vel)   /* a note played along: kept; its entry */
+{
+    uint32_t i = pcap_w++ % PCAP_N;
+    pcap_ev[i].t = eng_fine() - rec_offset_fine();
+    pcap_ev[i].dur = 0;
+    pcap_ev[i].ch = (int8_t)ch;
+    pcap_ev[i].note = (int8_t)note;
+    pcap_ev[i].vel = (uint8_t)vel;
+    pcap_ev[i].used = 1;
+    return (int32_t)i;
+}
+static void pcap_off(int32_t i)           /* its key let go: how long */
+{
+    if (i >= 0 && (uint32_t)i < PCAP_N && pcap_ev[i].used && !pcap_ev[i].dur) {
+        int32_t d = eng_fine() - rec_offset_fine() - pcap_ev[i].t;
+        pcap_ev[i].dur = d > 0 ? d : 1;
+    }
+}
+
 static uint8_t vel_lvl(uint32_t v)       /* how hard: ghost, normal, accent (no reading: normal) */
 {
     return v == 0u ? LVL_NORMAL : v < 45u ? LVL_GHOST : v < 105u ? LVL_NORMAL : LVL_ACCENT;
@@ -566,6 +597,7 @@ static void kb_keys(uint32_t keys, uint32_t prev)   /* the keyboard: play, and r
             st.held[k] = (int8_t)note;
             st.held_ch[k] = (int8_t)ch;
             st.held_i[k] = -1;
+            st.cap_i[k] = -1;
             ctl_note((uint32_t)ch, note, vel ? vel : 100u);
             if (eng_playing()) {
                 if (st.armed && eng_fine() - rec_offset_fine()
@@ -573,8 +605,10 @@ static void kb_keys(uint32_t keys, uint32_t prev)   /* the keyboard: play, and r
                     st.armed = 0;                /* (played early onto the line: the pass has begun) */
                     st.rec = 1;
                 }
-                if (!st.rec)
+                if (!st.rec) {
+                    st.cap_i[k] = (int8_t)pcap_on(ch, note, vel);   /* (11.3: playing along: kept, for a capture) */
                     continue;                    /* (playing along, or counting in) */
+                }
                 idx = rec_note(ch, note, vel, &tt);
                 st.held_i[k] = (int8_t)idx;
                 st.held_t[k] = tt;
@@ -604,9 +638,66 @@ static void kb_keys(uint32_t keys, uint32_t prev)   /* the keyboard: play, and r
             ctl_note((uint32_t)st.held_ch[k], st.held[k], 0);
             if (st.held_i[k] >= 0)
                 rec_gate(st.held_ch[k], st.held_i[k], st.held_t[k]);
+            pcap_off(st.cap_i[k]);                /* (11.3) */
+            st.cap_i[k] = -1;
             st.held[k] = -1;
         }
     }
+}
+
+static void capture(void)                /* 11.3: SAVE held + REC: the notes just played along, into their patterns */
+{
+    pmeta_t m = ctl_meta_get((uint32_t)st.ch, eng_pat((uint32_t)st.ch));
+    int32_t sl = grid_fine(m.grid), len = m.len ? m.len : 16, bar = (int32_t)PPQ * 4;
+    int32_t end = (eng_fine() / bar + 1) * bar, from = end - len * sl, n = 0;
+    uint32_t i;
+    char t[16];
+    if (!eng_playing()) {
+        app_say("CAPTURE", "WHILE PLAYING");
+        return;
+    }
+    for (i = 0; i < PCAP_N; i++) {
+        pcap_ev_t *e = &pcap_ev[i];
+        int32_t ch = e->ch, rel, k, off, at;
+        uint32_t p;
+        step_t s;
+        if (!e->used || e->t < from || e->t >= end)
+            continue;
+        p = eng_pat((uint32_t)ch);
+        {                                /* (its own pattern's grid and length: a drum pad's channel may differ) */
+            pmeta_t mc = ctl_meta_get((uint32_t)ch, p);
+            int32_t slc = grid_fine(mc.grid), lc = mc.len ? mc.len : 16;
+            rel = e->t - eng_pat_org((uint32_t)ch);
+            k = rel >= -slc / 2 ? (rel + slc / 2) / slc : -((-rel + slc / 2 + slc - 1) / slc);
+            off = rel - k * slc;
+            if (off >= slc / 2)
+                off = slc / 2 - 1;
+            if (ctl_get(P_REC_QUANT) == REC_GRID)
+                off = 0;
+            else if (ctl_get(P_REC_QUANT) == REC_HALF)
+                off /= 2;
+            at = ((k % lc) + lc) % lc;
+        }
+        s = ctl_get_step_at((uint32_t)ch, p, (uint32_t)at);
+        s.lvl = vel_lvl(e->vel);
+        s.note = e->note;
+        s.off = (int8_t)off;
+        s.gate = tonal(ch) && e->dur ? (uint8_t)clamp((e->dur + 2) / 4, 1, 255) : 0;
+        if (n)
+            undo_join();                 /* (the whole capture: one step to undo) */
+        ctl_step_at((uint32_t)ch, p, (uint32_t)at, s);
+        e->used = 0;                     /* (kept once) */
+        n++;
+    }
+    if (!n) {
+        app_say("CAPTURE", "NOTHING PLAYED");
+        return;
+    }
+    st.recorded += (uint32_t)n;
+    set_dirty = 1;
+    int_text(n, t);
+    text_cat(t, n == 1 ? " NOTE" : " NOTES");
+    app_say("CAPTURED", t);
 }
 
 static void rec_tick(void)               /* every frame: the pass's line, its end, REPLACE's sweep, the click */

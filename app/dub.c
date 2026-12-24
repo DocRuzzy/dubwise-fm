@@ -659,6 +659,10 @@ static void button_press(uint32_t k)
         dub.page = PAGE_KEY;
         ks.sig = 0;
         app_say("KEY", ks.bank ? "CHORD LANE" : "AND LOCK");
+    } else if (k == B_REC && dub.page == PAGE_STEPS && (dub.btn >> B_SAVE & 1u)) {   /* 11.3: SAVE held + REC: keep
+                                                  * what was just played along */
+        dub.save_used = 1;
+        capture();
     } else if (k == B_REC && dub.page == PAGE_STEPS && !(dub.btn >> B_HOME & 1u)) {
         steps_rec();
     } else if (k == B_REC && (dub.btn >> B_SAVE & 1u)

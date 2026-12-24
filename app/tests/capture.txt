@@ -1,0 +1,59 @@
+# 11.3: capture what you just played. On the STEPS page with the keyboard playing along (no pass recording), the notes
+# are kept; SAVE held + REC puts those of the last pattern's length into the pattern, where a pass would have put them,
+# as one undo step. Stopped: nothing to time them by.
+wait 600
+listen
+tap SEQ
+wait 30
+tapkey b6
+wait 30
+said STEPS LEAD
+tap PLAY
+wait 600
+# the keyboard on, playing along: REC (a pass armed), REC (off: the keyboard plays on)
+tap REC
+wait 30
+tap REC
+wait 30
+expect rec 0
+expect kb 1
+expect recorded 0
+# a phrase, played along (nothing recorded)
+key w7 down 100
+wait 200
+key w7 up
+wait 200
+key w9 down 100
+wait 200
+key w9 up
+wait 400
+key w11 down 100
+wait 400
+key w11 up
+wait 100
+expect recorded 0
+# kept: SAVE held + REC
+press SAVE
+tap REC
+release SAVE
+wait 30
+said CAPTURED 3 NOTES
+expect recorded 3
+# undone in one step
+press HOME
+tap REC
+release HOME
+wait 30
+# nothing left to capture now
+press SAVE
+tap REC
+release SAVE
+wait 30
+said CAPTURE NOTHING PLAYED
+tap PLAY
+wait 600
+press SAVE
+tap REC
+release SAVE
+wait 30
+said CAPTURE WHILE PLAYING

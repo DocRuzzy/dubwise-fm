@@ -251,6 +251,11 @@ page), or the pads.
 - **Stopped,** REC turns the keyboard on, and notes go in one step after another at a cursor. Press PLAY with it on:
   a bar of click, then the pass.
 - **SEQ** leaves the keyboard. A pass is one step of the undo history: HOME + REC takes the whole pass back.
+- **Keep what you just played (capture).** With the keyboard playing along and no pass recording (REC to start a
+  pass, REC again to stop it: the keyboard plays on), the FM-1 still keeps your notes. Played something you like?
+  **Hold SAVE and press REC**: the notes of the last pattern's length (up to the end of this bar) go into the pattern,
+  each where a pass would have put it, with how hard and how long you played. One step to undo. It keeps the last
+  64 notes.
 - **REC OFFSET** (SETUP) makes up for the time the sound takes to reach your ears: if your notes land late, raise it.
   In a browser, try 40–80 ms.
 
