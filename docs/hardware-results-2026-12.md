@@ -15,8 +15,8 @@ The guard was never affected: it uses the engine's own sum, which is why it righ
 | A. New project, playing | 60–86 % (30–43) | 48–51 % | 4 | STUDIO | Steady at 4 while playing: from switch-on and the load |
 | B. Demo song | up to 127 % (≈63) | 70–80 % | 6 | STUDIO | +2 from loading the demo twice; none while it played |
 | UK STEPPERS, loaded | 85–95 % (43–48) | 57 % | 11 | STUDIO | +5 on the load, then steady |
-| C. UK STEPPERS, every effect on | 109 % (≈55) | 66 % | 32 | STUDIO | +21 while setting the effects up (whether any came while it played untouched: to check) |
-| D. Heavy scene | 130 % (≈65) | 75–80 %; 90 % with siren B held | 54 | STUDIO | +22 more |
+| C. UK STEPPERS, every effect on | 109 % (≈55) | 66 % | 32 | STUDIO | +21 while setting the effects up; none while it played |
+| D. Heavy scene | 130 % (≈65) | 75–80 %; 90 % with siren B held | 54 | STUDIO | +22 while it was set up; **steady while it played untouched** (the owner) |
 
 **Parts, as % of the block (the page's averages, read by eye):**
 
@@ -32,10 +32,9 @@ The guard was never affected: it uses the engine's own sum, which is why it righ
 ## What this shows so far
 
 - **Steady playing holds.** PEAK stays under 100 % in every case and the light cases play without dropouts.
-- **Dropouts come from big changes,** not from steady playing in the light cases: switch-on and a new project (4),
+- **Every dropout came from a change, none from steady playing,** even on the heavy scene with every effect on: switch-on and a new project (4),
   loading the demo (+1 each), UK STEPPERS (+5), turning the effects on one click at a time (+21). That is roadmap 9.H5's
-  question, answered: bulk changes need spreading over blocks. Whether the heavy scene also drops out while untouched
-  is still to be checked.
+  question, answered: bulk changes need spreading over blocks. It is the first fix to make.
 - **The guard never stepped down,** and by its own measure (the true average, about 65 % at most) it shouldn't have:
   its line is 75 %. But PEAK reached 75–90 % on the heavy scene, so an average-based guard can miss single heavy
   blocks. 9.H6 (a quieter step before a tier drop) and the guard's input (the peak, or the dropout count) are now
