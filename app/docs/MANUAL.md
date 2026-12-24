@@ -92,7 +92,7 @@ can recover an FM-1 that doesn't start, too. For details, see felucca-bsp's `too
 | GLO | The SETUP page (below). |
 | MASTER | Sets the volume. |
 | SAVE | Saves your project: the tempo, the desk (levels, mutes, solos, sends, each channel's EQ and filter), sounds, patterns, scenes, the song and its moves, the FX and SETUP. SAVE lights while there's something to save. On SETUP's slot rows it saves to (or loads from) a song slot instead. |
-| KNOB 1 · TIME | The echo's time, in steps of the beat: 1/16, 1/8T, 1/16., 1/8, 1/4T, 1/8. (dotted eighth, the default), 1/4, 1/2T, 1/4., 1/2. At slow tempos the longest don't fit, so you get the longest that does. A change glides like tape, bending the pitch. |
+| KNOB 1 · TIME | The echo's time, in steps of the beat: 1/16, 1/8T, 1/16., 1/8, 1/4T, 1/8. (dotted eighth, the default), 1/4, 1/2T, 1/4., 1/2. Past 0.8 s the tape runs slower instead, as a tape echo's motor would: you get the time you asked for, with darker repeats the longer it is (half speed at 1.6 s, up to four times slower, so every time fits at every tempo). A change glides like tape, bending the pitch. |
 | KNOB 2 · FB | How long the repeats last: the time they take to fall 60 dB, from 0.1 s to endless (INF). |
 | KNOB 3 · ECHO | The echo's return level. |
 | KNOB 4 · SPRG | The spring's return level. |

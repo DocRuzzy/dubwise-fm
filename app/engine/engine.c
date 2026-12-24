@@ -695,19 +695,21 @@ static void bus_update(void)                     /* the echo's and the voices' s
     echo_cfg_t c;
     int32_t d = ev[P_ECHO_TIME];
     float t, t60, tone_hz;
-    while (d > 0 && echo_line_t(d) > ECHO_T_MAX)  /* too long for the line at this tempo: the next shorter */
+    while (d > 0 && echo_line_t(d) > ECHO_T_MAX * ECHO_SPEED_MAX)   /* too long even at the slowest tape (10.4: the
+                                                  * tape slows past ECHO_T_MAX first): the next shorter */
         d--;
     echo_div_now = d;
     t = echo_line_t(d) - 1.0f;                   /* (the decimator and interpolator are about a line sample) */
-    c.t = t;
+    c.t = t;                                     /* (full-speed line samples here: split into the line and the speed
+                                                  * below, 10.4) */
     c.slew = 0.0005f;
     if (ev[P_ECHO_DIVE] || dive_back) {          /* the tape dive: slower to DEPTH x T, then back as slowly */
         float secs = 0.1f + 2.9f * (float)ev[P_DIVE_TIME] * (1.0f / 127.0f);
         c.slew = 1.0f - fm_expf(-1.0f / (secs * 0.33f * ECHO_RATE));   /* ~95 % of the way in secs */
         if (ev[P_ECHO_DIVE])
-            c.t = fm_minf(t * (1.0f + (float)ev[P_DIVE_DEPTH] * (1.0f / 127.0f)   /* 9.16: as much of DEPTH as black 4 */
-                                   * (ev[P_LEAN_DIVE] ? (float)ev[P_LEAN_DIVE] * (1.0f / 127.0f) : 1.0f)), ECHO_T_MAX);   /* is leaned on */
-        dive_back = ev[P_ECHO_DIVE] || fm_fabsf(echo_t_now() - t) > 2.0f;
+            c.t = t * (1.0f + (float)ev[P_DIVE_DEPTH] * (1.0f / 127.0f)   /* 9.16: as much of DEPTH as black 4 */
+                       * (ev[P_LEAN_DIVE] ? (float)ev[P_LEAN_DIVE] * (1.0f / 127.0f) : 1.0f));   /* is leaned on */
+        dive_back = ev[P_ECHO_DIVE] || fm_fabsf(echo_t_now() * echo_speed_now() - t) > 2.0f;
     }
     t60 = echo_t60(ev[P_ECHO_FB]);
     c.g = fm_exp2f(-9.966f * (t / ECHO_RATE) / t60);   /* -60 dB after T60 */
@@ -737,6 +739,13 @@ static void bus_update(void)                     /* the echo's and the voices' s
     c.head3 = send(ev[P_ECHO_HEAD3]);           /* 7.1 */
     c.bbd = ev[P_ECHO_TYPE] == ECHO_BBD;         /* 7.9 */
     c.aa = ev[P_DEV_ECHO_AA] != 0;               /* 9.7 (the A/B) */
+    c.speed = 1.0f;                              /* 10.4: past the line's T, the tape slower instead (the time asked:
+                                                  * the line at its T, the rest in the speed, ECHO_SPEED_MAX at most) */
+    if (c.t > ECHO_T_MAX && !c.aa) {
+        c.speed = fm_minf(c.t * (1.0f / ECHO_T_MAX), ECHO_SPEED_MAX);
+        c.t /= c.speed;
+        c.width /= c.speed;                      /* (the width in ms, as at full speed) */
+    }
     desk_mci = ev[P_DESK] == DESK_MCI && tier_now == TIER_STUDIO;   /* 7.4 (Studio only) */
     echo_config(&c);
     ramp_to(&echo_ret, send(ev[P_ECHO_RET]));

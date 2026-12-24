@@ -911,6 +911,8 @@ int app_expect(const char *what, int *got)
         *got = (int)eng_clocks_sent();
     else if (!strcmp(what, "crashes"))
         *got = (int)eng_crashes();
+    else if (!strcmp(what, "echo_speed"))    /* 10.4: the tape's speed now, x100 (100: full; 200: half) */
+        *got = (int)(echo_speed_now() * 100.0f + 0.5f);
     else if (!strcmp(what, "echo_t"))        /* the echo's time now, line samples (11,025 a second) */
         *got = (int)(eng_echo_t() + 0.5f);
     else if (!strcmp(what, "echo_div"))

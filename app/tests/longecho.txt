@@ -1,0 +1,36 @@
+# 10.4: long echoes at a slower tape speed. At 72 BPM the 1/2 is 1.67 s, past the line's 0.81 s at full speed: the
+# tape runs 2.05x slower and the repeat comes back on time (it used to fall back to the 1/4T, 0.56 s). A burst from MIDI
+# (the bass), sent to the echo: nothing back before 1.67 s, the first repeat after it, darker, and no clicks.
+wait 600
+listen
+param tempo 720
+param echo.time 9
+param ch4.echo 127
+param echo.fb 40
+wait 300
+expect echo_div 9
+expect echo_speed >200
+expect echo_speed <210
+wav longecho.wav
+midi 90 3C 64
+wait 60
+midi 80 3C 00
+wait 1200
+# (1.26 s in: the repeat not here yet)
+expect echo_ret_db <-60
+wait 440
+# (1.70 s: the first repeat, the 60 ms burst back 1.67 s after it; the recording's repeat_ms reads 1666.7)
+expect echo_ret_db >-40
+wait 4160
+wavstop
+#wav longecho.wav peak<-1 click<-40 dc<-50 repeat_ms>1600 repeat_ms<1730
+# a dub push at half speed stays bounded (the saturation and the limiter, as at full speed)
+param echo.fb 100
+midi 90 3C 64
+wait 200
+midi 80 3C 00
+key b2 down 127 100
+wait 8000
+expect echo_gr >0
+key b2 up
+wait 50

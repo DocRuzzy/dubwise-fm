@@ -816,7 +816,7 @@ static void button_release(uint32_t k)
 static int32_t echo_div_ui(void)         /* the division the engine will use: the longest that fits (engine.c) */
 {
     int32_t d = ctl_get(P_ECHO_TIME);
-    while (d > 0 && echo_div_beats(d) * 6615000.0f / (float)ctl_get(P_TEMPO) > ECHO_T_MAX)
+    while (d > 0 && echo_div_beats(d) * 6615000.0f / (float)ctl_get(P_TEMPO) > ECHO_T_MAX * ECHO_SPEED_MAX)   /* (10.4) */
         d--;
     return d;
 }
