@@ -12,7 +12,8 @@ level change, so set the levels you want in the WAVs. 1.5 s in all (33,075 bytes
 tools/dubwise_slots.py shots put mine.dwshots (or give it the WAVs directly).
   1 BIM    a deejay's shout: a voiced "b" (a low murmur, the lips' burst, the formants gliding up out of it), a
            strained, shouted "ee", closing into an "m" (a hum); a sharp pulse train, the pitch up then down, saturated
-  2 HORN   a sound-system horn stab: three detuned saws, an octave under, a fast attack, a short fall
+  2 HORN   a sound system's air horn: two buzzing trumpets a minor third apart through their bells, on hard, held,
+           sagging as the air runs out
   3 LASER  a sound-system zap: a sine swept down from 3 kHz with a fast vibrato, decaying
 """
 import math
@@ -104,18 +105,43 @@ def bim():
 
 
 def horn():
-    n = int(0.55 * RATE)
-    out, phs = [], [0.0, 0.0, 0.0, 0.0]
-    fs = (233.1 * 0.995, 233.1, 233.1 * 1.006, 116.5)
-    for i in range(n):
+    """A sound system's air horn: two trumpets of a truck's horn a minor third apart, each a buzzing diaphragm (a
+    narrow pulse, every harmonic up to 9 kHz) through its bell (resonances near 850, 1700 and 2900 Hz). The air comes
+    on hard: the pitch jumps up into the note in 20 ms and holds at full level, wavering a little, then sags as the
+    air runs out. Pressed against the tape for loudness. (The first HORN was three saws dying away from the start:
+    a synth stab, not a horn; the owner, 2026-12-24: "the horn one shot sucks".)"""
+    n = int(0.62 * RATE)
+    mix = [0.0] * n
+    for vi, f0 in enumerate((392.0, 466.2)):
+        ph, raw = 0.0, []
+        for i in range(n):
+            t = i / RATE
+            bend = -0.07 * math.exp(-t / 0.018) - 0.10 * max(0.0, (t - 0.50) / 0.12) ** 1.5
+            f = f0 * (1.0 + bend + 0.004 * math.sin(2 * math.pi * (5.5 + vi) * t) + 0.003 * (random.random() - 0.5))
+            ph = (ph + f / RATE) % 1.0
+            s = 0.0
+            for k in range(1, int(9000.0 / f) + 1):       # a band-limited pulse: the diaphragm slapping shut
+                s += math.cos(2 * math.pi * k * ph) / k ** 0.6
+            raw.append(s)
+        bell = [0.2 * v for v in raw]
+        for f, q, g in ((850.0, 2.0, 1.0), (1700.0, 3.0, 0.9), (2900.0, 4.0, 0.6)):
+            for i, v in enumerate(biquad_bp(raw, f, q)):
+                bell[i] += g * v
+        for i in range(n):
+            mix[i] += bell[i] * (1.0 if vi == 0 else 0.85)
+    out = []
+    for i, v in enumerate(mix):
         t = i / RATE
-        s = 0.0
-        for k, f in enumerate(fs):
-            phs[k] = (phs[k] + f / RATE) % 1.0
-            s += (2.0 * phs[k] - 1.0) * (0.5 if k == 3 else 1.0)
-        env = min(1.0, t / 0.01) * math.exp(-t * 4.0)
-        out.append(s * env)
-    return norm(biquad_bp(out, 1200, 0.7))
+        env = min(1.0, t / 0.012) * min(1.0, max(0.0, (0.62 - t) / 0.07))   # on at once, held, let go
+        out.append(v * env)
+    peak = max(abs(v) for v in out) or 1.0
+    sat, y, x1 = [], 0.0, 0.0
+    for v in out:                                 # the tape's squeeze, then its coupling (no DC: ~40 Hz)
+        x = math.tanh(2.5 * v / peak)
+        y = 0.989 * (y + x - x1)
+        x1 = x
+        sat.append(y)
+    return norm(sat, peak=0.6)                    # (held at full level, it is loud at 0.6: the BIM's loudness)
 
 
 def laser():
