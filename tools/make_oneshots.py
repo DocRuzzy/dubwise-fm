@@ -12,8 +12,9 @@ level change, so set the levels you want in the WAVs. 1.5 s in all (33,075 bytes
 tools/dubwise_slots.py shots put mine.dwshots (or give it the WAVs directly).
   1 BIM    a deejay's shout: a voiced "b" (a low murmur, the lips' burst, the formants gliding up out of it), a
            strained, shouted "ee", closing into an "m" (a hum); a sharp pulse train, the pitch up then down, saturated
-  2 HORN   a sound system's air horn: two buzzing trumpets a minor third apart through their bells, on hard, held,
-           sagging as the air runs out
+  2 HORN   a sound system's air horn, the triple blast (two short, one long): two buzzing trumpets a minor third
+           apart through their bells; each blast slams on, scoops up in pitch and falls away; the long one wavers
+           and dies
   3 LASER  a sound-system zap: a sine swept down from 3 kHz with a fast vibrato, decaying
 """
 import math
@@ -105,43 +106,66 @@ def bim():
 
 
 def horn():
-    """A sound system's air horn: two trumpets of a truck's horn a minor third apart, each a buzzing diaphragm (a
-    narrow pulse, every harmonic up to 9 kHz) through its bell (resonances near 850, 1700 and 2900 Hz). The air comes
-    on hard: the pitch jumps up into the note in 20 ms and holds at full level, wavering a little, then sags as the
-    air runs out. Pressed against the tape for loudness. (The first HORN was three saws dying away from the start:
-    a synth stab, not a horn; the owner, 2026-12-24: "the horn one shot sucks".)"""
-    n = int(0.62 * RATE)
+    """A sound system's air horn, the triple blast: two short and one long (bwap, bwap, bwaaap). Two trumpets of a
+    truck's horn a minor third apart, each a buzzing diaphragm (a narrow pulse, every harmonic up to 9 kHz) through
+    its bell (resonances near 850, 1700 and 2900 Hz). Each blast has its own shape: the air slams on (the level
+    overshoots, then settles), the pitch scoops up into the note from more than a semitone under, overshoots a
+    little, and falls away as the valve shuts; the horn is brighter the harder it is blown. The long blast wavers
+    more and more, sinks in pitch and dies away, its last breath falling a tone and a half. Pressed against the tape.
+    (The owner, 2026-12-24: the first HORN "sucks" (three saws dying from the start); the second, one flat held
+    blast, "way better" but "rather flat ... not much of an envelope or pitch modulation ... the triple blast".)"""
+    total = 0.68
+    n = int(total * RATE)
+    blasts = ((0.000, 0.125, 0), (0.155, 0.125, 0), (0.310, 0.370, 1))   # start, length, long?
+
+    def shape(t):
+        """At time t: (level 0..1.25, pitch ratio, how hard it is blown 0..1)."""
+        for t0, dur, long_one in blasts:
+            u = t - t0
+            if u < 0.0 or u >= dur:
+                continue
+            left = dur - u
+            if long_one:
+                fall = 0.16                       # the valve shutting slowly: the level and the pitch go together
+                lvl = min(1.0, u / 0.007) * (1.0 + 0.25 * math.exp(-u / 0.030)) * min(1.0, left / fall) ** 1.3
+                bend = (-0.085 * math.exp(-u / 0.014) + 0.018 * math.exp(-u / 0.050)
+                        - 0.030 * u / dur                                   # sinking as the tank empties
+                        - 0.17 * max(0.0, 1.0 - left / fall) ** 1.6         # the dying fall
+                        + (0.003 + 0.012 * u / dur) * math.sin(2 * math.pi * 6.2 * u))   # a waver that grows
+            else:
+                fall = 0.035
+                lvl = min(1.0, u / 0.006) * (1.0 + 0.25 * math.exp(-u / 0.025)) * min(1.0, left / fall)
+                bend = (-0.085 * math.exp(-u / 0.012) + 0.018 * math.exp(-u / 0.040)
+                        - 0.07 * max(0.0, 1.0 - left / fall) ** 1.5)
+            return lvl, 1.0 + bend, min(1.0, lvl)
+        return 0.0, 1.0, 0.0
+
     mix = [0.0] * n
     for vi, f0 in enumerate((392.0, 466.2)):
         ph, raw = 0.0, []
         for i in range(n):
-            t = i / RATE
-            bend = -0.07 * math.exp(-t / 0.018) - 0.10 * max(0.0, (t - 0.50) / 0.12) ** 1.5
-            f = f0 * (1.0 + bend + 0.004 * math.sin(2 * math.pi * (5.5 + vi) * t) + 0.003 * (random.random() - 0.5))
+            lvl, ratio, hard = shape(i / RATE)
+            f = f0 * ratio * (1.0 + 0.003 * (random.random() - 0.5)) * (1.0 + 0.002 * vi)
             ph = (ph + f / RATE) % 1.0
-            s = 0.0
+            roll = 1.15 - 0.6 * hard              # blown hard: the upper harmonics come up
+            v = 0.0
             for k in range(1, int(9000.0 / f) + 1):       # a band-limited pulse: the diaphragm slapping shut
-                s += math.cos(2 * math.pi * k * ph) / k ** 0.6
-            raw.append(s)
+                v += math.cos(2 * math.pi * k * ph) / k ** roll
+            raw.append(v * lvl)
         bell = [0.2 * v for v in raw]
         for f, q, g in ((850.0, 2.0, 1.0), (1700.0, 3.0, 0.9), (2900.0, 4.0, 0.6)):
             for i, v in enumerate(biquad_bp(raw, f, q)):
                 bell[i] += g * v
         for i in range(n):
             mix[i] += bell[i] * (1.0 if vi == 0 else 0.85)
-    out = []
-    for i, v in enumerate(mix):
-        t = i / RATE
-        env = min(1.0, t / 0.012) * min(1.0, max(0.0, (0.62 - t) / 0.07))   # on at once, held, let go
-        out.append(v * env)
-    peak = max(abs(v) for v in out) or 1.0
+    peak = max(abs(v) for v in mix) or 1.0
     sat, y, x1 = [], 0.0, 0.0
-    for v in out:                                 # the tape's squeeze, then its coupling (no DC: ~40 Hz)
-        x = math.tanh(2.5 * v / peak)
+    for v in mix:                                 # the tape's squeeze, then its coupling (no DC: ~40 Hz)
+        x = math.tanh(2.2 * v / peak)
         y = 0.989 * (y + x - x1)
         x1 = x
         sat.append(y)
-    return norm(sat, peak=0.6)                    # (held at full level, it is loud at 0.6: the BIM's loudness)
+    return norm(sat, peak=0.9)                    # (the attack's overshoot is the peak: the body sits near 0.7, about the BIM's loudness)
 
 
 def laser():
