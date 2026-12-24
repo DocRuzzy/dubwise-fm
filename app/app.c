@@ -978,20 +978,24 @@ int app_expect(const char *what, int *got)
         *got = (int)eng_seq_hits();
     else if (!strcmp(what, "hits"))         /* steps played since the last hitsmark (6.7) */
         *got = (int)(eng_seq_hits() - hits_mark);
-    else if (!strncmp(what, "perf_ch", 7))  /* perf_chN: channel N's average cost, tenths of a % of the device's block */
-        *got = (int)(eng_prof((uint32_t)atoi(what + 7)).avg / 16.0 * 80.0 * 1000.0 / ENG_BLOCK_TICKS + 0.5);
+    else if (!strncmp(what, "perf_ch", 7))  /* perf_chN: channel N's average cost, tenths of a % of the device's block:
+                                             * the mean over the window since "perf reset" (it read the 16-block running
+                                             * average, ~93 ms, so one busy moment on the host decided a bound) */
+        *got = (int)(eng_prof_part_mean((uint32_t)atoi(what + 7)) * 80.0 * 1000.0 / ENG_BLOCK_TICKS + 0.5);
+    else if (!strncmp(what, "perf_rch", 8))  /* perf_rchN: channel N's mean since the last perf reset against perfref's
+                                             * whole engine, tenths of a %: a share of the same run's reference, so a
+                                             * slow host (CI's shared machines) moves both alike */
+        *got = perf_ref ? (int)((uint64_t)eng_prof_part_mean((uint32_t)atoi(what + 8)) * 1000u / perf_ref) : -1;
     else if (!strcmp(what, "perf_ratio"))   /* 9.5: the mean cost since the last perf reset against perfref's, %: the same
                                              * on any machine */
         *got = perf_ref ? (int)((uint64_t)eng_prof_mean() * 100u / perf_ref) : -1;
     else if (!strcmp(what, "blk_peak"))     /* v0.4.3: the costliest block since the last look, % of the device's block (x80
                                              * rule); then from 0. A change's own cost: look, change, wait, look */
         *got = (int)((uint64_t)eng_block_peak_take() * 80u * 100u / ENG_BLOCK_TICKS);
-    else if (!strcmp(what, "perf_pct")) {   /* the engine's average cost, as a % of the device's block (x80 rule) */
-        uint32_t i, tot = 0;
-        for (i = 0; i < NPARTS; i++)
-            tot += eng_prof(i).avg;
-        *got = (int)(tot / 16.0 * 80.0 * 100.0 / ENG_BLOCK_TICKS + 0.5);
-    }
+    else if (!strcmp(what, "perf_pct"))     /* the engine's average cost, as a % of the device's block (x80 rule): the
+                                             * mean over the window since "perf reset" (it read the 16-block running
+                                             * average, ~93 ms, so one busy moment on the host decided a bound) */
+        *got = (int)(eng_prof_mean() * 80.0 * 100.0 / ENG_BLOCK_TICKS + 0.5);
     else
         return dub_expect(what, got);        /* the page's own (dub.c) */
     return 1;

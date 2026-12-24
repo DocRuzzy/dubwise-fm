@@ -267,6 +267,7 @@ static inline void prof_mark(uint32_t part)      /* the time since the last mark
 static void tier_track(uint32_t total16);
 static volatile uint32_t blk_peak;               /* 9.11: the costliest block's ticks since eng_block_peak_take */
 static volatile uint32_t blk_sum, blk_n;         /* 9.5: the blocks' ticks and count since eng_prof_reset */
+static volatile uint32_t part_sum[NPARTS];       /* (each part's ticks since eng_prof_reset: its window's mean) */
 static void prof_block(void)                     /* the block done: averages and maxima */
 {
     uint32_t i, total = 0, blk = 0;
@@ -274,6 +275,7 @@ static void prof_block(void)                     /* the block done: averages and
         uint32_t a = prof_acc[i];
         blk += a;                                /* (9.11: this block's whole cost, for its peak) */
         prof[i].avg = prof[i].avg - (prof[i].avg >> 4) + a;   /* (x16: 1/16-tick resolution) */
+        part_sum[i] += a;
         if (a > prof[i].max)
             prof[i].max = a;
         prof_acc[i] = 0;
@@ -309,11 +311,17 @@ uint32_t eng_block_peak_take(void)               /* 9.11: the costliest block si
 void eng_prof_reset(void)
 {
     uint32_t i;
-    for (i = 0; i < NPARTS; i++)
+    for (i = 0; i < NPARTS; i++) {
         prof[i].max = 0;
+        part_sum[i] = 0;
+    }
     blk_sum = blk_n = 0;
 }
 uint32_t eng_prof_mean(void) { return blk_n ? blk_sum / blk_n : 0; }   /* 9.5: a block's mean ticks since the reset */
+uint32_t eng_prof_part_mean(uint32_t part)       /* a part's mean ticks a block since the reset (0: no blocks yet) */
+{
+    return part < NPARTS && blk_n ? part_sum[part] / blk_n : 0;
+}
 const char *eng_part_name(uint32_t part)
 {
     static const char *const N[NPARTS] = {"cmd", "ch1", "ch2", "ch3", "ch4", "ch5", "ch6", "ch7", "ch8", "mix",
