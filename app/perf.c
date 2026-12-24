@@ -6,7 +6,8 @@
  * unity build: dub.c includes it. */
 
 static uint32_t perf_t;
-static uint32_t perf_pk[8], perf_pki;               /* 9.11: the costliest block in each of the last eight draws (2 s) */
+static uint32_t perf_pk[8], perf_pki;
+static uint32_t perf_tot10;                      /* (tests: ui.perf.total) the TOTAL the page last showed, tenths of a % */               /* 9.11: the costliest block in each of the last eight draws (2 s) */
 
 #ifdef PLAT_HOST
 #define PERF_SCALE 80u                           /* the host runs ~80x faster than the device */
@@ -26,16 +27,23 @@ static void perf_draw(int all)
     static const uint8_t SHOW[] = {PART_CH0, PART_CH0 + 1, PART_CH0 + 2, PART_CH0 + 3, PART_CH0 + 4, PART_CH0 + 5,
                                    PART_MIX, PART_ECHO, PART_SPRING, PART_OUT};
     static const char *const NAME[] = {"KICK", "RIM", "HATS", "BASS", "SKANK", "ORGAN", "MIX", "ECHO", "SPRING", "OUT"};
-    uint32_t i, tot = 0;
+    uint32_t i, k, tot = 0, pk = 0;
     char t[24], n[8];
     if (!all && plat_ms() - perf_t < 250u)       /* 4 times a second */
         return;
     perf_t = plat_ms();
+    /* the measures once a draw, before the bands: CV_BANDS runs its body twice (the canvas holds half the page), so a
+     * sum or a take inside it counted twice (v0.4.3, found on the device: TOTAL read double, and every other PEAK
+     * slot was the empty second take, so the window was 1 s, not 2) */
+    for (i = 0; i < NPARTS; i++)
+        tot += part_pct10(i);
+    perf_pk[perf_pki++ & 7u] = eng_block_peak_take() * PERF_SCALE * 1000u / ENG_BLOCK_TICKS;
+    for (k = 0; k < 8u; k++)
+        pk = perf_pk[k] > pk ? perf_pk[k] : pk;
+    perf_tot10 = tot;
     CV_BANDS(PAGE_H, C_BLACK) {                 /* (in two halves: the canvas holds 76 rows) */
         cv_text(6, 2, &FONT_XS, "PERF", C_GRAY);
         cv_text(234 - text_w(&FONT_T, PERF_NOTE), 4, &FONT_T, PERF_NOTE, C_DIM);
-        for (i = 0; i < NPARTS; i++)
-            tot += part_pct10(i);
         for (i = 0; i < sizeof SHOW; i++) {          /* a bar a part, 25 % full width */
             uint32_t p = part_pct10(SHOW[i]);
             int32_t y = 18 + (int32_t)i * 10, w = (int32_t)(p * 150u / 250u);
@@ -48,10 +56,7 @@ static void perf_draw(int all)
             cv_text(212, y - 2, &FONT_T, t, C_AMB);
         }
         {                                            /* 9.11: the peak block over 2 s, the dropouts, the clock */
-            uint32_t k, pk = 0, khz = plat_cpu_khz();
-            perf_pk[perf_pki++ & 7u] = eng_block_peak_take() * PERF_SCALE * 1000u / ENG_BLOCK_TICKS;
-            for (k = 0; k < 8u; k++)
-                pk = perf_pk[k] > pk ? perf_pk[k] : pk;
+            uint32_t khz = plat_cpu_khz();
             t[0] = 0;
             text_cat(t, "PEAK ");
             int_text((int32_t)(pk / 10u), n);

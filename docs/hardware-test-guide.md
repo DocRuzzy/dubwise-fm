@@ -125,7 +125,8 @@ Notes:
 
 Every CPU figure we have is a simulator estimate. Your readings replace them.
 
-**Reading the PERF page.** It lists what each part of the sound costs, then:
+**Reading the PERF page.** (On v0.4.2, TOTAL reads double: halve it. v0.4.3 fixes it.) It lists what each part of
+the sound costs, then:
 - **TOTAL:** the average load, as a % of what the FM-1 can do.
 - **PEAK:** the heaviest moment in the last 2 seconds.
 - **DROPOUTS:** how many times the sound missed its deadline since switch-on. It only counts up, so note it before

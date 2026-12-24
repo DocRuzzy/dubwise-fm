@@ -1,0 +1,21 @@
+# The PERF page's TOTAL (v0.4.3). Found on the device: TOTAL read about double PEAK's neighbourhood (60-86 % on a
+# new project, 130 % on the heavy scene while the guard, rightly, stayed on STUDIO). The page draws in two bands and
+# the sum sat inside the band loop, so it was added twice. Now summed once a draw: the page's TOTAL is the engine's
+# own sum (perf_page_pct ~100; it read ~200).
+wait 600
+listen
+tap PLAY
+wait 1500
+tap GLO
+wait 30
+# SETUP's PERFORMANCE row: 14 rows down from CYCLE
+turn K1 14
+wait 30
+said PERFORMANCE
+turn K2 1
+wait 1500
+expect perf_page >0
+expect perf_page_pct >85
+expect perf_page_pct <115
+tap HOME
+tap PLAY

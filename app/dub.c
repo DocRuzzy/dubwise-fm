@@ -2030,6 +2030,15 @@ static int dub_expect(const char *what, int *got)
         *got = dub.vel[dub.last_key];
     else if (!strcmp(what, "focus"))
         *got = dub.focus + 1;
+    else if (!strcmp(what, "perf_page"))  /* v0.4.3: the PERF page's TOTAL as last drawn, tenths of a % (x80 here) */
+        *got = (int)perf_tot10;
+    else if (!strcmp(what, "perf_page_pct")) {   /* v0.4.3: that TOTAL against the engine's own sum now, %: ~100 (it
+                                                  * read 200 when the drawing loop summed it twice) */
+        uint32_t i, now = 0;
+        for (i = 0; i < NPARTS; i++)
+            now += part_pct10(i);
+        *got = now ? (int)(perf_tot10 * 100u / now) : -1;
+    }
     else if (!strcmp(what, "lands"))     /* beats to the next line */
         *got = lands_in();
     else if (!strncmp(what, "turns", 5)) /* turnsN: encoder N's count (plat.h EN_*) */
