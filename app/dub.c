@@ -705,7 +705,7 @@ static void button_release(uint32_t k)
         chfilt_off(held_mutes());
         return;
     }
-    if (k == B_SEL) {                    /* 7.5: the Big Knob pressed: high-pass or low-pass (the 9068B) */
+    if (k == B_SEL) {                    /* 7.5: SEL (the button by the Big Knob): high-pass or low-pass (the 9068B) */
         ctl_set(P_HPF_LP, !ctl_get(P_HPF_LP));
         set_dirty = 1;
         dub.dirty_centre = 1;
@@ -990,7 +990,7 @@ static void chfilt_step(uint32_t m, int32_t e)   /* 8.1: the held channels' filt
         }
     chfilt_say(m);
 }
-static void chfilt_off(uint32_t m)       /* 8.1: the held channels' filters out at once (the Big Knob pressed) */
+static void chfilt_off(uint32_t m)       /* 8.1: the held channels' filters out at once (SEL pressed) */
 {
     uint32_t ch;
     for (ch = 0; ch < NCH; ch++)

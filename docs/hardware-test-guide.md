@@ -20,10 +20,10 @@ Any section helps; **Install and remove** and **Saving** help most.
 | **Black 1 … Black 11** | The black keys, counted from the left. |
 | **The channels** | 1 KICK, 2 SNR (snare/rim), 3 HAT, 4 BASS, 5 SKNK (skank), 6 ORGN (organ), 7 LEAD (melodica or horns), 8 VOX (sirens) |
 | **SETUP** | The SETUP page: press the **GLO** button. |
-| **The Big Knob** | The **SELECT** knob. It also presses down. |
+| **The Big Knob** | The **SELECT** knob. The knobs don't press down: what the manual once called "pressing the Big Knob" is the **SEL** button. |
 | **KNOB 1–4** | The four knobs under the screen, left to right. |
 | **ALGORITHM, PRESET** | The two knobs with those names. |
-| **HOME, GLO, SEQ, ARP, EDIT, FX, REC, PLAY, SAVE, OCT−, OCT+, ENV** | The buttons with those names. |
+| **HOME, GLO, SEQ, ARP, EDIT, FX, REC, PLAY, SAVE, SEL, OCT−, OCT+, ENV** | The buttons with those names. |
 | **Tap** | Press and let go. **Hold** means keep it down while you do the next thing. |
 | **Turn a knob one click** | One detent. "Up" is clockwise. |
 
@@ -230,8 +230,9 @@ line), and press them while the repeats are still ringing.
 - [ ] **Mutes land on the line:** tap **OCT+** until the header's Q shows **CYCLE**. Tap **White 4** (bass) any time:
   it blinks and waits. In the cycle's last 4 bars the header turns amber and a big number counts down 4, 3, 2, 1; the bass drops on the one. Tap OCT− back
   to **1** (bar) afterwards.
-- [ ] **Every knob's push switch:** press the **Big Knob** (it switches between high-pass and low-pass; the screen
-  says which). Hold **White 4** and press the Big Knob: the bass's own filter goes OFF.
+- [ ] **SEL and the Big Knob:** turn the **Big Knob** up a few clicks, then press **SEL**: it switches between
+  high-pass and low-pass (the screen says which). Hold **White 4**, turn the Big Knob a few clicks, then press **SEL**:
+  the bass's own filter goes OFF at once.
 - [ ] **The Big Knob's steps** click evenly, and none is skipped when you turn it fast.
 - [ ] **The lights:** the knob colours and key lights match the manual, and read clearly in daylight and in the dark.
 - [ ] **The screen:** readable at arm's length. Hold **White 4** and turn **KNOB 2** a few clicks: the bass's strip

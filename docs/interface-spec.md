@@ -15,7 +15,7 @@ Goal: make the "dubwise" method (mixer as instrument; mutes, throws, feedback, B
 | Screen | 1 | 240×240 colour ST7789, SPI + DMA | Dirty-rect strips only; drawn in the main loop |
 | Audio | — | Stereo I2S out to codec, 44,117.6 Hz | No analog input. USB audio in from a host exists (§8) |
 
-**Still to verify on the device:** encoder push switches, LED colours, how usable velocity is for throws.
+**Still to verify on the device:** LED colours, how usable velocity is for throws.
 
 ## 2. Interaction rules
 1. **Tap toggles, hold is momentary.** Throws act only while held, with a latch available.
@@ -278,7 +278,7 @@ The roundup review docked firmwares for unreadable pages and waits between menus
   guide C3, drill (c)).
 - **A white key 1–8 held + the Big Knob turned:** the same as KNOB 2. It's Tubby's knob, switched across channels,
   and the hand on the key can't miss.
-- **A white key 1–8 held + the Big Knob pressed:** those filters straight back OFF, the snap back to bypass. With no
+- **A white key 1–8 held + SEL pressed** (the button; the knobs don't press down): those filters straight back OFF, the snap back to bypass. With no
   key held, the press still toggles the Big Knob's own high-pass and low-pass.
 - **A white key 1–8 held + EDIT:** the SOUND view straight on that channel's STRIP bank (KNOB 1 LO, 2 MID, 3 FREQ,
   4 HI): no banks to step through mid-performance. ALGORITHM on STRIP goes to the next channel's STRIP, so you can EQ

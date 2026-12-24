@@ -304,7 +304,7 @@ else. Vocal fragments are left out: they wait on the live input's upstream chang
 | 8.1 | **Each channel's own EQ and stepped filter** | **Done (2026-11-10).** Built as `docs/plan-8.1-channel-eq.md` (approved; SAVE keeps the desk). Played from the DUB page with no menus:
 - a white key held + KNOB 4 or the Big Knob steps that channel's filter (up: high-pass, down: low-pass);
 - several keys held move together, the drums as one;
-- the Big Knob pressed with keys held snaps them OFF;
+- SEL pressed with keys held snaps them OFF;
 - a key held + EDIT opens its STRIP (LO, MID, FREQ, HI), and ALGORITHM on STRIP walks the desk;
 - an EQ'd strip's name shows amber, underlined.
 
