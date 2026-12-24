@@ -73,7 +73,7 @@ wait 30
 said ALL FORGOTTEN
 expect ml_count 0
 # the USB port: a keyboard (the host has none: it says so)
-turn K1 1
+turn K1 -2
 wait 30
 said USB PORT COMPUTER
 turn K2 1

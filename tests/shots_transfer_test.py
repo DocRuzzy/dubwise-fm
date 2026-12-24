@@ -175,7 +175,7 @@ expect_sysex F0 7D 44 57 63 F7
 listen
 tap GLO
 wait 30
-turn K1 26
+turn K1 24
 wait 30
 said ONE SHOTS FACTORY
 turn K2 1

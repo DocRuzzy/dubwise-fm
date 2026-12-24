@@ -6,7 +6,7 @@ listen
 expect ui.simple 0
 tap GLO
 wait 30
-turn K1 -7
+turn K1 3
 wait 30
 said SIMPLE
 turn K2 1

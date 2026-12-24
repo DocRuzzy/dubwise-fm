@@ -39,5 +39,7 @@ wait 600
 wavstop
 #wav oneshot-rev.wav peak<-1 dc<-45 click<-30
 #wav oneshot-bim.wav peak<-1 dc<-45 click<-30
-#wav oneshot-horn.wav peak<-1 dc<-45 click<-30
+# (the air horn is a hard-driven pulse through a bell: steeper in itself than the stab it replaced, so its own
+# bound; a cut between its three blasts would read far above this)
+#wav oneshot-horn.wav peak<-1 dc<-45 click<-22
 #wav oneshot-laser.wav peak<-1 dc<-45 click<-30

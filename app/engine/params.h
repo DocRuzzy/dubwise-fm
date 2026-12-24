@@ -131,6 +131,7 @@ enum {
     P_BOUNCE_GEN = 0x039,     /* its tape generations, 0 (off) .. 3 */
     P_DEV_LOG = 0x03A,        /* DEV LOG (a developer's option): DEVLOG_OFF, DEVLOG_USB (a frame a second to the computer),
                                * DEVLOG_FLASH (fm1-base's snapshots every 5 minutes). Saved in the settings */
+    P_SETUP_ORDER = 0x03B,    /* SETUP's list: 0 PRIORITY (what is reached for most first), 1 GROUPED (the UI's; saved) */
     P_DEV_ECHO_AA = 0x03D,    /* 9.7 (an A/B for the owner's ear): 1, the echo's input through two half-band FIRs (as
                                * the spring's) instead of two one-poles: less fold-back on hat and snare throws */
     P_DEV_LOAD = 0x03E,       /* development: this much % added to the measured load (the guard's host tests) */

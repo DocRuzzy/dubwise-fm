@@ -106,7 +106,8 @@ def bim():
 
 
 def horn():
-    """A sound system's air horn, the triple blast: two short and one long (bwap, bwap, bwaaap). Two trumpets of a
+    """A sound system's air horn: one long blast (black 9 fires it three times in tempo: bwap, bwap, bwaaap; the owner:
+    "the threes need to be beat synced"). Two trumpets of a
     truck's horn a minor third apart, each a buzzing diaphragm (a narrow pulse, every harmonic up to 9 kHz) through
     its bell (resonances near 850, 1700 and 2900 Hz). Each blast OPENS: a puff of air, then the note comes up
     muffled and blooms over 50-85 ms as the pressure builds (the harmonics, the bell's upper resonances and the
@@ -118,7 +119,8 @@ def horn():
     third, hitting at its brightest: "on the attack, it doesn't sound like a horn, it needs to open up".)"""
     total = 0.68
     n = int(total * RATE)
-    blasts = ((0.000, 0.125, 0), (0.155, 0.125, 0), (0.310, 0.370, 1))   # start, length, long?
+    blasts = ((0.000, total, 1),)                 # start, length, long? One blast: the FM-1 fires it three times on
+    # the beat (engine.c: the triple), cutting the first two short, so the three follow the tempo
 
     def shape(t):
         """At time t: (level 0..1.1, pitch ratio, how far the horn has opened 0..1, seconds into the blast)."""
@@ -151,20 +153,26 @@ def horn():
             lvl, ratio, opened, _ = shape(i / RATE)
             f = f0 * ratio * (1.0 + 0.003 * (random.random() - 0.5)) * (1.0 + 0.002 * vi)
             ph = (ph + f / RATE) % 1.0
-            roll = 2.3 - 1.75 * opened            # shut: nearly a sine; open: every harmonic (0.55)
+            roll = 2.3 - 1.98 * opened            # shut: nearly a sine; open: every harmonic, bright (0.32)
             v = 0.0
             for k in range(1, int(9000.0 / f) + 1):       # a band-limited pulse: the diaphragm slapping shut
                 v += math.cos(2 * math.pi * k * ph) / k ** roll
-            raw.append(v * lvl / (1.0 + 1.6 * opened))    # (more harmonics, more sum: the level kept even)
+            raw.append(v * lvl / (1.0 + 2.4 * opened))    # (more harmonics, more sum: the level kept even)
             opens.append(opened)
-        bell = [0.2 * v for v in raw]
-        for f, q, g in ((850.0, 2.0, 1.0), (1700.0, 3.0, 0.9), (2900.0, 4.0, 0.6)):
+        # the honk, with its body (the owner: "more nasally ... the brash honking tone", then of a thinned try: "too
+        # thin, it should still have body ... nasal is more of a low pass or notch"): the whole note kept, the bell's
+        # resonances as before, then a notch near 1 kHz (the hollow a nose makes) and a throat that opens only to
+        # 4.5 kHz; the brashness comes from the drive, below
+        bell = [0.3 * v for v in raw]
+        for f, q, g in ((620.0, 2.0, 1.0), (1700.0, 3.5, 1.3), (2700.0, 4.0, 1.0)):
             for i, v in enumerate(biquad_bp(raw, f, q)):
                 bell[i] += g * v * (0.25 + 0.75 * opens[i]) if f > 1000.0 else g * v   # the bell's upper
                 # resonances come in as it opens
+        for i, v in enumerate(biquad_bp(bell, 1050.0, 3.0)):   # the notch: the band's own energy taken back out
+            bell[i] -= 0.85 * v
         lp = 0.0
-        for i in range(n):                        # and its throat: a low-pass opening from 700 Hz to wide
-            fc = 700.0 + 8300.0 * opens[i] ** 2
+        for i in range(n):                        # and its throat: a low-pass opening from 700 Hz to 4.5 kHz
+            fc = 700.0 + 3800.0 * opens[i] ** 2
             lp += (1.0 - math.exp(-2 * math.pi * fc / RATE)) * (bell[i] - lp)
             mix[i] += lp * (1.0 if vi == 0 else 0.85)
     puff = biquad_bp([random.random() - 0.5 for _ in range(n)], 2200.0, 1.2)   # the air, before the note catches
@@ -175,7 +183,7 @@ def horn():
     peak = max(abs(v) for v in mix) or 1.0
     sat, y, x1 = [], 0.0, 0.0
     for v in mix:                                 # the tape's squeeze, then its coupling (no DC: ~40 Hz)
-        x = math.tanh(2.2 * v / peak)
+        x = math.tanh(3.0 * v / peak + 0.2)       # driven hard and a little lopsided: brash, the even harmonics in
         y = 0.989 * (y + x - x1)
         x1 = x
         sat.append(y)

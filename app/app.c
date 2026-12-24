@@ -90,7 +90,7 @@ enum { KCOL_OFF, KCOL_WHITE, KCOL_RED, KCOL_ORANGE, KCOL_YELLOW, KCOL_GREEN, KCO
 #define NSET1_FX 29u                             /* the old record's FX bytes: SET_FX's first 29, in this order */
 typedef char kc_fits[NSET_FX >= NSET1_FX ? 1 : -1];
 /* settings added after the old record (9.H4): any parameter id, appended here */
-static const uint16_t SET_MORE[] = {P_BK_RES, P_DICE_LINE, P_PH_SYNC, P_SIMPLE, P_BOUNCE, P_BOUNCE_GEN, P_DEV_LOG};
+static const uint16_t SET_MORE[] = {P_BK_RES, P_DICE_LINE, P_PH_SYNC, P_SIMPLE, P_BOUNCE, P_BOUNCE_GEN, P_DEV_LOG, P_SETUP_ORDER};
 #define NSET_MORE (sizeof SET_MORE / sizeof SET_MORE[0])
 static const uint8_t KC_DEF[KC_N] = {KCOL_RED, KCOL_YELLOW, KCOL_OFF, KCOL_WHITE, KCOL_ORANGE, KCOL_BLUE, KCOL_GREEN};
 static uint16_t scenes_dirty;            /* (arrange.c sets the bits; saved and cleared by SAVE) */
@@ -1126,6 +1126,8 @@ int app_expect(const char *what, int *got)
             d += 1.0f;
         *got = (int)(1000.0f * (d > 0.5f ? 1.0f - d : d) + 0.5f);
     }
+    else if (!strcmp(what, "shot_starts"))   /* one-shots started since the boot (the triple: three) */
+        *got = (int)fxv_shot_starts();
     else if (!strncmp(what, "sec_note", 8))  /* 8.4: sec_note1 / sec_note2: the section's under-voices' notes (-1: none) */
         *got = voice_sec_note((uint32_t)(atoi(what + 8) - 1));
     else if (!strcmp(what, "phaser_beat_err")) {   /* the phaser's SYNC 1/4: its sweep against the beat, thousandths of

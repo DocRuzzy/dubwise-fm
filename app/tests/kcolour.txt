@@ -12,7 +12,7 @@ expect kcol5 6
 expect kcol6 5
 tap GLO
 wait 30
-turn K1 29
+turn K1 -19
 wait 30
 said COLOUR BIG KNOB RED
 turn K2 1

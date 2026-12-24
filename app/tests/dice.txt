@@ -117,7 +117,7 @@ expect dice_n4 0
 # DICE ON LINE: playing, a fire waits for the bar line
 tap GLO
 wait 30
-turn K1 23
+turn K1 18
 wait 30
 said DICE ON LINE OFF
 turn K2 1

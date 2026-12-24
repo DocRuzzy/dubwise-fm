@@ -1,0 +1,55 @@
+# The air horn's triple blast, in tempo (the owner: "the threes need to be beat synced"). Black 9 fires the built-in
+# HORN three times: two cut short and one long. The gap is the beat's division nearest 200 ms: a sixteenth at 75 BPM
+# (200 ms), an eighth at 140 (214 ms). Playing, the second and third land on that division's lines; stopped, a gap
+# apart. Each blast is faded before the next (no click). Backwards (HOME held) it plays once.
+wait 600
+listen
+param ch8.echo 0
+param ch8.spring 0
+expect shot_starts 0
+# stopped, 75 BPM: three blasts 200 ms apart
+wav horn3-stopped.wav
+key b8 down 100 0
+wait 60
+key b8 up
+expect shot_starts 1
+wait 200
+expect shot_starts 2
+wait 200
+expect shot_starts 3
+wait 1200
+expect shot_starts 3
+expect ch8_db <-80
+wavstop
+# backwards: once
+press HOME
+wait 20
+tapkey b8
+wait 20
+release HOME
+wait 1000
+expect shot_starts 4
+# the other shots: once
+tapkey b9
+wait 800
+expect shot_starts 5
+# playing at 140 BPM: the gap an eighth (214 ms), on its lines
+param tempo 1400
+clearpat 1 A
+clearpat 2 A
+clearpat 3 A
+clearpat 4 A
+clearpat 5 A
+clearpat 6 A
+clearpat 7 A
+clearpat 8 A
+tap PLAY
+wait 1037
+wav horn3-140.wav
+tapkey b8
+wait 1500
+expect shot_starts 8
+wavstop
+tap PLAY
+#wav horn3-stopped.wav peak<-1 dc<-45 click<-22 repeat_ms>190 repeat_ms<210 tail<-60
+#wav horn3-140.wav peak<-1 click<-22 repeat_ms>195 repeat_ms<224

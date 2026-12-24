@@ -5,7 +5,7 @@
  * item. Part of the unity build: dub.c includes it. Saved with SAVE (but the test tones). */
 
 enum { SU_CYCLE, SU_RUNWAY, SU_KEYS, SU_NUM, SU_TICK, SU_REDUCED, SU_SAVER, SU_LEAD, SU_LOCK_MIDI, SU_HPF_ON, SU_HPF_RES, SU_THROW_VEL, SU_CLOCK,
-       SU_TIER, SU_PERF, SU_AUTOSAVE, SU_REC_QUANT, SU_REC_MODE, SU_REC_OFFSET, SU_REC_CLICK, SU_STEMS, SU_LEARN, SU_USB_PORT, SU_DICE_LINE, SU_HELP, SU_TONES, SU_SHOTS, SU_OUTPUT, SU_DESK, SU_KC0, SU_KC6 = SU_KC0 + KC_N - 1, SU_BKRES, SU_DEVLOG, SU_SIMPLE, SU_SLOT_SAVE, SU_SLOT_LOAD, SU_KIT, SU_DEMO, SU_STEPPERS, SU_NEW, SU_N };
+       SU_TIER, SU_PERF, SU_AUTOSAVE, SU_REC_QUANT, SU_REC_MODE, SU_REC_OFFSET, SU_REC_CLICK, SU_STEMS, SU_LEARN, SU_USB_PORT, SU_DICE_LINE, SU_HELP, SU_TONES, SU_SHOTS, SU_OUTPUT, SU_DESK, SU_KC0, SU_KC6 = SU_KC0 + KC_N - 1, SU_BKRES, SU_DEVLOG, SU_SIMPLE, SU_SLOT_SAVE, SU_SLOT_LOAD, SU_KIT, SU_DEMO, SU_STEPPERS, SU_NEW, SU_ORDER, SU_N };
 static const char *const SU_NAME[SU_N] = {"CYCLE", "RUNWAY", "RUNWAY ON KEYS", "COUNTDOWN NUMERALS", "CUE TICK",
                                           "REDUCED MOTION", "SCREEN SAVER", "CUE LEAD", "LOCK MIDI IN", "BIG KNOB ON", "BIG KNOB STEPS",
                                           "THROW VELOCITY", "MIDI CLOCK", "GUARD TIER",
@@ -13,11 +13,53 @@ static const char *const SU_NAME[SU_N] = {"CYCLE", "RUNWAY", "RUNWAY ON KEYS", "
                                           "DICE ON LINE", "HELP", "TEST TONES", "ONE SHOTS", "OUTPUT", "DESK", "COLOUR BIG KNOB", "COLOUR ALGORITHM", "COLOUR PRESET",
                                           "COLOUR KNOB 1", "COLOUR KNOB 2", "COLOUR KNOB 3", "COLOUR KNOB 4", "BIG KNOB RESONANCE", "DEV LOG", "SIMPLE",
                                           "SAVE TO SLOT", "LOAD SLOT", "LOAD KIT", "DEMO SONG", "UK STEPPERS",
-                                          "NEW PROJECT"};
+                                          "NEW PROJECT", "ORDER"};
 static const uint16_t SU_ID[SU_N] = {P_CYCLE, P_RUNWAY, P_RUNWAY_KEYS, P_RUNWAY_NUM, P_TICK, P_REDUCED, P_SAVER, P_LEAD,
                                      P_LOCK_MIDI, P_HPF_ON, P_HPF_RES, P_THROW_VEL, P_CLOCK, P_TIER_LOCK, 0, P_AUTOSAVE, P_REC_QUANT, P_REC_MODE,
-                                     P_REC_OFFSET, P_REC_CLICK, P_USB_STEMS, 0, P_USB_PORT, P_DICE_LINE, 0, P_DEV_TONES, 0, P_SPEAKER, P_DESK, 0, 0, 0, 0, 0, 0, 0, P_BK_RES, P_DEV_LOG, P_SIMPLE, 0, 0, 0, 0, 0, 0};
-static int32_t su_cur;
+                                     P_REC_OFFSET, P_REC_CLICK, P_USB_STEMS, 0, P_USB_PORT, P_DICE_LINE, 0, P_DEV_TONES, 0, P_SPEAKER, P_DESK, 0, 0, 0, 0, 0, 0, 0, P_BK_RES, P_DEV_LOG, P_SIMPLE, 0, 0, 0, 0, 0, 0, P_SETUP_ORDER};
+static int32_t su_cur;                           /* the item (SU_*) the cursor is on */
+/* The list's two orders (the owner, 2026-12-24: the text is small, so make a row quick to find). PRIORITY, the default:
+ * what is reached for most at the top, set-once things lower, and at the bottom, first when turning backward from the
+ * top (the list goes round), the project's loads and saves with PERFORMANCE and DEV LOG just above them. GROUPED: each
+ * group together. A row keeps its group's colour in both, lighter and darker on alternate rows. SETUP: ORDER. */
+enum { SG_PLAY, SG_SOUND, SG_REC, SG_CONN, SG_SCREEN, SG_SYSTEM, SG_PROJECT, SG_N };
+static const uint8_t SU_PRI[SU_N] = {
+    SU_CYCLE, SU_RUNWAY, SU_OUTPUT, SU_SIMPLE, SU_CLOCK, SU_REC_CLICK, SU_REC_QUANT, SU_REC_MODE, SU_AUTOSAVE,
+    SU_HPF_ON, SU_HPF_RES, SU_BKRES, SU_DESK, SU_THROW_VEL,
+    SU_NUM, SU_KEYS, SU_TICK, SU_LEAD, SU_DICE_LINE, SU_USB_PORT, SU_STEMS, SU_LEARN, SU_LOCK_MIDI, SU_REC_OFFSET,
+    SU_SHOTS,
+    SU_SAVER, SU_REDUCED, SU_KC0, SU_KC0 + 1, SU_KC0 + 2, SU_KC0 + 3, SU_KC0 + 4, SU_KC0 + 5, SU_KC6, SU_HELP, SU_ORDER,
+    SU_TIER, SU_TONES,
+    SU_DEVLOG, SU_PERF,
+    SU_SLOT_SAVE, SU_SLOT_LOAD, SU_KIT, SU_DEMO, SU_STEPPERS, SU_NEW};
+static const uint8_t SU_GRP[SU_N] = {
+    SU_CYCLE, SU_RUNWAY, SU_KEYS, SU_NUM, SU_TICK, SU_LEAD, SU_THROW_VEL, SU_DICE_LINE, SU_SIMPLE,
+    SU_OUTPUT, SU_DESK, SU_HPF_ON, SU_HPF_RES, SU_BKRES, SU_SHOTS,
+    SU_REC_QUANT, SU_REC_MODE, SU_REC_OFFSET, SU_REC_CLICK,
+    SU_CLOCK, SU_USB_PORT, SU_STEMS, SU_LEARN, SU_LOCK_MIDI,
+    SU_REDUCED, SU_SAVER, SU_KC0, SU_KC0 + 1, SU_KC0 + 2, SU_KC0 + 3, SU_KC0 + 4, SU_KC0 + 5, SU_KC6, SU_HELP, SU_ORDER,
+    SU_AUTOSAVE, SU_TIER, SU_PERF, SU_DEVLOG, SU_TONES,
+    SU_SLOT_SAVE, SU_SLOT_LOAD, SU_KIT, SU_DEMO, SU_STEPPERS, SU_NEW};
+static uint32_t su_group(uint32_t item)          /* an item's group (its place in SU_GRP: the groups' runs) */
+{
+    static const uint8_t END[SG_N] = {9, 15, 19, 24, 35, 40, SU_N};   /* where each group ends in SU_GRP */
+    uint32_t i, g;
+    for (i = 0; i < SU_N && SU_GRP[i] != item; i++)
+        ;
+    for (g = 0; g < SG_N - 1u && i >= END[g]; g++)
+        ;
+    return g;
+}
+static const uint8_t *su_order(void) { return ctl_get(P_SETUP_ORDER) ? SU_GRP : SU_PRI; }
+static int32_t su_pos(void)                      /* the cursor's row in the order shown */
+{
+    const uint8_t *o = su_order();
+    int32_t i;
+    for (i = 0; i < (int32_t)SU_N; i++)
+        if (o[i] == (uint8_t)su_cur)
+            return i;
+    return 0;
+}
 static uint8_t sh_user;                          /* (shots.c: 5.14) */
 static int sh_factory(void);
 static uint8_t slot_fresh;                       /* (slots.c: LOAD SLOT AS NEW, v0.2) */
@@ -38,6 +80,8 @@ static void su_value(uint32_t i, char *t)        /* (t: 24 bytes) */
     } else if (i == SU_OUTPUT) {                 /* 6.2: BASS+ for the FM-1's own speaker */
         text_cat(t, v == OUT_SPEAKER ? "SPEAKER (BASS+)" : v == OUT_AUTO ? (ctl_get(P_JACK) ? "AUTO: SPEAKER NOW"
                                                                                      : "AUTO: LINE NOW") : "LINE");
+    } else if (i == SU_ORDER) {                  /* the list's order */
+        text_cat(t, v ? "GROUPED" : "PRIORITY");
     } else if (i == SU_DEVLOG) {                 /* DEV LOG (devlog.c): a developer's option */
         static const char *const D[DEVLOG_N] = {"OFF", "USB: TO A COMPUTER", "FLASH: EVERY 5 MIN"};
         text_cat(t, D[v >= 0 && v < DEVLOG_N ? v : 0]);
@@ -110,9 +154,9 @@ static void setup_say(void)
     app_say(SU_NAME[su_cur], t);
 }
 
-static void setup_move(int32_t e)
+static void setup_move(int32_t e)                /* along the order shown; round at its ends */
 {
-    su_cur = (su_cur + e % SU_N + SU_N) % SU_N;
+    su_cur = su_order()[(su_pos() + e % (int32_t)SU_N + (int32_t)SU_N) % (int32_t)SU_N];
     setup_say();
 }
 
@@ -188,7 +232,7 @@ static void setup_change(int32_t e)
 #define SU_ROWS 12u                              /* the rows the page shows (the list scrolls) */
 static uint32_t su_top(void)                     /* the first row shown: the cursor kept in view, mid-page */
 {
-    int32_t t = su_cur - (int32_t)SU_ROWS / 2;
+    int32_t t = su_pos() - (int32_t)SU_ROWS / 2;
     if (t > (int32_t)SU_N - (int32_t)SU_ROWS)
         t = (int32_t)SU_N - (int32_t)SU_ROWS;
     return t < 0 ? 0u : (uint32_t)t;
@@ -214,19 +258,28 @@ static void setup_draw(int all)          /* the list in the strips' and centre's
         cv_text(6, 2, &FONT_XS, "SETUP", C_GRAY);
         {                                    /* where in the list: the rows scroll with the cursor */
             char a[8], b[8];
-            int_text(su_cur + 1, a);
+            int_text(su_pos() + 1, a);
             int_text(SU_N, b);
             text_cat(a, "/");
             text_cat(a, b);
             cv_text(234 - text_w(&FONT_XS, a), 2, &FONT_XS, a, C_DIM);
         }
         for (i = su_top(); i < SU_N && i < su_top() + SU_ROWS; i++) {
-            int32_t y = 16 + (int32_t)(i - su_top()) * 10, cur = (int32_t)i == su_cur;
+            /* each group its colour, lighter and darker on alternate rows; a bar of it at the row's left */
+            static const uint16_t GC[SG_N][2] = {
+                {RGB(250, 205, 95), RGB(200, 150, 55)},  {RGB(95, 215, 205), RGB(62, 165, 158)},
+                {RGB(250, 105, 95), RGB(200, 72, 66)},   {RGB(120, 180, 255), RGB(80, 132, 215)},
+                {RGB(200, 145, 250), RGB(152, 102, 205)}, {RGB(185, 185, 185), RGB(135, 135, 135)},
+                {RGB(130, 228, 130), RGB(88, 175, 88)}};
+            uint32_t item = su_order()[i];
+            int32_t y = 16 + (int32_t)(i - su_top()) * 10, cur = (int32_t)item == su_cur;
+            uint16_t gc = GC[su_group(item)][i & 1u];
             if (cur)
                 cv_rect(0, y - 1, 240, 10, C_LINE);
-            cv_text(10, y, &FONT_T, SU_NAME[i], cur ? C_WHITE : C_GRAY);
-            su_value(i, t);
-            cv_text(232 - text_w(&FONT_T, t), y, &FONT_T, t, cur ? C_HI : C_AMB);
+            cv_rect(2, y, 3, 7, gc);
+            cv_text(10, y, &FONT_T, SU_NAME[item], cur ? C_WHITE : gc);
+            su_value(item, t);
+            cv_text(232 - text_w(&FONT_T, t), y, &FONT_T, t, cur ? C_HI : RGB(205, 205, 205));
         }
         CV_BAND_BLIT(STRIP_Y);
     }

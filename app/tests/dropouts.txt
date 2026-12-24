@@ -42,7 +42,7 @@ expect xr_silent 7
 # the PERF page shows both
 tap GLO
 wait 30
-turn K1 14
+turn K1 -7
 wait 30
 said PERFORMANCE
 turn K2 1

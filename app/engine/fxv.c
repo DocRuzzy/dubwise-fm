@@ -22,7 +22,9 @@ static struct {
     uint32_t pos, end;                           /* in half samples (22,050 Hz data at 44.1 kHz) */
     float vel;
     int on, rev;                                 /* rev: backwards (P3.3), from its end to its start */
+    uint32_t fade;                               /* samples of a fade-out left (0: none): the triple's cut */
 } shot[NSHOTS];
+static uint32_t shot_starts;
 #define INV_SR (1.0f / 44100.0f)
 static inline float lin(int16_t v, float lo, float hi) { return lo + (hi - lo) * (float)v * (1.0f / 127.0f); }
 
@@ -124,8 +126,16 @@ void fxv_shot_dir(uint32_t k, uint32_t vel, int rev)
     shot[k].pos = 0;
     shot[k].end = (shot_len[k] - 1u) * 2u;
     shot[k].vel = (float)(vel > 127u ? 127u : vel) * (1.0f / 127.0f);
+    shot[k].fade = 0;
     shot[k].on = 1;
+    shot_starts++;
 }
+void fxv_shot_fade(uint32_t k)
+{
+    if (k < NSHOTS && shot[k].on && !shot[k].fade)
+        shot[k].fade = FXV_SHOT_FADE;
+}
+uint32_t fxv_shot_starts(void) { return shot_starts; }
 
 const char *fxv_shot_name(uint32_t k) { return k == 0u && say_k > 0 ? lpc_name(say_k - 1) : k < NSHOTS ? shot_name[k] : ""; }
 uint32_t fxv_shot_len(uint32_t k) { return k < NSHOTS ? shot_len[k] : 0u; }
@@ -138,6 +148,7 @@ static int shots_render(float *o, uint32_t n, int add)   /* the one-shots into o
         return 0;
     for (k = 0; k < NSHOTS; k++) {
         const uint8_t *d = shot_at[k];
+        int cut = 0;
         if (!shot[k].on)
             continue;
         for (i = 0; i < n; i++) {
@@ -150,8 +161,12 @@ static int shots_render(float *o, uint32_t n, int add)   /* the one-shots into o
             } else
                 v = ulaw[d[j]];
             v *= shot[k].vel * 0.5f;
+            if (shot[k].fade) {                  /* (cut: down to nothing over 30 ms, then off) */
+                v *= (float)--shot[k].fade * (1.0f / (float)FXV_SHOT_FADE);
+                cut = shot[k].fade == 0u;
+            }
             o[i] = (add || any) ? o[i] + v : v;
-            if (++shot[k].pos >= shot[k].end) {
+            if (++shot[k].pos >= shot[k].end || cut) {
                 shot[k].on = 0;
                 for (i++; i < n; i++)
                     if (!(add || any))
