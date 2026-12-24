@@ -4,6 +4,9 @@
 FM-1. This list is what to check, measure and judge by ear once it is installed, for the owner and for beta testers.
 Roadmap block 9.H acts on the results.
 
+**Step by step:** `hardware-test-guide.md` is this list with every button press written out, for testers new to
+Dubwise.
+
 **To report:** [open an issue](https://github.com/DocRuzzy/dubwise-fm/issues/new?template=beta-report.md) (the
 "Beta test report" form). One finding an issue is easiest to act on. You don't need to do the whole list: any
 section helps, and **Install and remove** and **Saving** help most.

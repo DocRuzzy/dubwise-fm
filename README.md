@@ -9,7 +9,8 @@
 
 > [!IMPORTANT]
 > **Beta testers wanted.** Dubwise FM hasn't run on a real FM-1 yet. If you have one, install it, work through any
-> part of the **[hardware test list](docs/hardware-test-list.md)** (installing and removing it, saving, how the keys
+> part of the **[hardware test list](docs/hardware-test-list.md)** ([step by step](docs/hardware-test-guide.md), every
+> button press written out) (installing and removing it, saving, how the keys
 > feel, how it sounds, whether it keeps up) and
 > **[send a beta test report](https://github.com/DocRuzzy/dubwise-fm/issues/new?template=beta-report.md)**. One
 > section is a real help; the install and saving checks help most. If anything goes wrong,
