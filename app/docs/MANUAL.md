@@ -208,7 +208,7 @@ channel you're editing, bigger, with its notes.
 | KNOB 1 · LEN | The pattern's length, 1 to 64 steps. Hold HOME: its GRID instead, 1/8, 1/8T, 1/16, 1/16T (triplets) or 1/32. |
 | KNOB 2 · NOTE | The note of the step you hold, or the last one you touched: a semitone a click. On the hats, closed or open. |
 | KNOB 3 · SWING | The pattern's swing, 50 % (straight) to 75 %: every other step later. Hold a step: NUDGE it off its line instead, a tick (about 3 ms) a click, up to half a step either way. A step off its line shows a small mark. |
-| KNOB 4 · RIDDIM | Load a riddim into the drums and bass: ONE DROP, ROCKERS, STEPPERS, FLYERS or UK STEPPERS. It lands on the next bar line, and then it's just steps you can change. Hold a step: its GATE instead, how long the bass or lead note holds (AUTO: a step for the bass, two for the lead). |
+| KNOB 4 · RIDDIM | Load a riddim into the drums and bass: ONE DROP, ROCKERS, STEPPERS, FLYERS or UK STEPPERS, then three bass lines from the records: NILE, ZION and SATTA (below). It lands on the next bar line, and then it's just steps you can change. Hold a step: its GATE instead, how long the bass or lead note holds (AUTO: a step for the bass, two for the lead). |
 | REC | The keyboard and live recording: see below. |
 
 ### Four patterns a channel (the session)
@@ -260,6 +260,20 @@ STEPPERS has the kick on every beat. FLYERS opens the hat on every off-beat and 
 bubble: low on the off-beat eighths, high on the sixteenth after. UK STEPPERS is the sound-system branch: the kick on
 every beat with the snare only on 3, so it walks in half time over the kick; off-beat hats, a rolling sub line, the
 skank chopping every off-beat, no organ.
+
+**Bass lines from the records.** NILE, ZION and SATTA are the bass riffs of three dub classics, over a one drop, written
+in A (Dubwise's key) and two or four bars long: the bass pattern is set that long, so you hear the whole line. Listen to
+the originals, they're why these are here:
+
+| Riddim | The record |
+| --- | --- |
+| NILE | Augustus Pablo, "East of the River Nile" (1977): the root, a minor third up twice; the root, a fifth down twice |
+| ZION | Mad Professor, "Zion": a riff round the fifth under the root |
+| SATTA | Augustus Pablo, "Satta", his version of the Abyssinians' "Satta Massagana": the phrase in the second half of the bar |
+
+They were measured from the records by Santiago Beguería for DUB-1 (sbegueria/fm1-dub, GPL-3.0), not taken from any
+recording: a few notes of each bass line, as a study. They may be a semitone out here and there; if you know the record
+better, tell us.
 
 ## 3e. ARRANGE (HOME, then HOME again): scenes
 

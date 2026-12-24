@@ -116,9 +116,11 @@ static inline int32_t swing_fine(pmeta_t m, int32_t n)   /* step n's lateness fr
     int32_t sl = grid_fine(m.grid);
     return (n & 1) ? sl * (2 * (int32_t)m.swing - 100) / 100 : 0;
 }
-enum { TPL_ONE_DROP, TPL_ROCKERS, TPL_STEPPERS, TPL_FLYERS, TPL_UKSTEP, TPL_N };   /* (append only: saved) */
+enum { TPL_ONE_DROP, TPL_ROCKERS, TPL_STEPPERS, TPL_FLYERS, TPL_UKSTEP, TPL_NILE, TPL_ZION, TPL_SATTA, TPL_N };   /* (append
+                                                  * only: saved; 10.7 the records' riffs) */
 const char *template_name(int32_t t);
 void template_fill(int32_t t, uint32_t ch, step_t *dst);   /* NSTEPS steps of channel ch (empty if it has none) */
+uint32_t template_len(int32_t t, uint32_t ch);  /* 10.7: the length a template sets for ch (a riff's bars x 16), 0: leave it */
 int8_t default_note(uint32_t ch);                /* the note a new step gets on ch */
 uint32_t lvl_vel(uint32_t lvl);                  /* a level's velocity */
 

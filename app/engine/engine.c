@@ -507,6 +507,8 @@ static void load_template(int32_t t, uint32_t v)  /* v: the channels (a mask) | 
             uint32_t p = (v >> (8u + 2u * ch)) & 3u;
             template_fill(t, ch, pat[ch][p]);
             pmeta[ch][p].grid = GRID_16;         /* (a riddim is written in sixteenths) */
+            if (template_len(t, ch))             /* 10.7: a riff's bars */
+                pmeta[ch][p].len = (uint8_t)template_len(t, ch);
         }
 }
 

@@ -5,7 +5,8 @@
 
 const char *template_name(int32_t t)
 {
-    static const char *const N[TPL_N] = {"ONE DROP", "ROCKERS", "STEPPERS", "FLYERS", "UK STEPPERS"};
+    static const char *const N[TPL_N] = {"ONE DROP", "ROCKERS", "STEPPERS", "FLYERS", "UK STEPPERS", "NILE", "ZION",
+                                         "SATTA"};
     return t >= 0 && t < TPL_N ? N[t] : "";
 }
 
@@ -26,7 +27,30 @@ typedef struct {
     const char *kick, *rim, *hat;
     int8_t bass[16];                             /* 0: no step */
     const char *skank, *organ;                   /* 0: the reggae ones (SKANK, BUBBLE) */
+    const int8_t *riff;                          /* 10.7: a bass line of bars x 16 steps in place of bass[] (0: none) */
+    uint8_t bars;
 } tpl_t;
+/* 10.7: the records' bass riffs, as DUB-1 measured them (Santiago Begueria, sbegueria/fm1-dub firmware/src/dsp/amb.c,
+ * GPL-3.0-only: its RIFF table and notes, "measured, not heard: to be checked by ear"), written here in A, Dubwise's
+ * key, a semitone at a time as the records have them; the drums a one drop under them (the records' own drums aren't
+ * part of the riff). 0: no step. Credits: CREDITS.md and the manual. */
+static const int8_t NILE[32] = {                 /* Augustus Pablo, "East of the River Nile" (1977): the root, a minor
+                                                  * third up twice; the root, a fifth down twice (F minor there) */
+    0, 0, 0, 0, 33, 0, 0, 0, 36, 0, 36, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 33, 0, 0, 0, 28, 0, 28, 0, 0, 0, 0, 0};
+static const int8_t ZION[64] = {                 /* Mad Professor, "Zion": the riff round the fifth under the root (D
+                                                  * minor there, a fourth down here) */
+    0, 0, 0, 0, 0, 0, 0, 0, 28, 0, 28, 0, 31, 0, 31, 0,
+    28, 0, 0, 0, 28, 0, 31, 0, 33, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 33, 0, 31, 0, 29, 29, 28, 0,
+    26, 0, 0, 0, 26, 0, 28, 0, 33, 0, 0, 0, 0, 0, 0, 0};
+static const int8_t SATTA[64] = {                /* Augustus Pablo, "Satta" (his version of the Abyssinians' "Satta
+                                                  * Massagana"): resting on the one, the phrase in the bar's second half,
+                                                  * on A (the record between Ab and A) */
+    0, 0, 0, 0, 0, 0, 0, 28, 0, 33, 0, 33, 0, 33, 0, 0,
+    0, 31, 0, 0, 0, 0, 0, 37, 0, 40, 0, 40, 0, 40, 0, 0,
+    0, 0, 0, 0, 0, 0, 28, 28, 33, 33, 0, 33, 0, 33, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 28, 0, 33, 0, 33, 0, 33, 0, 0};
 static const char SKANK[] = "....x.......x...";
 static const char BUBBLE[] = "..lh..lh..lh..lh";
 
@@ -48,7 +72,17 @@ static const tpl_t TPL[TPL_N] = {
      * chopping every off-beat; no bubble */
     {"X...X...X...X...", "........X.......", "g.x.g.x.g.x.g.x.",
      {33, 0, 0, 33, 0, 0, 33, 0, 36, 0, 0, 36, 0, 0, 40, 38}, "..x...x...x...x.", "................"},
+    /* 10.7: the records' riffs over a one drop (the bass line two or four bars, its pattern that long) */
+    {"........X.......", "........X.......", "x.x.x.x.x.x.x.x.", {0}, 0, 0, NILE, 2},
+    {"........X.......", "........X.......", "x.x.x.x.x.x.x.x.", {0}, 0, 0, ZION, 4},
+    {"........X.......", "........X.......", "x.x.x.x.x.x.x.x.", {0}, 0, 0, SATTA, 4},
 };
+
+uint32_t template_len(int32_t t, uint32_t ch)
+{
+    const tpl_t *p = &TPL[t >= 0 && t < TPL_N ? t : 0];
+    return ch == CH_BASS && p->riff ? p->bars * 16u : 0u;
+}
 
 static uint8_t lvl_of(char c)
 {
@@ -72,6 +106,12 @@ void template_fill(int32_t t, uint32_t ch, step_t *dst)
         else if (ch == CH_HATS) {
             dst[i].lvl = lvl_of(p->hat[k]);
             dst[i].note = p->hat[k] == 'o' || p->hat[k] == 'O' ? 46 : 42;
+        } else if (ch == CH_BASS && p->riff) {    /* 10.7: a riff, its bars over and over to NSTEPS */
+            int8_t nt = p->riff[i % (p->bars * 16u)];
+            if (nt) {
+                dst[i].lvl = LVL_NORMAL;
+                dst[i].note = nt;
+            }
         } else if (ch == CH_BASS && p->bass[k]) {
             dst[i].lvl = LVL_NORMAL;
             dst[i].note = p->bass[k];
