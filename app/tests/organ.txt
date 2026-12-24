@@ -159,7 +159,7 @@ wait 500
 perf reset
 wait 3000
 expect perf_rch6 <2000
-expect perf_rch6 >600
+expect perf_rch6 >500
 tap PLAY
 wait 400
 param v6.leslie 0

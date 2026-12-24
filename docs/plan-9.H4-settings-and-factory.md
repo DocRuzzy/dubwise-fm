@@ -1,6 +1,16 @@
 # Plan: a versioned settings object (9.H4) and factory sounds that follow a new version (9.H8)
 
-**Status: for the owner's OK (2026-12-24). No code yet.** Both change a stored format, so the rule in `CLAUDE.md`
+**Status: approved by the owner and built (2026-12-24, v0.9).** `settings2.txt` and `factoryfollow.txt` are the
+tests. Two details differ from the text below, neither changing what a player sees:
+
+- `SND2` keeps the values first and its new fields after them (not a header before), so the old `SND1` record is a
+  prefix of it and loads with no second struct.
+- A factory patch's id is the CRC-16 of its channel and name, not a number written in its table. It holds through a
+  reordered list; a patch renamed later needs an alias line (`pl_fid`, patches.c). `pl_ids_unique` checks no two
+  patches of a channel collide.
+- The message counts only channels whose sound changed, and SAVE lights (the save still holds the old values).
+
+As approved: Both change a stored format, so the rule in `CLAUDE.md`
 applies: what changes, the version bump, the converter for old saves, and the test that loads an old save.
 
 Why now: after 1.0 people's saves exist, and each later change needs a converter. These two set the formats that

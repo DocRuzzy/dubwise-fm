@@ -19,24 +19,59 @@
 #include "engine/params.c"                  /* (GPL-3.0-only: the parameters and the main loop's side of them) */
 #include "engine/control.c"
 
-#define SET_MAGIC 0x44554240u            /* "DUB@": the settings record; another magic loads defaults */
+/* The settings (9.H4; docs/plan-9.H4-settings-and-factory.md, Part 1). Saved as DST2: a version and a list of
+ * (id, value), the id a parameter's in the one id space (or SID_*, for what isn't a parameter), then a CRC. A load
+ * sets what it knows (clamped), skips an id it doesn't, and leaves what has no entry at its default: a setting added
+ * later needs no converter, and a newer firmware's save loads on an older one.
+ * Before v0.9 it was DUB@, a fixed struct whose size was its version (settings_v1_t: frozen here, read by the
+ * converter only; SET1_* are its constants as they were, never to follow the code's). */
+#define SET_MAGIC 0x44554240u            /* "DUB@": the old record */
+#define SET1_NGLOBAL 32u                 /* (P_NGLOBAL as it was) */
+#define SET1_NCHORD 16u                  /* (the chord lane's bars) */
 typedef struct {
     uint32_t magic;
     int16_t tempo;                       /* P_TEMPO: BPM x 10 */
     uint8_t quant;                       /* P_QUANT */
     uint8_t dice_line;                   /* P_DICE_LINE (5.6; this byte was spare: an older save holds 0, off) */
     uint8_t echo_time, echo_fb, echo_ret, spring_ret;   /* the DUB page's knobs */
-    uint8_t setup[P_NGLOBAL];            /* the globals from P_LEAD on: lead, cycle, runway .. (SETUP) */
-    uint8_t chords[P_CHORD_END - P_CHORD0];   /* the chord lane */
+    uint8_t setup[SET1_NGLOBAL];         /* the globals from P_LEAD on: lead, cycle, runway .. (SETUP) */
+    uint8_t chords[SET1_NCHORD];         /* the chord lane */
     uint8_t hpf_on;                      /* where the Big Knob sits */
-    uint8_t fx[32];                      /* the FX page's (SET_FX; room to grow) */
-} settings_t;
+    uint8_t fx[32];                      /* the FX page's (SET1_FX's order); [29..31]: the knob colours' 21 bits (XOR
+                                          * the default set) and, bits 21-22, the Big Knob's resonance */
+} settings_v1_t;
+typedef char set1_size[sizeof(settings_v1_t) == 96u ? 1 : -1];
+typedef char set1_ids[(P_LEAD == 3 && P_CHORD0 == 32 && P_CHORD_END == 48) ? 1 : -1];   /* (ids never move) */
+#define SET2_MAGIC 0x32545344u           /* "DST2" */
+#define SET2_VER 1u
+#define SET2_MAX 160u                    /* entries at most (about 90 today) */
+#define SID_KCOL 0x7F00u                 /* + k: knob k's colour (KCOL_*), k < KC_N */
+typedef struct {
+    uint32_t magic;
+    uint16_t ver, n;
+    struct { uint16_t id; int16_t v; } e[SET2_MAX];
+    uint16_t crc_room;                   /* (the CRC-16 sits after the n entries used) */
+} set2_t;
 /* the sounds: every voice parameter (P_VOICE_BASE..P_NIDS), in their own store object (OBJ_SOUND) */
+/* 9.H8 (the plan's Part 2): SND2 is SND1 with a tail: the factory content's version at the save, and for each
+ * channel the id of the factory patch its sound was, unedited (0: edited, or a user patch). A newer firmware loads
+ * those channels from its own factory patches, so a retuned patch reaches a player who never touched it; everything
+ * else loads as saved. SND1 (v0.8 and before) is the same record without the tail: loaded as it is, written as SND2
+ * at the next save. (The values first and the tail after, not the plan's order: the old record is then a prefix.) */
 #define SOUND_MAGIC 0x534E4431u          /* "SND1" */
+#define SOUND2_MAGIC 0x32444E53u         /* "SND2" */
 typedef struct {
     uint32_t magic;
     int16_t v[P_NIDS - P_VOICE_BASE];
+    uint16_t fver;                       /* (SND2) FACTORY_VER at the save */
+    uint16_t src[NCH];                   /* (SND2) the factory patch each channel held unedited (its id), or 0 */
 } sound_t;
+#define SOUND1_SIZE (4u + 2u * (P_NIDS - P_VOICE_BASE))
+static uint32_t factory_ver(void);       /* (patches.c) */
+static uint16_t pl_src(uint32_t ch);
+static int pl_follow(uint32_t ch, uint16_t id);
+static void pl_factory_test(int on);
+static uint8_t snd_followed;             /* channels a load took from the factory's patches as they are now */
 static sound_t snd;
 static const uint16_t SET_FX[] = {P_ECHO_TONE, P_ECHO_HEAD2, P_SPRING_DECAY, P_SPRING_TONE, P_XS_E2S, P_XS_S2E,
                                     P_DIVE_DEPTH, P_DIVE_TIME, P_ECHO_WIDTH, P_PH_ON, P_PH_RATE, P_PH_DEPTH, P_PH_FB,
@@ -49,15 +84,21 @@ static const uint16_t SET_FX[] = {P_ECHO_TONE, P_ECHO_HEAD2, P_SPRING_DECAY, P_S
  * 8.10: bits 21-22 (the last byte's 5-6) the Big Knob's resonance (P_BK_RES; 0, OFF, in an older save) */
 enum { KC_BIG, KC_ALGO, KC_PRESET, KC_K1, KC_K2, KC_K3, KC_K4, KC_N };
 enum { KCOL_OFF, KCOL_WHITE, KCOL_RED, KCOL_ORANGE, KCOL_YELLOW, KCOL_GREEN, KCOL_BLUE, KCOL_PURPLE, KCOL_N };
-#define KC_AT 29u                                /* set.fx[29..31] */
-typedef char kc_fits[NSET_FX <= KC_AT ? 1 : -1];
+#define KC_AT 29u                                /* (the old record's fx[29..31]) */
+#define NSET1_FX 29u                             /* the old record's FX bytes: SET_FX's first 29, in this order */
+typedef char kc_fits[NSET_FX >= NSET1_FX ? 1 : -1];
+/* settings added after the old record (9.H4): any parameter id, appended here */
+static const uint16_t SET_MORE[] = {P_BK_RES, P_DICE_LINE};
+#define NSET_MORE (sizeof SET_MORE / sizeof SET_MORE[0])
 static const uint8_t KC_DEF[KC_N] = {KCOL_RED, KCOL_YELLOW, KCOL_OFF, KCOL_WHITE, KCOL_ORANGE, KCOL_BLUE, KCOL_GREEN};
-typedef char set_fx_fits[NSET_FX <= 32u ? 1 : -1];
 static uint16_t scenes_dirty;            /* (arrange.c sets the bits; saved and cleared by SAVE) */
 static uint8_t set_dirty;                /* changed since the last save: SAVE is lit */
 #include "patstore.c"                    /* the patterns, scenes and song in the store (GPL-3.0-only) */
 
-static settings_t set;
+static uint32_t kc_store;                 /* the knob colours: 3 bits a knob, XOR the default set (0: the defaults) */
+typedef char set2_fits_pbuf[sizeof(set2_t) <= sizeof pbuf ? 1 : -1];
+#define set2 (*(set2_t *)(void *)&pbuf)  /* (patstore.c's buffer: one object at a time, no RAM of its own) */
+#define set1 (*(settings_v1_t *)(void *)&pbuf)
 static uint8_t save_hold;                  /* a backup streaming over USB: no saves meanwhile */
 
 /* ------------------------------------------------------------------- MIDI --- */
@@ -232,10 +273,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 void app_panic(void) { eng_panic(); }
 
 /* --------------------------------------------------------------- settings --- */
-static uint32_t kc_bits(void)                     /* the 21 bits as stored */
-{
-    return (uint32_t)set.fx[KC_AT] | (uint32_t)set.fx[KC_AT + 1u] << 8 | (uint32_t)set.fx[KC_AT + 2u] << 16;
-}
+static uint32_t kc_bits(void) { return kc_store & 0x1FFFFFu; }   /* the 21 bits */
 static uint32_t kcol(uint32_t k)                  /* knob k's colour (KCOL_*) */
 {
     return ((kc_bits() >> (3u * k)) & 7u) ^ KC_DEF[k % KC_N];
@@ -244,34 +282,137 @@ static void kcol_set(uint32_t k, uint32_t c)
 {
     uint32_t b = kc_bits() & ~(7u << (3u * k));
     b |= ((c ^ KC_DEF[k % KC_N]) & 7u) << (3u * k);
-    set.fx[KC_AT] = (uint8_t)b;
-    set.fx[KC_AT + 1u] = (uint8_t)(b >> 8);
-    set.fx[KC_AT + 2u] = (uint8_t)(b >> 16);
+    kc_store = b;
     set_dirty = 1;
 }
-static void settings_defaults(void)
+/* the settings' ids, in the order written: n < 0 counts them */
+static uint32_t set_id(int32_t n)
 {
-    set.magic = SET_MAGIC;
-    set.tempo = (int16_t)param_def(P_TEMPO);
-    set.quant = (uint8_t)param_def(P_QUANT);
-    set.dice_line = 0;
-    set.echo_time = (uint8_t)param_def(P_ECHO_TIME);
-    set.echo_fb = (uint8_t)param_def(P_ECHO_FB);
-    set.echo_ret = (uint8_t)param_def(P_ECHO_RET);
-    set.spring_ret = (uint8_t)param_def(P_SPRING_RET);
-    set.hpf_on = (uint8_t)param_def(P_HPF_ON);
-    {
-        uint32_t i;
-        for (i = 0; i < NSET_FX; i++)
-            set.fx[i] = (uint8_t)param_def(SET_FX[i]);
+    static const uint16_t HEAD[] = {P_TEMPO, P_QUANT, P_ECHO_TIME, P_ECHO_FB, P_ECHO_RET, P_SPRING_RET, P_HPF_ON};
+    uint32_t k = 0, i;
+#define SET_ID_STEP(id_)                                                                                              \
+    do {                                                                                                              \
+        if (n == (int32_t)k)                                                                                          \
+            return (id_);                                                                                             \
+        k++;                                                                                                          \
+    } while (0)
+    for (i = 0; i < sizeof HEAD / sizeof HEAD[0]; i++)
+        SET_ID_STEP(HEAD[i]);
+    for (i = 0; i < NSET_FX; i++)
+        SET_ID_STEP(SET_FX[i]);
+    for (i = 0; i < NSET_MORE; i++)
+        SET_ID_STEP(SET_MORE[i]);
+    for (i = P_LEAD; i < P_NGLOBAL; i++)
+        if (param_desc(i))
+            SET_ID_STEP(i);
+    for (i = P_CHORD0; i < P_CHORD_END; i++)
+        SET_ID_STEP(i);
+    for (i = 0; i < KC_N; i++)
+        SET_ID_STEP(SID_KCOL + i);
+#undef SET_ID_STEP
+    return n < 0 ? k : 0xFFFFu;
+}
+static int set_known(uint32_t id)
+{
+    uint32_t i, n = set_id(-1);
+    for (i = 0; i < n; i++)
+        if (set_id((int32_t)i) == id)
+            return 1;
+    return 0;
+}
+static void set_apply(uint32_t id, int32_t v)    /* one setting in (a parameter's: clamped by ctl_set) */
+{
+    if (id >= SID_KCOL && id < SID_KCOL + KC_N) {
+        uint32_t k = id - SID_KCOL, c = (uint32_t)v < KCOL_N ? (uint32_t)v : KC_DEF[k];
+        kc_store = (kc_store & ~(7u << (3u * k))) | ((c ^ KC_DEF[k]) & 7u) << (3u * k);
+    } else
+        ctl_set(id, v);
+}
+static int32_t set_value(uint32_t id)
+{
+    return id >= SID_KCOL && id < SID_KCOL + KC_N ? (int32_t)kcol(id - SID_KCOL) : ctl_get(id);
+}
+static void settings_defaults(void)              /* every setting at its default (no record, or a bad one) */
+{
+    uint32_t i, n = set_id(-1);
+    kc_store = 0;
+    for (i = 0; i < n; i++) {
+        uint32_t id = set_id((int32_t)i);
+        if (id < SID_KCOL)
+            ctl_set(id, param_def(id));
     }
-    {
-        uint32_t i;
-        for (i = P_LEAD; i < P_NGLOBAL; i++)
-            set.setup[i] = (uint8_t)param_def(i);
-        for (i = P_CHORD0; i < P_CHORD_END; i++)
-            set.chords[i - P_CHORD0] = (uint8_t)param_def(i);
+}
+static uint16_t pl_crc(const uint8_t *p, uint32_t n);   /* (patches.c: CRC-16/CCITT-FALSE) */
+static uint8_t set_newer;                        /* 1: the record held ids this firmware doesn't know (said once) */
+static int settings_store(void)                  /* the record built in pbuf and saved: 0 ok */
+{
+    uint32_t i, n = set_id(-1), bytes;
+    uint16_t crc;
+    set2.magic = SET2_MAGIC;
+    set2.ver = SET2_VER;
+    set2.n = (uint16_t)n;
+    for (i = 0; i < n; i++) {
+        uint32_t id = set_id((int32_t)i);
+        set2.e[i].id = (uint16_t)id;
+        set2.e[i].v = (int16_t)set_value(id);
     }
+    bytes = 8u + 4u * n;
+    crc = pl_crc((const uint8_t *)&set2, bytes);
+    ((uint8_t *)&set2)[bytes] = (uint8_t)crc;
+    ((uint8_t *)&set2)[bytes + 1u] = (uint8_t)(crc >> 8);
+    return plat_store_save(OBJ_SETTINGS, &set2, bytes + 2u);
+}
+typedef char set2_count_fits[sizeof(set2_t) >= 8u + 4u * SET2_MAX + 2u ? 1 : -1];
+static void settings_load(void)                  /* OBJ_SETTINGS into the control side: DST2, the old DUB@, or defaults */
+{
+    static const uint16_t SET1_FX[NSET1_FX] = {P_ECHO_TONE, P_ECHO_HEAD2, P_SPRING_DECAY, P_SPRING_TONE, P_XS_E2S,
+                                               P_XS_S2E, P_DIVE_DEPTH, P_DIVE_TIME, P_ECHO_WIDTH, P_PH_ON, P_PH_RATE,
+                                               P_PH_DEPTH, P_PH_FB, P_PH_SHAPE, P_DRIVE_ON, P_DRIVE_AMT, P_DRIVE_MIX,
+                                               P_SGATE_ON, P_SGATE_HOLD, P_SGATE_REL, P_ECHO_PP, P_PH_MODE, P_PH_RATE2,
+                                               P_ECHO_WOW, P_SPEAKER, P_ECHO_HEAD3, P_DESK, P_HPF_LP, P_ECHO_TYPE};
+    int len = plat_store_load(OBJ_SETTINGS, &pbuf, sizeof pbuf);
+    uint32_t i;
+    set_newer = 0;
+    if (len >= 10 && set2.magic == SET2_MAGIC && set2.ver >= 1u && set2.n <= SET2_MAX
+        && (uint32_t)len == 8u + 4u * set2.n + 2u) {
+        uint32_t bytes = 8u + 4u * set2.n;
+        const uint8_t *b = (const uint8_t *)&set2;
+        if (pl_crc(b, bytes) == (uint16_t)(b[bytes] | b[bytes + 1u] << 8)) {
+            uint32_t n = set2.n;
+            settings_defaults();                 /* (what has no entry: its default. ctl_set doesn't touch pbuf) */
+            for (i = 0; i < n; i++) {
+                if (set_known(set2.e[i].id))
+                    set_apply(set2.e[i].id, set2.e[i].v);
+                else
+                    set_newer = 1;
+            }
+            return;
+        }
+    }
+    if (len == (int)sizeof(settings_v1_t) && set1.magic == SET_MAGIC
+        && set1.tempo == param_clamp(P_TEMPO, set1.tempo) && set1.quant < QUANT_N) {   /* the old record: converted
+                                                  * (written as DST2 at the next save, not before) */
+        uint32_t bits = (uint32_t)set1.fx[KC_AT] | (uint32_t)set1.fx[KC_AT + 1u] << 8 | (uint32_t)set1.fx[KC_AT + 2u] << 16;
+        settings_defaults();
+        ctl_set(P_TEMPO, set1.tempo);
+        ctl_set(P_QUANT, set1.quant);
+        ctl_set(P_DICE_LINE, set1.dice_line);
+        ctl_set(P_ECHO_TIME, set1.echo_time);
+        ctl_set(P_ECHO_FB, set1.echo_fb);
+        ctl_set(P_ECHO_RET, set1.echo_ret);
+        ctl_set(P_SPRING_RET, set1.spring_ret);
+        ctl_set(P_HPF_ON, set1.hpf_on);
+        for (i = 0; i < NSET1_FX; i++)
+            ctl_set(SET1_FX[i], set1.fx[i]);
+        ctl_set(P_BK_RES, bits >> 21 & 3u);      /* 8.10 (0 in a save from before it: OFF) */
+        kc_store = bits & 0x1FFFFFu;
+        for (i = P_LEAD; i < SET1_NGLOBAL; i++)
+            ctl_set(i, set1.setup[i]);
+        for (i = 0; i < SET1_NCHORD; i++)
+            ctl_set(P_CHORD0 + i, set1.chords[i]);
+        return;
+    }
+    settings_defaults();
 }
 
 static int save_project(int quiet);
@@ -342,34 +483,16 @@ static int save_project(int quiet)       /* SAVE (quiet: the autosave, which say
             app_say("SAVE", "BACKUP RUNNING");
         return 0;
     }
-    set.tempo = (int16_t)ctl_get(P_TEMPO);
-    set.quant = (uint8_t)ctl_get(P_QUANT);
-    set.dice_line = (uint8_t)ctl_get(P_DICE_LINE);
-    set.echo_time = (uint8_t)ctl_get(P_ECHO_TIME);
-    set.echo_fb = (uint8_t)ctl_get(P_ECHO_FB);
-    set.echo_ret = (uint8_t)ctl_get(P_ECHO_RET);
-    set.spring_ret = (uint8_t)ctl_get(P_SPRING_RET);
-    set.hpf_on = (uint8_t)ctl_get(P_HPF_ON);
-    {
-        uint32_t i;
-        for (i = 0; i < NSET_FX; i++)
-            set.fx[i] = (uint8_t)ctl_get(SET_FX[i]);
-        set.fx[KC_AT + 2u] = (uint8_t)((set.fx[KC_AT + 2u] & 0x1Fu) | (uint32_t)ctl_get(P_BK_RES) << 5);   /* 8.10 */
-    }
-    {
-        uint32_t i;
-        for (i = P_LEAD; i < P_NGLOBAL; i++)
-            set.setup[i] = (uint8_t)ctl_get(i);
-        for (i = P_CHORD0; i < P_CHORD_END; i++)
-            set.chords[i - P_CHORD0] = (uint8_t)ctl_get(i);
-    }
-    snd.magic = SOUND_MAGIC;
+    snd.magic = SOUND2_MAGIC;
     {
         uint32_t i;
         for (i = 0; i < P_NIDS - P_VOICE_BASE; i++)
             snd.v[i] = (int16_t)ctl_get(P_VOICE_BASE + i);
+        snd.fver = (uint16_t)factory_ver();
+        for (i = 0; i < NCH; i++)
+            snd.src[i] = pl_src(i);      /* (9.H8: which factory patch it is, if it is one exactly) */
     }
-    if (plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0 && plat_store_save(OBJ_SOUND, &snd, sizeof snd) == 0
+    if (settings_store() == 0 && plat_store_save(OBJ_SOUND, &snd, sizeof snd) == 0
         && proj_save() && ml_save() && desk_save()
         && ((eng_playing() && ctl_get(P_SONG_REC)) || mot_save())) {   /* (motion: not while it is captured) */
         set_dirty = 0;
@@ -415,42 +538,42 @@ void app_backup_restored(void)           /* the restored objects, read as at boo
     set_dirty = 0;
 }
 
+static void text_cat(char *d, const char *s);
+static void int_text(int32_t v, char *b);
 static void load_saved(void)             /* the store's objects into both sides of the queue (boot, a restore) */
 {
-    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC
-        || set.tempo != param_clamp(P_TEMPO, set.tempo) || set.quant >= QUANT_N)
-        settings_defaults();
-    if (plat_store_load(OBJ_SOUND, &snd, sizeof snd) == (int)sizeof snd && snd.magic == SOUND_MAGIC) {
-        uint32_t i;
-        for (i = 0; i < P_NIDS - P_VOICE_BASE; i++)
-            if (param_desc(P_VOICE_BASE + i))
-                ctl_set(P_VOICE_BASE + i, snd.v[i]);   /* (clamped) */
+    {
+        int len = plat_store_load(OBJ_SOUND, &snd, sizeof snd);
+        int v2 = len == (int)sizeof snd && snd.magic == SOUND2_MAGIC;
+        snd_followed = 0;
+        if (v2 || (len == (int)SOUND1_SIZE && snd.magic == SOUND_MAGIC)) {
+            uint32_t i;
+            for (i = 0; i < P_NIDS - P_VOICE_BASE; i++)
+                if (param_desc(P_VOICE_BASE + i))
+                    ctl_set(P_VOICE_BASE + i, snd.v[i]);   /* (clamped) */
+            if (v2 && snd.fver < factory_ver())  /* 9.H8: saved under older factory content: the unedited ones follow */
+                for (i = 0; i < NCH; i++)
+                    if (snd.src[i] && pl_follow(i, snd.src[i]))
+                        snd_followed++;
+        }
     }
     proj_load();
     desk_load();                         /* (8.1: after the patterns: the desk's fields, not CHF_PAT) */
     ml_load();
     pl_load();
     sh_load();
-    ctl_set(P_TEMPO, set.tempo);
-    ctl_set(P_QUANT, set.quant);
-    ctl_set(P_DICE_LINE, set.dice_line);
-    ctl_set(P_ECHO_TIME, set.echo_time);  /* (clamped to their ranges) */
-    ctl_set(P_ECHO_FB, set.echo_fb);
-    ctl_set(P_ECHO_RET, set.echo_ret);
-    ctl_set(P_SPRING_RET, set.spring_ret);
-    ctl_set(P_HPF_ON, set.hpf_on);
-    {
-        uint32_t i;
-        for (i = 0; i < NSET_FX; i++)
-            ctl_set(SET_FX[i], set.fx[i]);
-        ctl_set(P_BK_RES, set.fx[KC_AT + 2u] >> 5 & 3u);   /* 8.10: the Big Knob's resonance (0 in an older save: OFF) */
-    }
-    {
-        uint32_t i;
-        for (i = P_LEAD; i < P_NGLOBAL; i++)
-            ctl_set(i, set.setup[i]);
-        for (i = P_CHORD0; i < P_CHORD_END; i++)
-            ctl_set(i, set.chords[i - P_CHORD0]);
+    settings_load();                     /* (9.H4: last, as before: after the project's and the desk's objects) */
+    if (set_newer)
+        app_say("NEWER SETTINGS", "SOME IGNORED");
+    if (snd_followed) {
+        char t[24], n[8];
+        t[0] = 0;
+        int_text((int32_t)snd_followed, n);
+        text_cat(t, "UPDATED: ");
+        text_cat(t, n);
+        text_cat(t, snd_followed == 1 ? " CHANNEL" : " CHANNELS");
+        app_say("FACTORY SOUNDS", t);
+        set_dirty = 1;                   /* (SAVE lit: the save still holds the old values) */
     }
 }
 
@@ -692,6 +815,68 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     }
     if (!strcmp(cmd, "oldmotion")) {     /* the motion as saved before 4,096 moves: 5,000 (motion.c) */
         mot_oldsave();
+        return 1;
+    }
+    if (!strcmp(cmd, "oldsettings")) {   /* 9.H4: a DUB@ settings record as v0.8 and before wrote it, every field off
+                                          * its default, for the next reboot (settings2.txt) */
+        uint32_t i;
+        for (i = 0; i < sizeof(settings_v1_t); i++)
+            ((uint8_t *)&set1)[i] = 0;
+        set1.magic = SET_MAGIC;
+        set1.tempo = 1234;
+        set1.quant = 2;
+        set1.dice_line = 1;
+        set1.echo_time = 5;
+        set1.echo_fb = 77;
+        set1.echo_ret = 66;
+        set1.spring_ret = 55;
+        set1.hpf_on = 1;
+        for (i = P_LEAD; i < SET1_NGLOBAL; i++)
+            set1.setup[i] = (uint8_t)param_def(i);
+        set1.setup[P_CYCLE] = 2;         /* (the default: 1) */
+        for (i = 0; i < SET1_NCHORD; i++)
+            set1.chords[i] = (uint8_t)(8u * (i % 12u) + 1u);
+        set1.fx[0] = 33;                 /* echo.tone */
+        set1.fx[2] = 99;                 /* spring.decay */
+        set1.fx[9] = 2;                  /* ph.on */
+        set1.fx[28] = 1;                 /* echo.type */
+        {                                /* knob K1 green, the Big Knob's resonance HIGH */
+            uint32_t bits = ((uint32_t)(KCOL_GREEN ^ KC_DEF[KC_K1]) & 7u) << (3u * KC_K1) | 2u << 21;
+            set1.fx[KC_AT] = (uint8_t)bits;
+            set1.fx[KC_AT + 1u] = (uint8_t)(bits >> 8);
+            set1.fx[KC_AT + 2u] = (uint8_t)(bits >> 16);
+        }
+        plat_store_save(OBJ_SETTINGS, &set1, sizeof(settings_v1_t));
+        return 1;
+    }
+    if (!strcmp(cmd, "badsettings")) {   /* 9.H4: the saved DST2 record with ARG: 1 a wrong CRC; 2 an unknown id and
+                                          * an out-of-range value added (its CRC right) */
+        int len = plat_store_load(OBJ_SETTINGS, &pbuf, sizeof pbuf);
+        uint8_t *b = (uint8_t *)&set2;
+        if (len < 10 || set2.magic != SET2_MAGIC)
+            return 1;
+        if (atoi(a) == 1)
+            b[len - 1] ^= 0x55u;
+        else {
+            uint32_t n = set2.n, bytes;
+            uint16_t crc;
+            set2.e[n].id = 0x7EEEu;      /* (no such setting) */
+            set2.e[n].v = 1;
+            set2.e[n + 1u].id = P_ECHO_FB;   /* (the same id again, far out of range: clamped) */
+            set2.e[n + 1u].v = 30000;
+            set2.n = (uint16_t)(n + 2u);
+            bytes = 8u + 4u * set2.n;
+            crc = pl_crc(b, bytes);
+            b[bytes] = (uint8_t)crc;
+            b[bytes + 1u] = (uint8_t)(crc >> 8);
+            len = (int)bytes + 2;
+        }
+        plat_store_save(OBJ_SETTINGS, &set2, (uint32_t)len);
+        return 1;
+    }
+    if (!strcmp(cmd, "factorytest")) {   /* 9.H8: factorytest N: as a release that retuned a factory patch would be
+                                          * (N 1: the bass's STEPPERS gets another CUTOFF, the content version one up) */
+        pl_factory_test(atoi(a));
         return 1;
     }
     if (!strcmp(cmd, "xrun")) {          /* xrun N: N late blocks, as the device's platform would count (9.21) */
@@ -971,7 +1156,25 @@ int app_expect(const char *what, int *got)
         *got = eng_playing();
     else if (!strncmp(what, "hit", 3) && what[3] >= '1' && what[3] <= '8' && !what[4])
         *got = (int)eng_seq_hit_at((uint32_t)(what[3] - '1'));   /* hitN: channel N's last hit, samples since PLAY */
-    else if (!strcmp(what, "shed"))          /* 9.H6: 1 while the guard sheds */
+    else if (!strcmp(what, "settings_ver")) {   /* 9.H4: the saved record: 2 DST2, 1 the old DUB@, 0 none or other */
+        int len = plat_store_load(OBJ_SETTINGS, &pbuf, sizeof pbuf);
+        *got = len >= 8 && set2.magic == SET2_MAGIC ? 2 : len >= 4 && set1.magic == SET_MAGIC ? 1 : 0;
+    } else if (!strcmp(what, "settings_n")) {   /* (its entries) */
+        int len = plat_store_load(OBJ_SETTINGS, &pbuf, sizeof pbuf);
+        *got = len >= 8 && set2.magic == SET2_MAGIC ? set2.n : -1;
+    } else if (!strcmp(what, "set_newer"))
+        *got = set_newer;
+    else if (!strcmp(what, "snd_followed"))  /* 9.H8: channels the last load took from the factory's patches */
+        *got = snd_followed;
+    else if (!strcmp(what, "snd_ver")) { /* the saved sound record: 2 SND2, 1 SND1, 0 none */
+        static sound_t tmp;
+        int len = plat_store_load(OBJ_SOUND, &tmp, sizeof tmp);
+        *got = len == (int)sizeof tmp && tmp.magic == SOUND2_MAGIC ? 2 : len == (int)SOUND1_SIZE && tmp.magic == SOUND_MAGIC ? 1 : 0;
+    } else if (!strncmp(what, "snd_src", 7)) {   /* snd_srcN: 1 if the save marks channel N as a factory patch */
+        static sound_t tmp;
+        int len = plat_store_load(OBJ_SOUND, &tmp, sizeof tmp);
+        *got = len == (int)sizeof tmp && tmp.magic == SOUND2_MAGIC ? tmp.src[(uint32_t)(atoi(what + 7) - 1) % NCH] != 0 : -1;
+    } else if (!strcmp(what, "shed"))          /* 9.H6: 1 while the guard sheds */
         *got = eng_shed();
     else if (!strcmp(what, "tier"))          /* the guard tier: 0 Studio, 1 Four-track, 2 Seven-inch */
         *got = eng_tier();

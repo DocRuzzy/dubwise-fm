@@ -83,6 +83,13 @@ static uint32_t pl_nfact(uint32_t ch)            /* factory patches of channel c
     return n;
 }
 
+/* 9.H8: the factory content's version: one more for any release that changes a factory patch, a kit's voice or a
+ * voice's default. A save (SND2) made under an older one has its unedited factory sounds replaced at the load */
+#define FACTORY_VER 1u
+static uint8_t fac_test;                         /* (tests: a retuned patch, the version one up) */
+static uint32_t factory_ver(void) { return FACTORY_VER + fac_test; }
+static void pl_factory_test(int on) { fac_test = on ? 1u : 0u; }
+
 static void pl_factory(uint32_t ch, uint32_t k, patch_t *p)   /* factory patch k of channel ch, made up */
 {
     uint32_t i, f, j = 0;
@@ -113,7 +120,56 @@ static void pl_factory(uint32_t ch, uint32_t k, patch_t *p)   /* factory patch k
                     p->name[f] = KITS[i].patch[f];
             }
     }
+    if (fac_test && ch == CH_BASS && k == 1u)    /* (tests: STEPPERS retuned) */
+        p->f[VB_CUTOFF] = 33;
     p->sum = pl_crc((const uint8_t *)p, 44u);
+}
+
+/* 9.H8: a factory patch's id: the CRC of its channel and name (never 0), so it holds through a reordered list. A
+ * patch renamed later keeps its place only by an alias added here then */
+static uint16_t pl_fid(const patch_t *p)
+{
+    uint8_t b[9];
+    uint32_t i;
+    uint16_t id;
+    b[0] = p->ch;
+    for (i = 0; i < 8u; i++)
+        b[1u + i] = (uint8_t)p->name[i];
+    id = pl_crc(b, 9u);
+    return id ? id : 1u;
+}
+static uint16_t pl_src(uint32_t ch)              /* the factory patch the channel's sound is, exactly: its id; 0 none */
+{
+    uint32_t k, f, nf = pl_nfact(ch);
+    patch_t p;
+    for (k = 0; k < nf; k++) {
+        pl_factory(ch, k, &p);
+        for (f = 0; f < VOICE_STRIDE; f++)
+            if (param_desc(P_VOICE(ch, f)) && ctl_get(P_VOICE(ch, f)) != param_clamp(P_VOICE(ch, f), p.f[f]))
+                break;
+        if (f == VOICE_STRIDE)
+            return pl_fid(&p);
+    }
+    return 0;
+}
+static int pl_follow(uint32_t ch, uint16_t id)   /* the factory patch with this id, as it is now, into the channel:
+                                                  * 1 if that changed its sound (0: the same, or no such patch now) */
+{
+    uint32_t k, f, nf = pl_nfact(ch);
+    patch_t p;
+    int changed = 0;
+    for (k = 0; k < nf; k++) {
+        pl_factory(ch, k, &p);
+        if (pl_fid(&p) != id)
+            continue;
+        for (f = 0; f < VOICE_STRIDE; f++)
+            if (param_desc(P_VOICE(ch, f)) && ctl_get(P_VOICE(ch, f)) != param_clamp(P_VOICE(ch, f), p.f[f])) {
+                ctl_set(P_VOICE(ch, f), p.f[f]);
+                changed = 1;
+            }
+        return changed;
+    }
+    return 0;
 }
 
 static int pl_get(uint32_t ch, int32_t pos, patch_t *p)   /* the patch at browse position pos: 0 none */
@@ -586,7 +642,7 @@ static void pl_oldsound(void)                    /* a sound saved before 5.3 (no
     }
     snd.v[P_VOICE(CH_KICK, VK_TUNE) - P_VOICE_BASE] = 50;   /* (a sound of its own, to see it come back) */
     snd.v[P_VOICE(CH_BASS, VB_CUTOFF) - P_VOICE_BASE] = 60;
-    plat_store_save(OBJ_SOUND, &snd, sizeof snd);
+    plat_store_save(OBJ_SOUND, &snd, SOUND1_SIZE);   /* (SND1: no tail) */
     plat_store_save(OBJ_PATCH0, &snd, 0);        /* no library then (an empty object reads as none) */
     plat_store_save(OBJ_PATCH1, &snd, 0);
 }
@@ -603,6 +659,20 @@ static void pl_foreign_obj(void)                 /* a newer firmware's library o
 
 static int pl_expect(const char *what, int *got)
 {
+    if (!strcmp(what, "pl_ids_unique")) {        /* 9.H8: no two factory patches of a channel share an id */
+        uint32_t ch, a, b;
+        patch_t pa, pb;
+        *got = 1;
+        for (ch = 0; ch < NCH; ch++)
+            for (a = 0; a < pl_nfact(ch); a++)
+                for (b = a + 1u; b < pl_nfact(ch); b++) {
+                    pl_factory(ch, a, &pa);
+                    pl_factory(ch, b, &pb);
+                    if (pl_fid(&pa) == pl_fid(&pb))
+                        *got = 0;
+                }
+        return 1;
+    }
     if (!strcmp(what, "pl_pos"))                 /* the focused channel's patch shown, -1 none */
         *got = pl_pos[dub.focus];
     else if (!strncmp(what, "pl_used", 7)) {     /* pl_usedC: user patches of channel C */
