@@ -73,6 +73,8 @@ static hp4_t side_hp;                            /* the right's difference, high
 #define SIDE_A 0.9182f                           /* exp(-2 pi 150 / 11025) */
 static float out_r;                              /* line_step's right side */
 static uint32_t phase;                           /* 0..3: where in the line sample this 44.1 kHz sample is */
+static float vpos;                               /* 10.4: the same, as a fraction, while the tape runs slower */
+static float spd_now = 1.0f;                     /* 10.4: the slewed tape speed (1: full, the integer grid) */
 static float lim_env = 0.0f, lim_g = 1.0f;
 static uint32_t quiet;                           /* line samples in a row: silent in, both heads read zero */
 /* 6.3: wow and flutter (after demake's media_block, GPL-3.0-only: a slow wow whose rate wanders, a faint flutter; and
@@ -95,7 +97,10 @@ void echo_wow_start(void)                       /* (and the line's samples from 
         echo_settle();
     if (quiet >= ECHO_LINE || lim_env < 1e-3f)   /* (the line's grid from here, so a replay's line samples fall where
                                                   * the pass's did; no click: nothing heard) */
+    {
         phase = 0;
+        vpos = 0.0f;
+    }
 }
 static inline void wow_count(uint32_t n)
 {
@@ -150,9 +155,12 @@ void echo_init(void)
     aa_rest();
     bbd_l1 = bbd_l2 = bbd_o1 = bbd_o2 = bbd_r1 = bbd_r2 = 0.0f;
     phase = 0;
+    vpos = 0.0f;
+    spd_now = 1.0f;
     lim_env = 0.0f;
     lim_g = 1.0f;
     cfg.t = 6615.0f;
+    cfg.speed = 1.0f;
     cfg.g = 0.0f;
     cfg.tone = 0.5f;
     cfg.head2 = 0.0f;
@@ -174,6 +182,10 @@ void echo_config(const echo_cfg_t *c)
         cfg.t = ECHO_T_MAX;
     if (cfg.t < 64.0f)
         cfg.t = 64.0f;
+    if (!(cfg.speed >= 1.0f) || cfg.aa)          /* (9.7's A/B runs on the integer grid: full speed) */
+        cfg.speed = 1.0f;
+    if (cfg.speed > ECHO_SPEED_MAX)
+        cfg.speed = ECHO_SPEED_MAX;
 }
 
 static inline float tap(float d)                 /* the line d samples behind the write head, interpolated */
@@ -286,6 +298,8 @@ write:
     return y * lim_g;
 }
 
+static void echo_run_slow(const float *in, float *out, float *outr, uint32_t n);
+
 void echo_run(const float *in, float *out, float *outr, uint32_t n)
 {
     uint32_t i;
@@ -293,15 +307,32 @@ void echo_run(const float *in, float *out, float *outr, uint32_t n)
         for (i = 0; i < n && fm_fabsf(in[i]) < 1e-15f; i++)   /* (a send's last 1e-25s are silence too) */
             ;
         if (i == n) {
-            phase += n;                          /* (the grid runs on through the silence) */
-            wow_count(phase / 4u);
-            phase %= 4u;
+            if (spd_now == 1.0f && cfg.speed == 1.0f) {
+                phase += n;                      /* (the grid runs on through the silence) */
+                wow_count(phase / 4u);
+                phase %= 4u;
+                vpos = (float)phase * 0.25f;
+            } else {                             /* 10.4: slower, the line samples a fraction a sample */
+                uint32_t k;
+                vpos += (float)n * (0.25f / cfg.speed);
+                k = (uint32_t)vpos;
+                vpos -= (float)k;
+                wow_count(k);
+                spd_now = cfg.speed;             /* (an empty tape has nothing to bend: its speed is there at once) */
+                phase = (uint32_t)(vpos * 4.0f);
+                if (spd_now == 1.0f)             /* (back to full speed: the integer grid, from its start) */
+                    phase = 0, vpos = 0.0f;
+            }
             for (i = 0; i < n; i++)
                 out[i] = outr[i] = 0.0f;
             t_now = cfg.t;                       /* (an empty tape has nothing to bend: the time is there at once) */
             return;
         }
         quiet = 0;
+    }
+    if (spd_now != 1.0f || cfg.speed != 1.0f) {  /* 10.4: the tape slower (or on its way back): the fractional grid */
+        echo_run_slow(in, out, outr, n);
+        return;
     }
     for (i = 0; i < n; i++) {
         float x = fm_fabsf(in[i]) < 1e-15f ? 0.0f : in[i];   /* (-300 dB and under: nothing; a replay then the same) */
@@ -344,9 +375,56 @@ void echo_run(const float *in, float *out, float *outr, uint32_t n)
         upr_lp = undenorm(upr_lp + 0.5f * ((upr_prev + (upr_cur - upr_prev) * (float)phase * 0.25f) - upr_lp));
         outr[i] = upr_lp;
     }
+    vpos = (float)phase * 0.25f;
+}
+
+/* 10.4: the tape slower than full speed (after KO DUB's divided tape speed, GPL-3.0: the idea, not its code). A line
+ * sample every 4 x speed samples, the speed gliding to its setting as the time does (the same slew, a line sample at
+ * a time), so a change bends the pitch like a tape motor; the decimator's low-pass follows the line's rate down (its
+ * images stay out), and the return is interpolated across the longer line sample. Back at full speed, on the next
+ * line sample, it returns to the integer grid above. Costs about as much as full speed, at most: fewer line samples */
+static void echo_run_slow(const float *in, float *out, float *outr, uint32_t n)
+{
+    uint32_t i;
+    float k = 1.0f - fm_expf(-0.58f / spd_now);  /* (0.44 at full speed: ~4 kHz; follows the line's rate down) */
+    for (i = 0; i < n; i++) {
+        float x = fm_fabsf(in[i]) < 1e-15f ? 0.0f : in[i];
+        dec_s1 = undenorm(dec_s1 + k * (x - dec_s1));
+        dec_s2 = undenorm(dec_s2 + k * (dec_s1 - dec_s2));
+        vpos += 0.25f / spd_now;
+        if (vpos >= 1.0f) {
+            vpos -= 1.0f;
+            wow_count(1u);
+            spd_now += (cfg.speed - spd_now) * cfg.slew;   /* (the motor: as the time's slew) */
+            if (fm_fabsf(spd_now - cfg.speed) < 1e-4f)
+                spd_now = cfg.speed;
+            up_prev = up_cur;
+            upr_prev = upr_cur;
+            up_cur = line_step(dec_s2);
+            upr_cur = out_r;
+            if (x == 0.0f && fm_fabsf(dec_s2) < 1e-12f && up_cur == 0.0f && last_heads_zero) {
+                if (++quiet == IDLE_AFTER)
+                    echo_settle();
+            } else
+                quiet = 0;
+            if (spd_now == 1.0f) {               /* (full speed again: the integer grid from this line sample) */
+                vpos = 0.0f;
+                phase = 0;
+            }
+        }
+        up_lp = undenorm(up_lp + 0.5f * ((up_prev + (up_cur - up_prev) * vpos) - up_lp));
+        out[i] = up_lp;
+        upr_lp = undenorm(upr_lp + 0.5f * ((upr_prev + (upr_cur - upr_prev) * vpos) - upr_lp));
+        outr[i] = upr_lp;
+        if (spd_now == 1.0f && cfg.speed == 1.0f && vpos == 0.0f && i + 1u < n) {   /* (the rest of the block on it) */
+            echo_run(in + i + 1u, out + i + 1u, outr + i + 1u, n - i - 1u);
+            return;
+        }
+    }
 }
 
 float echo_gr(void) { return lim_g; }
 float echo_t_now(void) { return t_now; }
+float echo_speed_now(void) { return spd_now; }
 
 int echo_idle(void) { return quiet >= IDLE_AFTER; }

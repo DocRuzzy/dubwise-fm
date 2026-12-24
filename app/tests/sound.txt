@@ -10,7 +10,7 @@ tap EDIT
 wait 30
 expect sound_bank 1
 said KICK MAIN
-turn K2 10 60
+turn K2 12 60
 wait 900
 expect ui.v1.m.punch 10
 expect ui.v1.sweep 49

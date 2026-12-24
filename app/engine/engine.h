@@ -97,5 +97,7 @@ eng_prof_t eng_prof(uint32_t part);
 const char *eng_part_name(uint32_t part);
 void eng_prof_reset(void);
 uint32_t eng_block_peak_take(void);
+uint32_t eng_c2_pct10(void);                /* 9.H2: the second core's job, its average, tenths of a % of the block */
+uint32_t eng_c2_peak_take(void);            /* 9.H2: its costliest job since the last call, ticks; then from 0 */
 uint32_t eng_prof_mean(void);                /* 9.5: a block's mean ticks since eng_prof_reset (whole windows: steadier) */          /* 9.11: the costliest block's ticks since the last call (then 0) */
 #define ENG_BLOCK_TICKS 139320u

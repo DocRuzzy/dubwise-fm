@@ -31,11 +31,25 @@ expect ui.echo.fb 32
 turn K3 -5
 wait 30
 expect ui.echo.ret 90
-# at a slow tempo the longest divisions no longer fit the line: the longest that does
+# at a slow tempo the longest divisions no longer fit the line at full speed: 10.4, the tape slows instead (the time
+# asked, darker), up to 4x; only past that the longest that fits. 40 BPM: the 1/2 (3.0 s) at 3.69x
 param tempo 400
 param echo.time 9
 wait 30
-expect echo_div 3
+expect echo_div 9
+wait 3000
+expect echo_speed >360
+expect echo_speed <375
+# (the slowest tempo, 40 BPM, is the longest case: every division now fits at every tempo)
+# at 75 BPM the 1/2 is 1.6 s: still half speed (2x); the default 1/8. (0.6 s) fits the line: the tape back to full
+# speed, gliding (a pitch bend), then exactly 1 (the integer grid, as built)
+param tempo 750
+wait 30
+expect echo_speed >190
+param echo.time 5
+wait 6000
+expect echo_speed 100
+param tempo 400
 param tempo 750
 param echo.time 5
 # hold-to-focus: K3 with mute key 4 held sets channel 4's echo send (8.8: K3, as the echo's return), and the mute stays

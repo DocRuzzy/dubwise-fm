@@ -288,6 +288,61 @@ static int strip_id(uint32_t id)         /* 1: a channel's EQ field (8.1) */
     uint32_t f = (id - P_CH_BASE) % CH_STRIDE;
     return id >= P_CH_BASE && id < P_CH_BASE + NCH * CH_STRIDE && f >= CHF_LO && f <= CHF_FILT;
 }
+/* 10.2: the centre notch (after DUB-1's centred knobs, GPL-3.0; the idea, not its code). A centred value (a pan, the
+ * strip's LO, MID and HI, a MAIN macro) stops at 0 on its way through, and leaves 0 only after NOTCH_CLICKS clicks
+ * the same way inside NOTCH_MS: a live turn doesn't drift off centre, a deliberate one gets through. Interface only:
+ * the parameter, its range and every save are as they were */
+#define NOTCH_CLICKS 3u
+#define NOTCH_MS 1000u
+static int centred_id(uint32_t id)
+{
+    uint32_t f = (id - P_CH_BASE) % CH_STRIDE;
+    int32_t mch;
+    uint32_t mk;
+    if (id >= P_CH_BASE && id < P_CH_BASE + NCH * CH_STRIDE)
+        return f == CHF_PAN || f == CHF_LO || f == CHF_MID || f == CHF_HI;
+    return macro_of(id, &mch, &mk);
+}
+static struct {
+    uint16_t key;                        /* the turn's knob (and, for a pan, the first held channel) */
+    int8_t dir;
+    uint8_t n;                           /* clicks so far away from 0 */
+    uint32_t t;                          /* the last one */
+} notch_st;
+static int notch_leave(uint32_t key, int32_t dir, int32_t clicks)   /* 1: this turn may leave 0 */
+{
+    uint32_t now = plat_ms();
+    if (notch_st.key != (uint16_t)key || notch_st.dir != (int8_t)dir || now - notch_st.t > NOTCH_MS)
+        notch_st.n = 0;
+    notch_st.key = (uint16_t)key;
+    notch_st.dir = (int8_t)dir;
+    notch_st.t = now;
+    notch_st.n = (uint8_t)(notch_st.n + (uint32_t)(clicks < 0 ? -clicks : clicks));
+    if (notch_st.n < NOTCH_CLICKS)
+        return 0;
+    notch_st.n = 0;
+    return 1;
+}
+static int32_t notch(uint32_t key, uint32_t id, int32_t cur, int32_t d, int32_t clicks, int *leave)
+{                                        /* the value after a turn of d (clicks detents) from cur, the notch applied;
+                                          * *leave: -1 not asked yet this turn, then 0 or 1 (one count a turn, however
+                                          * many channels it moves) */
+    int32_t nv = cur + d;
+    if (!d || !centred_id(id))
+        return nv;
+    if (cur != 0) {                      /* through 0: it stops there, and the count starts from there */
+        if ((cur > 0 && nv < 0) || (cur < 0 && nv > 0)) {
+            notch_st.key = (uint16_t)key;
+            notch_st.n = 0;
+            notch_st.t = plat_ms();
+            return 0;
+        }
+        return nv;
+    }
+    if (*leave < 0)
+        *leave = notch_leave(key, d > 0 ? 1 : -1, clicks);
+    return *leave ? nv : 0;
+}
 static const char *pan_name(int32_t v)   /* 8.9: "CENTRE", "L 20", "R 63" */
 {
     static char t[12];
@@ -736,6 +791,13 @@ static void button_release(uint32_t k)
         ctl_set(P_PLAY, on);
         stop_t = on ? 0u : (now ? now : 1u);
         app_say(on ? "PLAY" : "STOP", "");
+    } else if (k == B_HOME && !dub.home_used && dub.sound) {   /* v0.4.3: a SOUND view open: HOME closes it, the knobs
+                                                  * back on the echo (found on the device: HOME left KNOB 1-4 on the organ) */
+        dub.sound = 0;
+        dub.page = PAGE_DUB;
+        dub.dirty_foot = dub.dirty_centre = dub.dirty_strips = dub.dirty_hdr = 1;
+        arr_mark();
+        app_say("DUB", "PAGE");
     } else if (k == B_HOME && !dub.home_used) {   /* HOME: the DUB page; again: ARRANGE (spec 4) */
         dub.page = dub.page == PAGE_DUB ? PAGE_ARRANGE : PAGE_DUB;
         arr_mark();
@@ -754,7 +816,7 @@ static void button_release(uint32_t k)
 static int32_t echo_div_ui(void)         /* the division the engine will use: the longest that fits (engine.c) */
 {
     int32_t d = ctl_get(P_ECHO_TIME);
-    while (d > 0 && echo_div_beats(d) * 6615000.0f / (float)ctl_get(P_TEMPO) > ECHO_T_MAX)
+    while (d > 0 && echo_div_beats(d) * 6615000.0f / (float)ctl_get(P_TEMPO) > ECHO_T_MAX * ECHO_SPEED_MAX)   /* (10.4) */
         d--;
     return d;
 }
@@ -1033,7 +1095,10 @@ static void knob(uint32_t i, int32_t e)  /* K1-K4 */
         int32_t sid = sound_id(i);
         if (sid < 0)
             return;
-        ctl_set((uint32_t)sid, ctl_get((uint32_t)sid) + e);
+        {
+            int lv = -1;                 /* (10.2: the centred ones stop at 0) */
+            ctl_set((uint32_t)sid, notch((uint32_t)sid, (uint32_t)sid, ctl_get((uint32_t)sid), e, e, &lv));
+        }
         {
             int32_t mch;
             uint32_t mk;
@@ -1103,11 +1168,13 @@ static void encoder(uint32_t k, int32_t e)
     } else if (k == EN_ALGO && dub.page == PAGE_DUB && held_mute() >= 0) {   /* 8.9: a channel's key held + FOCUS:
                                                                             * its pan (every key held: theirs) */
         uint32_t m = held_mutes(), ch, first = NCH;
+        int lv = -1;                     /* (10.2: one count for the turn, however many keys are held) */
         char t[24];
         hold_edits(m);
         for (ch = 0; ch < NCH; ch++)
             if (m >> ch & 1u) {
-                ctl_set(P_CH(ch, CHF_PAN), ctl_get(P_CH(ch, CHF_PAN)) + 2 * e);
+                ctl_set(P_CH(ch, CHF_PAN), notch(0x8000u | m, P_CH(ch, CHF_PAN), ctl_get(P_CH(ch, CHF_PAN)), 2 * e, e,
+                                                 &lv));
                 if (first == NCH)
                     first = ch;
             }
@@ -2030,10 +2097,21 @@ static int dub_expect(const char *what, int *got)
         *got = dub.vel[dub.last_key];
     else if (!strcmp(what, "focus"))
         *got = dub.focus + 1;
+    else if (!strcmp(what, "perf_page"))  /* v0.4.3: the PERF page's TOTAL as last drawn, tenths of a % (x80 here) */
+        *got = (int)perf_tot10;
+    else if (!strcmp(what, "perf_page_pct")) {   /* v0.4.3: that TOTAL against the engine's own sum now, %: ~100 (it
+                                                  * read 200 when the drawing loop summed it twice) */
+        uint32_t i, now = 0;
+        for (i = 0; i < NPARTS; i++)
+            now += part_pct10(i);
+        *got = now ? (int)(perf_tot10 * 100u / now) : -1;
+    }
     else if (!strcmp(what, "lands"))     /* beats to the next line */
         *got = lands_in();
     else if (!strncmp(what, "turns", 5)) /* turnsN: encoder N's count (plat.h EN_*) */
         *got = dub.turns[atoi(what + 5) % NE];
+    else if (!strcmp(what, "sound"))     /* the SOUND view's bank, 0: closed (the knobs on the echo) */
+        *got = dub.sound;
     else if (!strcmp(what, "page"))
         *got = dub.page;
     else if (!strcmp(what, "led_play"))

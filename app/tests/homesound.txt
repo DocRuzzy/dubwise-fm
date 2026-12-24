@@ -1,0 +1,30 @@
+# v0.4.3: HOME closes a SOUND view (found on the device: after EDIT, HOME brought the DUB page back but KNOB 1-4 stayed
+# on the organ's CLICK and DETUNE). Now HOME puts the knobs back on the echo; HOME again goes to ARRANGE, as before.
+wait 600
+listen
+expect page 0
+tap EDIT
+wait 30
+expect sound 1
+tap HOME
+wait 30
+said DUB PAGE
+expect sound 0
+expect page 0
+# from another page with the view still open (EDIT, then FX, then HOME): the DUB page, the view closed
+tap EDIT
+wait 30
+tap FX
+wait 30
+tap HOME
+wait 30
+expect sound 0
+expect page 0
+# and with nothing open, HOME is ARRANGE, as it was
+tap HOME
+wait 30
+said ARRANGE PAGE
+expect page 5
+tap HOME
+wait 30
+expect page 0

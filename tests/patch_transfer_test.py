@@ -40,7 +40,7 @@ wait 30
 turn PRESET 2
 wait 30
 said BASS STEPPERS
-turn K1 10 60
+turn K1 12 60
 wait 900
 press SAVE
 wait 20

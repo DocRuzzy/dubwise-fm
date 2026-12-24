@@ -13,7 +13,8 @@
 
 #define ECHO_RATE 11025.0f
 #define ECHO_LINE 18432u                         /* int16 in the pool: 36 KB, 1.67 s */
-#define ECHO_T_MAX 8960.0f                       /* T at most (0.81 s): 2T and the slew's margin fit */
+#define ECHO_T_MAX 8960.0f                       /* T at most on the line (0.81 s at full speed): 2T and the slew's margin fit */
+#define ECHO_SPEED_MAX 4.0f                      /* 10.4: the tape at most this much slower (T to 3.25 s) */
 
 typedef struct {
     float t;                                     /* the time, line samples (slewed to) */
@@ -30,6 +31,10 @@ typedef struct {
     float head3;                                 /* 7.1: the 3T head's level in the output (beyond the tape: its end) */
     int bbd;                                     /* 7.9: a bucket brigade: the loop and the return through its filters */
     int aa;                                      /* 9.7: the input through two half-band FIRs (the A/B) */
+    float speed;                                 /* 10.4: how much slower the tape runs, 1..ECHO_SPEED_MAX (1: as
+                                                  * built). Past ECHO_T_MAX the tape slows instead of the time
+                                                  * shortening: the line rate 11,025 / speed, darker repeats, the time
+                                                  * asked. It glides as t does (the same slew): a pitch bend, as tape */
 } echo_cfg_t;
 
 void echo_init(void);
@@ -40,5 +45,6 @@ void echo_config(const echo_cfg_t *c);           /* the audio interrupt, before 
 void echo_run(const float *in, float *outl, float *outr, uint32_t n);
 float echo_gr(void);                             /* the return limiter's gain now (1: not limiting) */
 float echo_t_now(void);                          /* the slewed time, line samples */
+float echo_speed_now(void);                      /* 10.4: the slewed tape speed (1: full) */
 int echo_idle(void);                             /* 9.1: 1 the tape empty and nothing coming in: it costs nothing */
 void echo_wow_start(void);                       /* 6.3: the wow from its start (a replay the same) */

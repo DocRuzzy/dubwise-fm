@@ -77,7 +77,7 @@ tap EDIT
 tap EDIT
 wait 30
 said SOUND KICK STRIP
-turn K1 8
+turn K1 10
 wait 30
 said LO +1.9 DB
 expect ui.ch1.lo 8
@@ -165,7 +165,7 @@ expect ui.ch4.midf 50
 turn ALGO 1
 wait 30
 said FOCUS SKANK
-turn K2 12
+turn K2 14
 wait 30
 expect ui.ch5.mid 12
 tap EDIT

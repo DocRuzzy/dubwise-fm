@@ -1,0 +1,35 @@
+# 10.1: the SYNARE factory patch on the rim (the SYNDRUM model at the top of its range): found with PRESET on the rim's
+# SOUND view after INIT, it loads the model, the tune, the long ring and the full drop. The sound: a falling tone
+# that rings, louder in its first tenth of a second than at its end.
+wait 600
+listen
+turn ALGO 1
+wait 30
+said FOCUS SNARE
+tap EDIT
+wait 30
+turn PRESET 2
+wait 30
+said SNARE SYNARE
+expect ui.v2.model 2
+expect ui.v2.tune 127
+expect ui.v2.decay 90
+expect ui.v2.drop 127
+tap HOME
+wait 30
+param ch1.mute 1
+param ch3.mute 1
+param ch4.mute 1
+param ch5.mute 1
+param ch6.mute 1
+param ch7.mute 1
+param ch8.mute 1
+param ch2.echo 0
+param ch2.spring 0
+wav synare.wav
+midi 99 26 70
+wait 40
+midi 89 26 00
+wait 600
+wavstop
+#wav synare.wav peak<-1 rms>-45 click<-30

@@ -34,7 +34,7 @@ expect ui.v4.sub 100
 expect ui.v4.cutoff 20
 expect pl_edited 0
 # a sound of our own (TONE +10 over STEPPERS), saved: BASS 01
-turn K1 10 60
+turn K1 12 60
 wait 900
 expect pl_edited 1
 expect ui.v4.cutoff 45

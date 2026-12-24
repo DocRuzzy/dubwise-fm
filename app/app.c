@@ -8,6 +8,7 @@
 #include "engine/engine.h"
 #include "engine/control.h"
 #include "engine/echo.h"
+#include "engine/cpu2.h"                /* 9.H2: the second core (dub.c's perf.c too) */
 #include "engine/scenes.h"
 #include "engine/song.h"
 #include "engine/fxv.h"
@@ -388,6 +389,8 @@ int app_sysex(const uint8_t *p, uint32_t n) { return slot_sysex(p, n); }   /* (s
 
 void app_init(void)
 {
+    (void)dw_cpu2_set(1);              /* 9.H2: the second core (fm1.toml cpu2): the spring's job; -1 = one core (it
+                                          * didn't answer, or was barred after a failure): the render does it all */
     eng_init();                          /* every parameter at its default, on both sides of the queue */
     ctl_init();
     mot_load();                          /* the song's motion (P2.7): the flash's data area, not a store object */
@@ -572,6 +575,11 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
 {
     int id;
     (void)d;
+    if (!strcmp(cmd, "cpu2")) {          /* 9.H2: "cpu2 0" / "cpu2 1": the second core held or running (as the
+                                          * device's fallback holds it: the first core then does the spring) */
+        dw_cpu2_set(atoi(a) != 0);
+        return 1;
+    }
     if (!strcmp(cmd, "perf")) {
         uint32_t i, tot = 0, totmax = 0;
         if (!strcmp(a, "reset")) {
@@ -911,6 +919,13 @@ int app_expect(const char *what, int *got)
         *got = (int)eng_clocks_sent();
     else if (!strcmp(what, "crashes"))
         *got = (int)eng_crashes();
+    else if (!strcmp(what, "cpu2"))           /* 9.H2: 1 the second core takes jobs */
+        *got = dw_cpu2_on();
+    else if (!strcmp(what, "c2_pct"))         /* 9.H2: the second core's job, average, tenths of a % of the device's
+                                             * block (x80 rule) */
+        *got = (int)(eng_c2_pct10() * 80u);
+    else if (!strcmp(what, "echo_speed"))    /* 10.4: the tape's speed now, x100 (100: full; 200: half) */
+        *got = (int)(echo_speed_now() * 100.0f + 0.5f);
     else if (!strcmp(what, "echo_t"))        /* the echo's time now, line samples (11,025 a second) */
         *got = (int)(eng_echo_t() + 0.5f);
     else if (!strcmp(what, "echo_div"))
@@ -960,6 +975,9 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "perf_ratio"))   /* 9.5: the mean cost since the last perf reset against perfref's, %: the same
                                              * on any machine */
         *got = perf_ref ? (int)((uint64_t)eng_prof_mean() * 100u / perf_ref) : -1;
+    else if (!strcmp(what, "blk_peak"))     /* v0.4.3: the costliest block since the last look, % of the device's block (x80
+                                             * rule); then from 0. A change's own cost: look, change, wait, look */
+        *got = (int)((uint64_t)eng_block_peak_take() * 80u * 100u / ENG_BLOCK_TICKS);
     else if (!strcmp(what, "perf_pct")) {   /* the engine's average cost, as a % of the device's block (x80 rule) */
         uint32_t i, tot = 0;
         for (i = 0; i < NPARTS; i++)

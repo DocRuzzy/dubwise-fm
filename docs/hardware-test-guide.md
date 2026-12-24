@@ -42,7 +42,11 @@ Any section helps; **Install and remove** and **Saving** help most.
   ECHO, SPRING, CROSS, TAPE, PHASER, DRIVE, GATE, WIDTH, BI-PHASE, ECHO TYPE. KNOB 1–4 change what the bottom line
   shows. HOME leaves it.
 - **A sound (the SOUND view):** turn **ALGORITHM** to move the focus (a line under a strip) to a channel, then press
-  **EDIT**. PRESET steps through that channel's patches. HOME leaves it.
+  **EDIT**. PRESET steps through that channel's patches.
+  **On v0.4.2, HOME doesn't close it** (from v0.4.3 it does): the DUB page comes back, but KNOB 1–4 stay on the sound (the bottom line shows its
+  names, such as DRAWBAR · LENGTH · CLICK · DETUNE, instead of TIME · FB · ECHO · SPRG). To get the echo knobs back:
+  hold any **White 1–8**, press **EDIT**, let go of the white key, then press **EDIT** once more. (EDIT alone steps
+  through every bank of the sound before it gets back.)
 - **Help:** hold any button for a second on its own: its help card shows. The next press puts the page back.
 - **"Asks twice":** loading the demo, UK STEPPERS or a slot over unsaved changes, and NEW PROJECT, show AGAIN TO
   CONFIRM. Do the same thing again within 3 seconds.
@@ -121,7 +125,8 @@ Notes:
 
 Every CPU figure we have is a simulator estimate. Your readings replace them.
 
-**Reading the PERF page.** It lists what each part of the sound costs, then:
+**Reading the PERF page.** (On v0.4.2, TOTAL reads double: halve it. v0.4.3 fixes it.) It lists what each part of
+the sound costs, then:
 - **TOTAL:** the average load, as a % of what the FM-1 can do.
 - **PEAK:** the heaviest moment in the last 2 seconds.
 - **DROPOUTS:** how many times the sound missed its deadline since switch-on. It only counts up, so note it before
@@ -155,16 +160,19 @@ song keeps playing. Watch PEAK through the whole song and write down the highest
 4. Press **FX** (now **GATE**): turn **KNOB 1** right one click to turn the **SPRING GATE** on.
 5. Press **FX** until the top says **ECHO TYPE**: turn **KNOB 1** to **BBD**.
 6. Press **FX** until the top says **CROSS**: turn **KNOB 1** (ECHO>SPR) and **KNOB 2** (SPR>ECHO) about halfway up.
-7. **HOME**. Turn **KNOB 3** (echo return) and **KNOB 4** (spring return) well up.
+7. **HOME**. Check the bottom line reads **TIME · FB · ECHO · SPRG**. If it shows a sound's names instead (say DRAWBAR
+   · LENGTH · CLICK · DETUNE), a SOUND view is still open: hold any **White 1–8**, press **EDIT**, let go, press
+   **EDIT** again. Then turn **KNOB 3** (echo return) and **KNOB 4** (spring return) well up.
 8. Let it play a minute, then read PERF.
 
 **D. The heavy scene.** Continue from C, still playing:
 1. **Organ to the B-3:** turn **ALGORITHM** until the line is under **ORGN**, press **EDIT**, then turn **PRESET**
-   until the footer says **B3 PERC**. On this first page (MAIN), turn **KNOB 3 (ROTARY)** to **FAST**. **HOME**.
+   until the footer says **B3 PERC**. On this first page (MAIN), turn **KNOB 3 (ROTARY)** to **FAST**. Close the view: hold **White 6**, press **EDIT**, let go, press **EDIT**
+   again (the bottom line is back to TIME · FB · ECHO · SPRG).
 2. **The desk to MCI:** **GLO**, turn **KNOB 1** to **DESK**, turn **KNOB 2** to **MCI**. **HOME**.
 3. **EQ on every channel:** hold **White 1** and press **EDIT** (the STRIP opens: LO, MID, FREQ, HI). Let go of
    White 1. Turn **KNOB 1 (LO)** up a few clicks, **KNOB 2 (MID)** up a few, **KNOB 4 (HI)** down a few. Turn
-   **ALGORITHM** one click to go to the next channel's STRIP and do the same, through all eight. **HOME**.
+   **ALGORITHM** one click to go to the next channel's STRIP and do the same, through all eight. Then press **EDIT** once: the knobs are back on the echo.
 4. **Pan:** hold **Whites 1, 3, 5 and 7** and turn **ALGORITHM** left a few clicks. Then hold **Whites 2, 4, 6 and 8**
    and turn it right a few clicks. (A small amber tick at each strip's foot shows its pan.)
 5. **Two throws latched on:** tap **White 10** twice quickly (the snare's throw stays on), then **White 13** twice

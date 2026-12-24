@@ -4,6 +4,7 @@
 #include "engine.h"
 #include "fastmath.h"
 #include "plat.h"                                /* plat_ticks24: the profiler */
+#include "cpu2.h"                                /* 9.H2: the second core, or none */
 #include "echo.h"
 #include "voices.h"
 #include "riddim.h"
@@ -125,6 +126,23 @@ static void trig(uint32_t ch, int32_t note, uint32_t vel)   /* a voice struck: a
         sgate_key();
 }
 static float sret_last[ENG_BLOCK];               /* the spring's return a block ago: into the echo (cross-send) */
+static int16_t eret_last[ENG_BLOCK];             /* 9.H2: the echo's return a segment ago: into the spring (cross-send);
+                                                  * 16 bits (a send: -96 dB is plenty; half the RAM) */
+static uint32_t eret_last_n;
+/* 9.H2: the spring on the second core (fm1.toml cpu2, cpu2_fallback). It needs nothing of this segment's echo (the
+ * echo's return reaches it a segment late, as the spring's reaches the echo), so the second core runs it while the
+ * first runs the echo and its return; the first waits for it before the returns are mixed. Off, given up or barred:
+ * the first core runs it itself, as before. The job's own time (its core's ticks) for the PERF page */
+static uint32_t spring_n;
+static volatile uint32_t c2_ticks;               /* (written by the second core only; read after the wait) */
+static uint32_t c2_seen, c2_avg, c2_peak;        /* (the first core's: the job's ticks a block, x16 average, peak) */
+static void spring_job(uint32_t arg)
+{
+    uint32_t t0 = plat_ticks24();
+    (void)arg;
+    spring_run(sbus, sret, sretr, spring_n);
+    c2_ticks += plat_ticks24() - t0;
+}
 static uint32_t sret_last_n;
 static ramp_t xs_e2s, xs_s2e;                    /* the cross-sends' levels (P1.3) */
 #define XS_LOOP_CAP 0.5f                         /* echo -> spring -> echo: their product at most this */
@@ -263,11 +281,25 @@ static void prof_block(void)                     /* the block done: averages and
     }
     if (blk > blk_peak)
         blk_peak = blk;
+    {                                            /* 9.H2: the second core's job this block */
+        uint32_t c = c2_ticks, d = c - c2_seen;
+        c2_seen = c;
+        c2_avg = c2_avg - (c2_avg >> 4) + d;
+        if (d > c2_peak)
+            c2_peak = d;
+    }
     blk_sum += blk;                              /* (9.5: the mean since eng_prof_reset, for ratios that hold still) */
     blk_n++;
     tier_track(total);
 }
 eng_prof_t eng_prof(uint32_t part) { return part < NPARTS ? prof[part] : prof[0]; }
+uint32_t eng_c2_pct10(void) { return c2_avg / 16u * 1000u / ENG_BLOCK_TICKS; }   /* 9.H2: tenths of a % */
+uint32_t eng_c2_peak_take(void)                  /* 9.H2: the second core's costliest job since the last call, ticks */
+{
+    uint32_t p = c2_peak;
+    c2_peak = 0;
+    return p;
+}
 uint32_t eng_block_peak_take(void)               /* 9.11: the costliest block since the last call, ticks; then from 0 */
 {
     uint32_t p = blk_peak;
@@ -695,19 +727,21 @@ static void bus_update(void)                     /* the echo's and the voices' s
     echo_cfg_t c;
     int32_t d = ev[P_ECHO_TIME];
     float t, t60, tone_hz;
-    while (d > 0 && echo_line_t(d) > ECHO_T_MAX)  /* too long for the line at this tempo: the next shorter */
+    while (d > 0 && echo_line_t(d) > ECHO_T_MAX * ECHO_SPEED_MAX)   /* too long even at the slowest tape (10.4: the
+                                                  * tape slows past ECHO_T_MAX first): the next shorter */
         d--;
     echo_div_now = d;
     t = echo_line_t(d) - 1.0f;                   /* (the decimator and interpolator are about a line sample) */
-    c.t = t;
+    c.t = t;                                     /* (full-speed line samples here: split into the line and the speed
+                                                  * below, 10.4) */
     c.slew = 0.0005f;
     if (ev[P_ECHO_DIVE] || dive_back) {          /* the tape dive: slower to DEPTH x T, then back as slowly */
         float secs = 0.1f + 2.9f * (float)ev[P_DIVE_TIME] * (1.0f / 127.0f);
         c.slew = 1.0f - fm_expf(-1.0f / (secs * 0.33f * ECHO_RATE));   /* ~95 % of the way in secs */
         if (ev[P_ECHO_DIVE])
-            c.t = fm_minf(t * (1.0f + (float)ev[P_DIVE_DEPTH] * (1.0f / 127.0f)   /* 9.16: as much of DEPTH as black 4 */
-                                   * (ev[P_LEAN_DIVE] ? (float)ev[P_LEAN_DIVE] * (1.0f / 127.0f) : 1.0f)), ECHO_T_MAX);   /* is leaned on */
-        dive_back = ev[P_ECHO_DIVE] || fm_fabsf(echo_t_now() - t) > 2.0f;
+            c.t = t * (1.0f + (float)ev[P_DIVE_DEPTH] * (1.0f / 127.0f)   /* 9.16: as much of DEPTH as black 4 */
+                       * (ev[P_LEAN_DIVE] ? (float)ev[P_LEAN_DIVE] * (1.0f / 127.0f) : 1.0f));   /* is leaned on */
+        dive_back = ev[P_ECHO_DIVE] || fm_fabsf(echo_t_now() * echo_speed_now() - t) > 2.0f;
     }
     t60 = echo_t60(ev[P_ECHO_FB]);
     c.g = fm_exp2f(-9.966f * (t / ECHO_RATE) / t60);   /* -60 dB after T60 */
@@ -737,6 +771,13 @@ static void bus_update(void)                     /* the echo's and the voices' s
     c.head3 = send(ev[P_ECHO_HEAD3]);           /* 7.1 */
     c.bbd = ev[P_ECHO_TYPE] == ECHO_BBD;         /* 7.9 */
     c.aa = ev[P_DEV_ECHO_AA] != 0;               /* 9.7 (the A/B) */
+    c.speed = 1.0f;                              /* 10.4: past the line's T, the tape slower instead (the time asked:
+                                                  * the line at its T, the rest in the speed, ECHO_SPEED_MAX at most) */
+    if (c.t > ECHO_T_MAX && !c.aa) {
+        c.speed = fm_minf(c.t * (1.0f / ECHO_T_MAX), ECHO_SPEED_MAX);
+        c.t /= c.speed;
+        c.width /= c.speed;                      /* (the width in ms, as at full speed) */
+    }
     desk_mci = ev[P_DESK] == DESK_MCI && tier_now == TIER_STUDIO;   /* 7.4 (Studio only) */
     echo_config(&c);
     ramp_to(&echo_ret, send(ev[P_ECHO_RET]));
@@ -1677,24 +1718,47 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
         s->peak = pk;                            /* (the block's last part: a meter, not a measurement) */
         prof_mark(PART_MIX);
     }
-    if (sret_last_n) {                           /* the spring's return into the echo (a block late) */
-        uint32_t m = sret_last_n < n ? sret_last_n : n;
+    if (eret_last_n) {                           /* the echo's return into the spring (9.H2: a segment late, as the
+                                                  * spring's into the echo, so the spring can run beside the echo) */
+        uint32_t m = eret_last_n < n ? eret_last_n : n;
         for (i = 0; i < m; i++)
-            ebus[i] += ramp_next(&xs_s2e) * sret_last[i];
+            sbus[i] += ramp_next(&xs_e2s) * ((float)eret_last[i] * (1.0f / 32768.0f));
     }
-    echo_run(ebus, eret, eretr, n);
-    prof_mark(PART_ECHO);
-    if (xs_e2s.g != 0.0f || xs_e2s.left)         /* the echo's return into the spring */
-        for (i = 0; i < n; i++)
-            sbus[i] += ramp_next(&xs_e2s) * eret[i];
-    if (ph_on == PH_ECHO)                        /* the phaser on the echo's return */
-        phaser_run(eret, eretr, n);
-    if (ev[P_HPF_ON] == HPF_ON_ECHO) {           /* the Big Knob on the echo's return */
-        bigknob_run(&bk, eret, n);
-        bigknob_run(&bkr, eretr, n);
+    {
+        int handed;
+        spring_n = n;
+        handed = dw_cpu2_on() && dw_cpu2_run(spring_job, 0u);   /* 9.H2: the second core, if it's there */
+        if (!handed) {
+            spring_run(sbus, sret, sretr, n);
+            prof_mark(PART_SPRING);
+        }
+        if (sret_last_n) {                       /* the spring's return into the echo (a block late) */
+            uint32_t m = sret_last_n < n ? sret_last_n : n;
+            for (i = 0; i < m; i++)
+                ebus[i] += ramp_next(&xs_s2e) * sret_last[i];
+        }
+        echo_run(ebus, eret, eretr, n);
+        if (xs_e2s.g != 0.0f || xs_e2s.left) {   /* (the raw return, before the phaser and the Big Knob, as before) */
+            for (i = 0; i < n; i++) {
+                float v = eret[i] * 32768.0f;
+                eret_last[i] = (int16_t)(v > 32767.0f ? 32767.0f : v < -32768.0f ? -32768.0f : v);
+            }
+            eret_last_n = n;
+        } else
+            eret_last_n = 0;
+        if (ph_on == PH_ECHO)                    /* the phaser on the echo's return */
+            phaser_run(eret, eretr, n);
+        if (ev[P_HPF_ON] == HPF_ON_ECHO) {       /* the Big Knob on the echo's return */
+            bigknob_run(&bk, eret, n);
+            bigknob_run(&bkr, eretr, n);
+        }
+        prof_mark(PART_ECHO);
+        if (handed) {                            /* the second core's spring: waited for (the wait counts as SPRING) */
+            if (dw_cpu2_wait() < 0)            /* given up (cpu2_fallback): the job dropped, so here, now */
+                spring_run(sbus, sret, sretr, n);
+            prof_mark(PART_SPRING);
+        }
     }
-    spring_run(sbus, sret, sretr, n);
-    prof_mark(PART_SPRING);
     for (i = 0; i < n; i++)
         sret_last[i] = 0.5f * (sret[i] + sretr[i]);
     sret_last_n = xs_s2e.g != 0.0f || xs_s2e.left ? n : 0u;
