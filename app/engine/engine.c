@@ -4,6 +4,7 @@
 #include "engine.h"
 #include "fastmath.h"
 #include "plat.h"                                /* plat_ticks24: the profiler */
+#include "cpu2.h"                                /* 9.H2: the second core, or none */
 #include "echo.h"
 #include "voices.h"
 #include "riddim.h"
@@ -1726,7 +1727,7 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
     {
         int handed;
         spring_n = n;
-        handed = plat_cpu2_on() && plat_cpu2_run(spring_job, 0u);   /* 9.H2: the second core, if it's there */
+        handed = dw_cpu2_on() && dw_cpu2_run(spring_job, 0u);   /* 9.H2: the second core, if it's there */
         if (!handed) {
             spring_run(sbus, sret, sretr, n);
             prof_mark(PART_SPRING);
@@ -1753,7 +1754,7 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
         }
         prof_mark(PART_ECHO);
         if (handed) {                            /* the second core's spring: waited for (the wait counts as SPRING) */
-            if (plat_cpu2_wait() < 0)            /* given up (cpu2_fallback): the job dropped, so here, now */
+            if (dw_cpu2_wait() < 0)            /* given up (cpu2_fallback): the job dropped, so here, now */
                 spring_run(sbus, sret, sretr, n);
             prof_mark(PART_SPRING);
         }

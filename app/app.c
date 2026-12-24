@@ -8,6 +8,7 @@
 #include "engine/engine.h"
 #include "engine/control.h"
 #include "engine/echo.h"
+#include "engine/cpu2.h"                /* 9.H2: the second core (dub.c's perf.c too) */
 #include "engine/scenes.h"
 #include "engine/song.h"
 #include "engine/fxv.h"
@@ -388,7 +389,7 @@ int app_sysex(const uint8_t *p, uint32_t n) { return slot_sysex(p, n); }   /* (s
 
 void app_init(void)
 {
-    (void)plat_cpu2_set(1);              /* 9.H2: the second core (fm1.toml cpu2): the spring's job; -1 = one core (it
+    (void)dw_cpu2_set(1);              /* 9.H2: the second core (fm1.toml cpu2): the spring's job; -1 = one core (it
                                           * didn't answer, or was barred after a failure): the render does it all */
     eng_init();                          /* every parameter at its default, on both sides of the queue */
     ctl_init();
@@ -576,7 +577,7 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
     (void)d;
     if (!strcmp(cmd, "cpu2")) {          /* 9.H2: "cpu2 0" / "cpu2 1": the second core held or running (as the
                                           * device's fallback holds it: the first core then does the spring) */
-        plat_cpu2_set(atoi(a) != 0);
+        dw_cpu2_set(atoi(a) != 0);
         return 1;
     }
     if (!strcmp(cmd, "perf")) {
@@ -919,7 +920,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "crashes"))
         *got = (int)eng_crashes();
     else if (!strcmp(what, "cpu2"))           /* 9.H2: 1 the second core takes jobs */
-        *got = plat_cpu2_on();
+        *got = dw_cpu2_on();
     else if (!strcmp(what, "c2_pct"))         /* 9.H2: the second core's job, average, tenths of a % of the device's
                                              * block (x80 rule) */
         *got = (int)(eng_c2_pct10() * 80u);

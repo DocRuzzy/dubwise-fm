@@ -45,11 +45,11 @@ static void perf_draw(int all)
     CV_BANDS(PAGE_H, C_BLACK) {                 /* (in two halves: the canvas holds 76 rows) */
         cv_text(6, 2, &FONT_XS, "PERF", C_GRAY);
         {                                        /* 9.H2: the cores: 2CPU (the spring on the second), 1CPU */
-            const char *note = plat_cpu2_on() ? PERF_NOTE " 2CPU" : PERF_NOTE " 1CPU";
-            cv_text(234 - text_w(&FONT_T, note), 4, &FONT_T, note, plat_cpu2_on() ? C_DIM : C_AMB);
+            const char *note = dw_cpu2_on() ? PERF_NOTE " 2CPU" : PERF_NOTE " 1CPU";
+            cv_text(234 - text_w(&FONT_T, note), 4, &FONT_T, note, dw_cpu2_on() ? C_DIM : C_AMB);
         }
         for (i = 0; i < sizeof SHOW; i++) {          /* a bar a part, 25 % full width */
-            int c2 = SHOW[i] == PART_SPRING && plat_cpu2_on();   /* 9.H2: the spring's own cost on the second core
+            int c2 = SHOW[i] == PART_SPRING && dw_cpu2_on();   /* 9.H2: the spring's own cost on the second core
                                                                  * (the first's wait for it is in TOTAL) */
             uint32_t p = c2 ? eng_c2_pct10() * PERF_SCALE : part_pct10(SHOW[i]);
             int32_t y = 18 + (int32_t)i * 10, w = (int32_t)(p * 150u / 250u);
@@ -109,7 +109,7 @@ static void perf_draw(int all)
         int k;
         {                                        /* 9.H2: the second core's stack beside the label, "STACK 2 n": its
                                                   * bytes never used of fm1.toml's cpu2_stack (2048), as M and I */
-            uint32_t used = plat_cpu2_stack();
+            uint32_t used = dw_cpu2_stack();
             t[0] = 0;
             text_cat(t, "STACK");
             if (used) {
