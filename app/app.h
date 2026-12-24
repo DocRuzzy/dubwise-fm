@@ -19,6 +19,9 @@
 #define APP_BACKUP_MAGIC 0x31425744u       /* "DWB1" */
 #define APP_BACKUP_VERSION 1u
 #define APP_BACKUP_WHAT "replaces the saved project"
+#define APP_STATS                          /* app_stats: our 7 bytes of fm1-base's debug snapshots (devlog.c; DEV LOG: FLASH) */
+#define APP_STATS_LAYOUT "flags 1 drops 2 silent 2 peak 1 total 1"
+#define APP_STATS_QUIET                    /* app_stats_quiet: a snapshot waits for the desk stopped and quiet */
 #define APP_SYSEX                          /* app_sysex: the song slots to and from a computer (tools/dubwise_slots.py) */
 #define APP_REDRAW                         /* app_redraw: the whole screen again (the screen mirror lost a part) */
 void app_redraw(void);
