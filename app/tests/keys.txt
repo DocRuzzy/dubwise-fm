@@ -19,9 +19,13 @@ shot keys-lock.png
 tap SEQ
 tapkey b3
 wait 30
+# REC: the keys (nothing written); REC again, stopped: step by step at the cursor
 tap REC
 wait 30
-said KEYBOARD ON
+said KEYS PLAY: REC RECORDS
+tap REC
+wait 30
+said REC STEP BY STEP
 expect kb 1
 key 1 down
 wait 30
@@ -72,8 +76,8 @@ release HOME
 wait 30
 said CHORD LOCK
 expect ui.lock 2
-# the keyboard off; KNOB 2 on a step skips notes the lock does not allow (scale lock: A to B, over A#)
-tap REC
+# the keyboard off (SEQ); KNOB 2 on a step skips notes the lock does not allow (scale lock: A to B, over A#)
+tap SEQ
 wait 30
 expect kb 0
 tap ARP

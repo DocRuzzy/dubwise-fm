@@ -92,7 +92,7 @@ enum {
     P_KB_OCT,                 /* the keyboard's octave: 0..5 = -3..+2 (the bass plays at -2) */
     P_LOCK_MIDI,              /* 1: the lock filters MIDI in too */
     P_CHORD_LEN,              /* the chord lane's bars, 1..16 */
-    P_SONG_MODE,              /* the song (P1.8): SONG_OFF, SONG_ONCE, SONG_LOOP */
+    P_SONG_MODE,              /* the song (P1.8): SONG_OFF, SONG_ONCE, SONG_LOOP, SONG_SECTION */
     P_SONG_LEN,               /* its bars, 1..SONG_BARS (512) */
     P_SONG_REC,               /* 1: capturing (each bar's desk written at its line while playing) */
     P_TIER_LOCK,              /* the guard tier (P1.9): 0 automatic, else locked to TIER_* + 1 */

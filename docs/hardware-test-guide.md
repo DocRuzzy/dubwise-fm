@@ -524,6 +524,22 @@ Instead of copying the PERF page by hand (needs a computer with Python, `mido` a
   `python3 tools/dubwise_log.py stats`. Send what it prints. (Expect a tiny gap in the sound now and then while FLASH
   is on. Turn DEV LOG **OFF** after.)
 
+### Playing an instrument, throwing from the keys, loops
+
+- [ ] **Just play:** on the desk, hold **White 7** (the lead) and press **REC**. A blue frame: KEYS. Play the keys, with
+  the band and stopped. Nothing is written (the steps above stay as they were).
+- [ ] **Record:** **REC** again. On an empty pattern: amber, a count-in, then red for one pass, then back to blue with
+  your part looping. **REC** on a pattern with notes: red at once, **REC** again to stop.
+- [ ] **Keep what you played:** in KEYS, play a phrase with the band, then hold **SAVE** and press **REC**.
+- [ ] **Throw from the keys:** in KEYS, playing, tap **FX** and keep playing: what you play goes to the echo until the
+  end of the bar, then stops by itself. Tap **FX** twice quickly: to the end of the loop. Is FX the right button for
+  it under your hand?
+- [ ] **Leaving:** **SEQ** (the steps again) or **HOME** (the desk).
+- [ ] **Loop the song:** **HOME + LFO** until the header shows **LOOP**. The song goes round.
+- [ ] **Loop one part:** with markers on the song (ARRANGE, the black keys), **HOME + LFO** to **SECT** while it plays:
+  that part goes round. **HOME + LFO** back to LOOP: it plays on. With no song recorded, SONG OFF is the plain loop:
+  every channel's pattern, round and round.
+
 ## What these results decide (the owner's list)
 
 | Decision | Waits on | Roadmap |

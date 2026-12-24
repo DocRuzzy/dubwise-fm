@@ -200,7 +200,7 @@ static void arr_keys(uint32_t keys, uint32_t prev)
 static void arr_knob(uint32_t i, int32_t e)
 {
     char t[16];
-    static const char *const MODE[SONG_N] = {"OFF", "ONCE", "LOOP"};
+    static const char *const MODE[SONG_N] = {"OFF", "ONCE", "LOOP", "SECTION"};
     if (i == 3u) {
         arr.scope = (uint8_t)((arr.scope + (e > 0 ? 1 : SCOPE_N - 1)) % SCOPE_N);
         app_say("SCOPE", arr.scope == SCOPE_PATTERNS ? "DESK AND PATTERNS" : "DESK");
@@ -273,7 +273,7 @@ static void arr_draw(int all)
         }
         {                                    /* the song: 32 bars around where it is, captured bars, markers, here */
             int32_t len = ctl_get(P_SONG_LEN), here = (int32_t)song_bar_ui(), first = here - 8, b;
-            static const char *const MODE[SONG_N] = {"OFF", "ONCE", "LOOP"};
+            static const char *const MODE[SONG_N] = {"OFF", "ONCE", "LOOP", "SECTION"};
             char u[24];
             if (first < 0)
                 first = 0;
@@ -310,7 +310,7 @@ static void arr_draw(int all)
     cv_rect(0, 0, 240, 1, C_LINE);
     {
         static const char *const L[4] = {"BAR", "BARS", "SONG", "SCOPE"};
-        static const char *const MODE[SONG_N] = {"OFF", "ONCE", "LOOP"};
+        static const char *const MODE[SONG_N] = {"OFF", "ONCE", "LOOP", "SECTION"};
         uint32_t i;
         for (i = 0; i < 4u; i++) {
             int32_t x = 6 + (int32_t)i * 59;

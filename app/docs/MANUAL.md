@@ -89,6 +89,7 @@ can recover an FM-1 that doesn't start, too. For details, see felucca-bsp's `too
 | PLAY | Start and stop (when you let go). Starting counts from bar 1. Stopping makes anything waiting happen at once; the echo and spring ring on. **Tap PLAY again within 0.4 s of a stop for TAILS OFF:** the echo and spring fade out in 20 ms and are emptied, without starting (a tap after that starts as usual). Hold PLAY while you press a white key to make that change now instead of on the line. |
 | SELECT · BIG KNOB | The Big Knob: a steep high-pass filter in steps, like King Tubby's: OFF, 70, 100, 150, 250, 500 Hz, 1, 2, 3, 5, 7.5 kHz. Each click jumps straight to the next step, which is part of its sound. Sweep it up to make the mix "evaporate", snap it back on the one. On the whole mix, or only the echo's return (SETUP). For finer steps between those, SETUP's BIG KNOB STEPS: 20 or 40. **Press SEL** (the button) to make it a low-pass instead (as the Altec 9068B, the high-pass's sibling): the same clicks, from 10 kHz at the first step down to 250 Hz at the last, so turning it up muffles the mix as if behind a wall; press again for the high-pass. |
 | HOME + SELECT | Tempo, 1 BPM a click. |
+| HOME + LFO | The song's mode, a step each press: OFF (the patterns loop), ONCE, LOOP, SECTION (this part of the song loops). The header shows it. |
 | HOME + SEQ, tapped | Tap tempo: from the second tap, the average of the last four gaps (a pause over 2 s starts again). Refused while MIDI clock in has the tempo. |
 | Any button, held a second on its own | Its help card for this page. It stays when you let go, and the next press (which does nothing else) or 12 s puts the page back. A combo you hold while thinking still works: a knob or key pressed with the button held closes the card and does its job. |
 | ALGORITHM | Moves the focus between the channels. |
@@ -239,10 +240,25 @@ while a launch waits for its line.
 The STEPS page edits the pattern you launched, at once, while the one playing carries on to its line. Every one of
 these is a step of the undo history (HOME + REC).
 
-### Recording live
+### Playing an instrument, and recording it
 
-Press **REC** while playing, and play: the keyboard (bass and lead: all 27 keys, from F in the octave set on the KEY
-page), or the pads.
+On the STEPS page, **REC** steps through three states. The frame round the middle of the screen says which, and its
+top right says what REC and FX do next.
+
+1. **KEYS** (blue frame): the keys play the channel and **nothing is written**, playing or stopped. This is how you
+   just play: the bass and lead on all 27 keys (from F in the octave set on the KEY page), the pads on the others.
+2. **REC again: recording** (amber while it counts you in, red while it records). Playing, as below. Stopped, the
+   notes go in one step after another at a cursor, and PLAY counts a pass in.
+3. **REC again: back to KEYS.** SEQ or HOME leaves the keyboard.
+
+**From the desk in one move:** hold the channel's white key and press REC. Its STEPS page opens in KEYS.
+
+**Throw what you're playing into the echo without leaving the keys: FX.** With the keyboard on, a tap of **FX** throws
+this channel from now to the end of the bar and lets go by itself, so you can get straight back to playing. A second
+tap within half a second makes it the end of the pattern's loop. Held, it lasts as long as you hold it. (Stopped: while
+held.) It is the channel's own throw, so the song's capture records it like one from the desk.
+
+Recording:
 
 - **An empty pattern** waits for the next bar line, with the click counting you in, records one pass of the pattern
   (set its length first: 16 steps is a bar), then loops it and lets you play along. Like an RC-505.
@@ -255,11 +271,11 @@ page), or the pads.
   held each note.
 - **The pads:** on a drum channel, whites 1–4 are the kick, rim, closed hat and open hat, each into its own channel.
   On the skank or organ, whites 1–3 play the chord lane's chord low, middle or high.
-- **Stopped,** REC turns the keyboard on, and notes go in one step after another at a cursor. Press PLAY with it on:
-  a bar of click, then the pass.
+- **Stopped,** recording puts notes in one step after another at a cursor. Press PLAY with it on: a bar of click,
+  then the pass.
 - **SEQ** leaves the keyboard. A pass is one step of the undo history: HOME + REC takes the whole pass back.
-- **Keep what you just played (capture).** With the keyboard playing along and no pass recording (REC to start a
-  pass, REC again to stop it: the keyboard plays on), the FM-1 still keeps your notes. Played something you like?
+- **Keep what you just played (capture).** With the keyboard playing along in KEYS (no pass recording), the FM-1 still
+  keeps your notes. Played something you like?
   **Hold SAVE and press REC**: the notes of the last pattern's length (up to the end of this bar) go into the pattern,
   each where a pass would have put it, with how hard and how long you played. One step to undo. It keeps the last
   64 notes.
@@ -327,7 +343,7 @@ it.
 | --- | --- |
 | KNOB 1 · BAR | The cursor: the bar a marker goes on while stopped. |
 | KNOB 2 · BARS | The song's length. |
-| KNOB 3 · SONG | OFF (the desk is yours), ONCE or LOOP. |
+| KNOB 3 · SONG | OFF (the desk is yours, and every channel's pattern loops), ONCE (the song through, then stop), LOOP (the song round and round) or SECTION (the song plays, but the section the playhead is in, from its marker to the bar before the next, goes round and round until you choose another mode; then it plays on from there). **HOME + LFO** steps through them from any page, and the header shows 1X, LOOP or SECT while the song is on. |
 | Black keys 1–11 | Put a section marker on the bar playing (stopped: the cursor's bar): INTRO, VERSE, CHORUS, DUB, DROP, BREAK, BRIDGE, BUILD, VOCAL, OUTRO, END. The same key again takes it off. In song mode the runway counts down to the next marker, not the cycle. Hold HOME for the dub-plate words on black 1–4: VERSION, DUBPLATE, SPECIAL, RUB-A-DUB. |
 
 **Motion.** While REC is on, everything your hands do inside a bar is captured too, at the moment you did it: throws,

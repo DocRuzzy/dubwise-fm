@@ -51,6 +51,60 @@ static struct {
     uint64_t done[NCH];                  /* REPLACE: the steps played this pass (kept) */
     int32_t swept[NCH];                  /* REPLACE: the last step position cleared */
 } st = {CH_KICK, 0, -1, TPL_ONE_DROP, -2, 0, 0, 0, {0}, 0, 0, 0, 0, 0, 0, 0, 0, {0}, {0}, {0}, {0}, {0}};
+/* The keyboard's states (the owner, 2026-12-24: "I still don't really understand how to play an instrument, one, without
+ * recording"). REC on the STEPS page steps through them:
+ *   KEYS  the keys play the channel, playing or stopped, and nothing is written (what is played along is still kept for
+ *         a capture, SAVE + REC);
+ *   REC   from KEYS: playing, a pass (counted in on an empty pattern, at once on one with notes); stopped, notes go in
+ *         step by step at the cursor and PLAY counts a pass in (st_wr);
+ *   REC again: KEYS. SEQ or HOME leaves the keyboard. */
+static uint8_t st_wr;                            /* stopped, REC on: the keys write steps at the cursor */
+/* The keyboard's throw (the owner: "a button that throws to echo from wherever I'm at to the end of the bar/loop ...
+ * trigger it and then get back to playing"): FX, with the keyboard on. A tap throws the channel played from now to the
+ * end of the bar, then lets go by itself; a second tap within 400 ms makes it the end of the pattern's loop; held, it
+ * lasts as long as it is held (and at least to the bar's end). Stopped: while held. The throw is the channel's own
+ * (its destination and all), so the song's capture records it like one from the desk. */
+static struct {
+    uint8_t on, held, ch;
+    int32_t until;                               /* the fine tick it lets go at */
+    uint32_t tap_t;
+} kt;
+static void kb_throw_off(void)
+{
+    if (kt.on)
+        ctl_set(P_CH(kt.ch, CHF_THROW), 0);
+    kt.on = 0;
+}
+static int32_t steps_len(void);
+static void kb_throw_press(void)
+{
+    uint32_t now = plat_ms();
+    int32_t f = eng_fine(), bar = (int32_t)PPQ * 4;
+    if (kt.on && now - kt.tap_t < 400u && eng_playing()) {   /* again, quickly: to the end of the loop */
+        pmeta_t m = ctl_meta_get((uint32_t)kt.ch, eng_pat((uint32_t)kt.ch));
+        int32_t len = (m.len ? m.len : 16) * grid_fine(m.grid), org = eng_pat_org((uint32_t)kt.ch);
+        kt.until = org + ((f - org) / len + 1) * len;
+        app_say("THROW", "TO THE LOOP'S END");
+    } else {
+        if (!kt.on) {
+            kt.ch = (uint8_t)st.ch;
+            if (ctl_get(P_CH(kt.ch, CHF_THROW_AMT)) != 127)
+                ctl_set(P_CH(kt.ch, CHF_THROW_AMT), 127);
+            ctl_set(P_CH(kt.ch, CHF_THROW), 1);
+        }
+        kt.on = 1;
+        kt.until = (f / bar + 1) * bar;
+        app_say("THROW", eng_playing() ? "TO THE BAR'S END" : "WHILE HELD");
+    }
+    kt.tap_t = now;
+    kt.held = 1;
+}
+static void kb_throw_release(void) { kt.held = 0; }
+static void kb_throw_tick(void)                  /* every frame */
+{
+    if (kt.on && !kt.held && (!eng_playing() || eng_fine() >= kt.until))
+        kb_throw_off();
+}
 static int32_t st_pend = -1;                     /* an on step pressed: off at its let-go, unless a knob edited it */
 static uint8_t st_knobbed;                       /* (a knob turned while it was held) */
 
@@ -477,29 +531,34 @@ static void kb_off(void)
         st.held[k] = -1;
     st.kb = 0;
     st.rec = st.armed = 0;
+    st_wr = 0;
+    kt.held = 0;
+    kb_throw_off();
 }
 
 static void steps_rec(void)             /* REC: the keyboard and live recording */
 {
-    if (!eng_playing()) {                /* stopped: the keyboard at a cursor (and PLAY counts in a pass) */
-        if (st.kb) {
-            kb_off();
-            app_say("KEYBOARD", "OFF");
-            return;
-        }
+    if (!st.kb) {                        /* the steps -> KEYS: the keys play, nothing is written */
         st.kb = 1;
+        st_wr = 0;
         st.cur = st.last >= 0 ? st.last : 0;
-        st.was_playing = 0;
-        app_say("KEYBOARD", "ON: PLAY COUNTS IN");
+        st.was_playing = (uint8_t)eng_playing();
+        app_say("KEYS", "PLAY: REC RECORDS");
         return;
     }
-    if (st.rec || st.armed) {            /* a pass ended by hand: the keyboard plays on */
+    if (st.rec || st.armed || st_wr) {   /* recording -> KEYS: the keyboard plays on */
         st.rec = st.armed = 0;
-        app_say("REC", "OFF: REC AGAIN ADDS");
+        st_wr = 0;
+        app_say("KEYS", "REC OFF: REC AGAIN ADDS");
         return;
     }
-    st.kb = 1;
-    st.was_playing = 1;
+    if (!eng_playing()) {                /* KEYS -> REC, stopped: step by step at the cursor; PLAY counts a pass in */
+        st_wr = 1;
+        st.was_playing = 0;
+        app_say("REC", "STEP BY STEP: PLAY COUNTS IN");
+        return;
+    }
+    st.was_playing = 1;                  /* KEYS -> REC, playing: a pass */
     rec_start(pat_empty((uint32_t)st.ch, eng_pat((uint32_t)st.ch)));
 }
 
@@ -637,7 +696,9 @@ static void kb_keys(uint32_t keys, uint32_t prev)   /* the keyboard: play, and r
                 st.held_t[k] = tt;
                 continue;
             }
-            {                                    /* stopped: at the cursor, which moves on */
+            if (!st_wr)
+                continue;                        /* (KEYS: played, not written) */
+            {                                    /* stopped, REC on: at the cursor, which moves on */
                 step_t s;
                 int32_t len = pat_len(ch);
                 idx = st.cur % len;
@@ -727,14 +788,19 @@ static void rec_tick(void)               /* every frame: the pass's line, its en
 {
     int32_t f = eng_fine();
     uint32_t want = 0;
+    kb_throw_tick();
     if (!eng_playing()) {
         if (st.rec || st.armed)
             st.rec = st.armed = 0;
         st.was_playing = 0;
     } else {
-        if (st.kb && !st.was_playing) {  /* PLAY with the keyboard on: a bar's count-in, then the pass */
+        if (st.kb && !st.was_playing) {  /* PLAY with REC on (stopped, step by step): a bar's count-in, then the
+                                          * pass; in KEYS it just plays */
             st.was_playing = 1;
-            rec_start(1);
+            if (st_wr) {
+                st_wr = 0;
+                rec_start(1);
+            }
         }
         if (st.armed && f >= st.rec_from) {
             st.armed = 0;
@@ -742,7 +808,7 @@ static void rec_tick(void)               /* every frame: the pass's line, its en
             app_say("RECORDING", "");
         }
         if (st.rec && st.first && f >= st.rec_end) {
-            st.rec = 0;
+            st.rec = 0;                  /* (-> KEYS) */
             app_say("LOOP RECORDED", "REC AGAIN ADDS");
         }
         if (st.rec && ctl_get(P_REC_MODE) == REC_REPLACE) {   /* what the playhead passes, cleared (not this pass's) */
@@ -1029,7 +1095,7 @@ static uint32_t steps_lights(uint32_t *dim)   /* the keys: steps on bright, off 
 static uint32_t steps_sig(void)          /* changes whenever the grid would */
 {
     uint32_t h = (uint32_t)st.ch * 7u + st.page * 131u + (uint32_t)(steps_held() + 2) * 7919u + st.rec * 13u
-                 + st.armed * 17u + st.kb * 19u
+                 + st.armed * 17u + st.kb * 19u + st_wr * 23u + kt.on * 29u
                  + (st.armed && eng_playing() ? (uint32_t)rec_beats_left() * 6151u : 0u)   /* (11.1: the count-in) */
                  + (st.rec && eng_playing() ? (uint32_t)rec_bar() * 7349u : 0u)
                  + (dub.btn >> B_HOME & 1u) * 104729u, ch, i;
@@ -1078,7 +1144,7 @@ static void steps_draw_centre(void)      /* the channel's page, bigger, with its
     pat_name(st.ch, pat_now(st.ch), t);
     text_cat(t, "  ");
     text_cat(t, GRID_NAME[ctl_meta_now((uint32_t)st.ch).grid]);
-    text_cat(t, st.rec ? "  REC " : st.armed ? "  ARMED " : st.kb ? "  KEYS " : "  STEPS ");
+    text_cat(t, st.rec || st_wr ? "  REC " : st.armed ? "  ARMED " : st.kb ? "  KEYS " : "  STEPS ");
     int_text((int32_t)st.page * 16 + 1, n);
     text_cat(t, n);
     text_cat(t, "-");
@@ -1126,9 +1192,15 @@ static void steps_draw_centre(void)      /* the channel's page, bigger, with its
         if (LVL(s) && s.off)             /* played or nudged off its line: a tick that way */
             cv_rect(x + 6 + s.off * 6 / (grid_fine(ctl_meta_now((uint32_t)st.ch).grid) / 2), 20, 1, 2, C_WHITE);
     }
-    if (st.rec || st.armed) {            /* 11.1: recording, seen at a glance: a frame, red recording, amber waiting;
-                                          * waiting, the beats to the line, big; recording, the pass's bar */
-        uint16_t c = st.rec ? C_RED : C_AMB;
+    if (st.rec || st.armed || st.kb) {   /* 11.1: the state seen at a glance: a frame, blue KEYS (playing, nothing
+                                          * written), amber waiting for the line, red recording; waiting, the beats to
+                                          * the line, big; recording, the pass's bar; and what REC and FX do next */
+        uint16_t c = st.rec || st_wr ? C_RED : st.armed ? C_AMB : RGB(90, 160, 255);
+        if (!(st.armed && eng_playing()) && !(st.rec && eng_playing())) {
+            const char *hint = st_wr ? "REC: BACK TO KEYS" : kt.on ? "THROWING" : "REC: RECORD  FX: THROW";
+            cv_rect(238 - text_w(&FONT_T, hint) - 6, 2, text_w(&FONT_T, hint) + 6, 9, C_BLACK);
+            cv_text(236 - text_w(&FONT_T, hint), 3, &FONT_T, hint, c);
+        }
         cv_rect(0, 0, 240, 2, c);
         cv_rect(0, CENTRE_H - 2, 240, 2, c);
         cv_rect(0, 0, 2, CENTRE_H, c);
