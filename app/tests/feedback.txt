@@ -1,0 +1,55 @@
+# 11.4: more seen. A mute landing flashes its strip (INFO) or lamp (SHOW); a scene recalled (three or more channels
+# changing at once) sweeps a line down the strips; a throw flies from its lamp into the echo, the spring or both
+# (SHOW); the rewind spins the reels back. All drawing, in the main loop.
+wait 600
+listen
+tap PLAY
+wait 1500
+# INFO: the bass's mute lands on the line, its strip flashes
+tapkey w3
+wait 3200
+expect eng.ch4.mute 1
+shot fb-mute.png
+tapkey w3
+wait 3300
+# a scene: stored with four channels muted, recalled: the sweep
+param ch2.mute 1
+param ch3.mute 1
+param ch5.mute 1
+param ch6.mute 1
+wait 100
+tap HOME
+wait 30
+press SAVE
+tapkey w0
+release SAVE
+wait 30
+param ch2.mute 0
+param ch3.mute 0
+param ch5.mute 0
+param ch6.mute 0
+wait 200
+press PLAY
+tapkey w0
+release PLAY
+wait 30
+tap HOME
+wait 60
+shot fb-sweep.png
+expect eng.ch3.mute 1
+# SHOW: the snare thrown to both (its default), the rewind
+tap LFO
+tap LFO
+wait 30
+expect view 2
+key w9 down 120
+wait 300
+shot fb-throw.png
+key w9 up
+press HOME
+tap PLAY
+release HOME
+wait 300
+shot fb-rewind.png
+wait 2000
+tap PLAY

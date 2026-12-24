@@ -74,7 +74,9 @@ static void sc_update(uint32_t now)              /* the scene's state from the e
         sc.crash = 1.0f;                         /* (a sudden jump: the tank struck) */
     sc.spr = k > sc.spr ? k : sc.spr * (1.0f - 3.0f * dt);
     sc.crash *= 1.0f - 4.0f * dt;
-    if (eng_playing() || sc.ech > 0.003f)        /* the reels: a turn a second at full speed, slower slowed */
+    if (now < dub.spin_until)                    /* 11.4: the rewind: the reels spin back, fast */
+        sc.reel -= dt * 4.0f;
+    else if (eng_playing() || sc.ech > 0.003f)   /* the reels: a turn a second at full speed, slower slowed */
         sc.reel += dt * 1.0f / echo_speed_now();
     sc.beacon += dt * 1.5f;
 }
@@ -131,9 +133,30 @@ static void sc_lamps(int32_t y, uint32_t now)    /* a lamp a channel: lit with i
     for (ch = 0; ch < NCH; ch++) {
         int32_t x = 6 + (int32_t)ch * 29;
         int muted = ctl_get(P_CH(ch, CHF_MUTE)) != 0;
-        uint16_t c = now < sc.ring[ch] ? C_WHITE : muted ? RGB(40, 40, 44) : sc_glow(sc.lvl[ch], RGB(90, 120, 90), C_GREEN);
+        uint16_t c = now < sc.ring[ch] || now < dub.flash_until[ch] ? C_WHITE   /* (thrown; 11.4: a mute landing) */
+                     : muted ? RGB(40, 40, 44) : sc_glow(sc.lvl[ch], RGB(90, 120, 90), C_GREEN);
         cv_rect(x, y, 24, 8, c);
         cv_text(x + 1, y + 10, &FONT_T, CH_SHORT[ch], muted ? C_DIM : C_GRAY);
+    }
+}
+
+static void sc_throws(uint32_t now)          /* 11.4: a thrown channel's sound flies from its lamp into the echo, the
+                                                  * spring, or both: four dots along the way, moving */
+{
+    uint32_t ch;
+    for (ch = 0; ch < NCH; ch++) {
+        int32_t dest = ctl_get(P_CH(ch, CHF_THROW_DEST)), x0 = 18 + (int32_t)ch * 29, y0 = 206, j, w;
+        if (now >= sc.ring[ch])
+            continue;
+        for (w = 0; w < 2; w++) {                /* (0: the echo, 1: the spring) */
+            int32_t x1 = 120, y1 = w ? 120 : 84;
+            if ((w == 0 && dest == DEST_SPRING) || (w == 1 && dest == DEST_ECHO))
+                continue;
+            for (j = 0; j < 4; j++) {
+                int32_t f = (int32_t)((now / 8u + (uint32_t)j * 18u) % 72u);   /* (0..71: along the way) */
+                cv_rect(x0 + (x1 - x0) * f / 72 - 1, y0 + (y1 - y0) * f / 72 - 1, 3, 3, w ? C_AMB : C_WHITE);
+            }
+        }
     }
 }
 
@@ -211,6 +234,7 @@ static void sc_show_scene(uint32_t now)          /* the whole screen, drawn in t
         cv_text(236 - text_w(&FONT_T, t), 4, &FONT_T, t, r.on ? C_AMB : C_GRAY);
     }
     sc_lamps(208, now);
+    sc_throws(now);
     sc_overlay(140, now);
 }
 

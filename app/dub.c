@@ -134,6 +134,9 @@ static struct {
     uint8_t sound;                       /* the SOUND view: 0 off, else its bank (1, 2) */
     uint8_t page, page_drawn;            /* PAGE_DUB, PAGE_STEPS; the one on the screen */
     uint32_t one_until;                  /* the ONE flash, until then */
+    uint8_t fb_init, mute_seen[NCH];     /* 11.4: the mutes and levels last seen, to see one land or a scene sweep */
+    int16_t lvl_seen[NCH];
+    uint32_t flash_until[NCH], sweep_t, spin_until;   /* a strip's flash; a scene's sweep began; the rewind's spin */
     uint32_t rw_bar, rw_beat;            /* the runway's bar and beat last seen (bar x 4 + beat + 1; 0 none) */
     uint8_t border, border_drawn;        /* the screen's border: 0 off, 1 amber (a last-bar beat), 2 green (ONE) */
     uint32_t border_until, keys_until;   /* the pulse's end; the keys' flash's end */
@@ -710,6 +713,7 @@ static void button_press(uint32_t k)
         static const char *const CALL[3][2] = {{"REWIND", "COME AGAIN"}, {"PULL UP", "SELECTA"}, {"WHEEL UP", ""}};
         static uint8_t call;             /* the selector's calls, in turn */
         ctl_set(P_SPIN, 1);
+        dub.spin_until = plat_ms() + 1500u;      /* 11.4: the scene's reels spin back with it */
         app_say(CALL[call][0], CALL[call][1]);
         call = (uint8_t)((call + 1u) % 3u);
     } else if (k == B_PLAY)
@@ -1672,6 +1676,12 @@ static void draw_strips(void)
             }
             if (cued(ch) && blink)
                 outline(bx - 2, by - 2, bw + 4, bh + 4, C_WHITE);
+            if (plat_ms() < dub.flash_until[ch]) {   /* 11.4: a mute (or unmute) just landed: a white flash */
+                outline(bx - 1, by - 1, bw + 2, bh + 2, C_WHITE);
+                outline(bx - 2, by - 2, bw + 4, bh + 4, C_WHITE);
+            }
+            if (dub.sweep_t && plat_ms() - dub.sweep_t < 350u)   /* 11.4: a scene recalled: a line sweeps down */
+                cv_rect(bx, by + (int32_t)((plat_ms() - dub.sweep_t) * (uint32_t)bh / 350u), bw, 2, C_WHITE);
             cv_text(x + 3, by + bh + 3, &FONT_T, dg, thrown ? C_HI : C_DIM);   /* the throw's destination */
             if (soloed)
                 cv_text(x + 19, by + bh + 3, &FONT_T, "S", C_AMB);
@@ -1946,6 +1956,29 @@ void dub_draw(void)
         app_say("TIER", tier_name(dub.tier_seen));
     }
     runway_track(now);
+    {                                    /* 11.4: a mute landing flashes its strip; three or more levels or mutes
+                                          * changing at once (a scene recalled, a slot) sweep them all */
+        uint32_t ch, changed = 0, active = 0;
+        for (ch = 0; ch < NCH; ch++) {
+            uint8_t m = (uint8_t)(eng_param(P_CH(ch, CHF_MUTE)) != 0);
+            int16_t l = (int16_t)eng_param(P_CH(ch, CHF_LEVEL));
+            if (dub.fb_init && m != dub.mute_seen[ch]) {
+                dub.flash_until[ch] = now + 250u;
+                changed++;
+            } else if (dub.fb_init && l != dub.lvl_seen[ch])
+                changed++;
+            dub.mute_seen[ch] = m;
+            dub.lvl_seen[ch] = l;
+            active |= now < dub.flash_until[ch];
+        }
+        dub.fb_init = 1;
+        if (changed >= 3u)
+            dub.sweep_t = now ? now : 1u;
+        if (dub.sweep_t && now - dub.sweep_t >= 350u)
+            dub.sweep_t = 0;
+        if (active || dub.sweep_t || changed)
+            dub.dirty_strips = 1;
+    }
     if (dub.border && now >= dub.border_until)
         dub.border = 0;
     border_draw(0);
