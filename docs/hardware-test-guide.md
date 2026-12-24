@@ -1,6 +1,6 @@
 # Dubwise FM: the hardware test, step by step
 
-**For v0.8 (2026-12-24).** This is the hardware test list (`hardware-test-list.md`) with the button presses written
+**For v0.8 and v0.9 (2026-12-24).** This is the hardware test list (`hardware-test-list.md`) with the button presses written
 out. Work through it with the FM-1 in front of you, tick the boxes, and write readings in the tables. Sections 1â€“7 are
 the first session's checks, updated; **section 8 is everything new since v0.4.2** (v0.5: the second core, long echoes, the
 centre notch, SYNARE; v0.8: the record riddims, recording a channel, capture, the screen modes, the sirens on the beat). The owner's first readings, on
@@ -461,6 +461,21 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** â
 - [ ] Siren B (Black 7) sweeps **from the beat**. Try 1/8 and 1 BAR.
 - [ ] **FREE** brings back RATE's own speed.
 - [ ] Should the phaser's rate sync to the beat too?
+
+### New in v0.9
+
+- [ ] **DROPOUTS and SILENT** (the PERF page): section 2's "which changes drop out" (2E step 5). This is the reading
+  that matters most in v0.9.
+- [ ] **FOUR FLOOR:** on the STEPS page (**SEQ**), **KNOB 4** one click past UK STEPPERS: a kick on every beat, a clap
+  on 2 and 4, chord stabs. Does the desk (mutes, throws, the Big Knob) make sense over it?
+- [ ] **Your one-shots in a pattern:** **SEQ**, then **Black 8** (the VOX channel's steps). Tap **White 1**: a step.
+  Play: the one-shot sounds on the one. With the step held (or just touched), **KNOB 2** picks SHOT 1, 2 or 3.
+- [ ] **The percussion kit:** on the same page keep turning **KNOB 2** past SHOT 3: NYA BASS, FUNDE, REPEATER, CONGA,
+  SLAP, BONGO, SHAKER, TAMBOURINE, COWBELL, WOODBLOCK, CLAVE. Put a few on different steps. **By ear, each one:** like
+  the instrument? Too loud, too quiet, too long, too short, too high, too low? (They are set by the numbers so far;
+  your notes, or recordings of the real ones, are what tune them.)
+- [ ] **A roll on it:** hold **ENV** and tap a lit step: FLAM, then X2, X3, X4.
+- [ ] The sirens and the one-shots on the black keys still play over the kit.
 
 Notes:
 
