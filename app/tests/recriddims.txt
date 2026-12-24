@@ -1,0 +1,43 @@
+# 10.7: the records' riddims (sloop-DUB's bank, generated: app/engine/riddim_rec.h; credits docs/riddims-records.md),
+# on the STEPS page's KNOB 4 after SATTA. A record riddim writes its drums, bass line, skank's and organ's rhythm (and
+# a melody where it has one) and sets the chord lane to its chords, so the skank and organ play its changes.
+wait 600
+listen
+tap SEQ
+wait 30
+# REAL ROCK (Studio One, 1968): 8 built-in riddims, then the records' 30th
+turn K4 37
+wait 30
+said RIDDIM REAL ROCK
+expect step1_1 2
+expect step1_5 2
+expect step1_13 2
+expect step1_9 0
+expect note4_5 34
+expect note4_8 34
+expect note4_9 41
+expect note4_16 41
+expect step5_3 2
+expect step5_4 0
+expect ui.chord.len 1
+expect ui.chord1 1
+# SLENG TENG (Jammy's, 1985), the last: in D
+turn K4 45
+wait 30
+said RIDDIM SLENG TENG
+expect note4_1 37
+expect note4_2 38
+expect note4_13 43
+expect ui.chord1 17
+# past the end, the list goes round to ONE DROP
+turn K4 1
+wait 30
+said RIDDIM ONE DROP
+# it plays: the Sleng Teng bass from its first step
+turn K4 -1
+wait 30
+tap HOME
+tap PLAY
+wait 3300
+expect eng_step4_1 2
+tap PLAY

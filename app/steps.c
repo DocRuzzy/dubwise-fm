@@ -833,9 +833,16 @@ static void steps_knob(uint32_t i, int32_t e)
         note_text(st.ch, STEP_NOTE(s), t);
         app_say("NOTE", t);
     } else if (i == 3u) {                /* a template: the drums and the bass, on the next bar line */
+        uint8_t lane[8];
+        int nl;
         st.tpl = (st.tpl + e % TPL_N + TPL_N) % TPL_N;
-        ctl_template(st.tpl, (1u << CH_KICK) | (1u << CH_SNARE) | (1u << CH_HATS) | (1u << CH_BASS)
-                                 | (1u << CH_SKANK) | (1u << CH_ORGAN), 4u);
+        ctl_template(st.tpl, template_chans(st.tpl), 4u);   /* (10.7: a record riddim's lead too, where it has one) */
+        if ((nl = template_lane(st.tpl, lane)) > 0) {   /* 10.7: its chords, so the skank and organ play its changes */
+            int i;
+            for (i = 0; i < nl; i++)
+                ctl_set(P_CHORD0 + (uint32_t)i, lane[i]);
+            ctl_set(P_CHORD_LEN, nl);
+        }
         set_dirty = 1;
         app_say("RIDDIM", roots_name(template_name(st.tpl)));
     }

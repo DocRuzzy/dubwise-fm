@@ -208,7 +208,7 @@ channel you're editing, bigger, with its notes.
 | KNOB 1 · LEN | The pattern's length, 1 to 64 steps. Hold HOME: its GRID instead, 1/8, 1/8T, 1/16, 1/16T (triplets) or 1/32. |
 | KNOB 2 · NOTE | The note of the step you hold, or the last one you touched: a semitone a click. On the hats, closed or open. |
 | KNOB 3 · SWING | The pattern's swing, 50 % (straight) to 75 %: every other step later. Hold a step: NUDGE it off its line instead, a tick (about 3 ms) a click, up to half a step either way. A step off its line shows a small mark. |
-| KNOB 4 · RIDDIM | Load a riddim into the drums and bass: ONE DROP, ROCKERS, STEPPERS, FLYERS or UK STEPPERS, then three bass lines from the records: NILE, ZION and SATTA (below). It lands on the next bar line, and then it's just steps you can change. Hold a step: its GATE instead, how long the bass or lead note holds (AUTO: a step for the bass, two for the lead). |
+| KNOB 4 · RIDDIM | Load a riddim into the drums and bass: ONE DROP, ROCKERS, STEPPERS, FLYERS or UK STEPPERS, then three bass lines from the records: NILE, ZION and SATTA, then seventy-five riddims from the records, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG and the rest (below). It lands on the next bar line, and then it's just steps you can change. Hold a step: its GATE instead, how long the bass or lead note holds (AUTO: a step for the bass, two for the lead). |
 | REC | The keyboard and live recording: see below. |
 
 ### Four patterns a channel (the session)
@@ -274,6 +274,13 @@ the originals, they're why these are here:
 They were measured from the records by Santiago Beguería for DUB-1 (sbegueria/fm1-dub, GPL-3.0), not taken from any
 recording: a few notes of each bass line, as a study. They may be a semitone out here and there; if you know the record
 better, tell us.
+
+**Seventy-five riddims from the records.** After SATTA comes the bank of sloop-DUB (altessproduction, GPL-3.0): the
+riddims of *The Riddim Real Book (Tab)* and a "RIDDIM MIDI" pack, from African Beat and Real Rock to Stalag, Satta
+Massagana, Fisherman and Sleng Teng. Each one loads its drums, its bass line (up to four bars), the skank's and organ's
+rhythm, a melody where it has one, and **its chords into the chord lane**, so the skank and organ play the riddim's
+changes in its own key (see them on the KEY page's second bank). The full list, with each record's label and year:
+`docs/riddims-records.md` in the repository. They're transcriptions, not the records: listen to the originals.
 
 ## 3e. ARRANGE (HOME, then HOME again): scenes
 

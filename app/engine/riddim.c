@@ -3,11 +3,23 @@
 /* riddim.h. The templates are the mastery guide's D1 grids, 16 steps (one bar of 4/4, "1" = step 1). */
 #include "riddim.h"
 
+#if DW_RECORD_RIDDIMS
+#define RIDDIM_REC_TABLES                        /* (10.7: the records' riddims, generated) */
+#include "riddim_rec.h"
+
+static const rec_t *rec_of(int32_t t)            /* 10.7: a record riddim, 0 for the built-in ones */
+{
+    return t >= TPL_REC0 && t < TPL_N ? &REC[t - TPL_REC0] : 0;
+}
+#else
+static const rec_t *rec_of(int32_t t) { (void)t; return 0; }   /* (taken out: none) */
+#endif
+
 const char *template_name(int32_t t)
 {
-    static const char *const N[TPL_N] = {"ONE DROP", "ROCKERS", "STEPPERS", "FLYERS", "UK STEPPERS", "NILE", "ZION",
-                                         "SATTA"};
-    return t >= 0 && t < TPL_N ? N[t] : "";
+    static const char *const N[TPL_REC0] = {"ONE DROP", "ROCKERS", "STEPPERS", "FLYERS", "UK STEPPERS", "NILE", "ZION",
+                                            "SATTA"};
+    return rec_of(t) ? rec_of(t)->name : t >= 0 && t < TPL_REC0 ? N[t] : "";
 }
 
 int8_t default_note(uint32_t ch)
@@ -54,7 +66,7 @@ static const int8_t SATTA[64] = {                /* Augustus Pablo, "Satta" (his
 static const char SKANK[] = "....x.......x...";
 static const char BUBBLE[] = "..lh..lh..lh..lh";
 
-static const tpl_t TPL[TPL_N] = {
+static const tpl_t TPL[TPL_REC0] = {
     /* one drop: kick and cross-stick on beat 3 only; hats in eighths */
     {"........X.......", "........X.......", "x.x.x.x.x.x.x.x.",
      {0, 0, 33, 33, 0, 0, 36, 0, 0, 0, 40, 38, 0, 0, 36, 0}, 0, 0},
@@ -80,8 +92,76 @@ static const tpl_t TPL[TPL_N] = {
 
 uint32_t template_len(int32_t t, uint32_t ch)
 {
-    const tpl_t *p = &TPL[t >= 0 && t < TPL_N ? t : 0];
+    const rec_t *r = rec_of(t);
+    const tpl_t *p = &TPL[t >= 0 && t < TPL_REC0 ? t : 0];
+    if (r)                                       /* 10.7: each part its own bars */
+        return ch == CH_KICK || ch == CH_SNARE || ch == CH_HATS ? r->dbars * 16u
+               : ch == CH_BASS ? r->bbars * 16u
+               : ch == CH_SKANK ? (r->sbars ? r->sbars : 1u) * 16u
+               : ch == CH_ORGAN ? (r->obars ? r->obars : 1u) * 16u
+               : ch == CH_LEAD && r->lbars ? r->lbars * 16u : 0u;
     return ch == CH_BASS && p->riff ? p->bars * 16u : 0u;
+}
+
+uint32_t template_chans(int32_t t)
+{
+    const rec_t *r = rec_of(t);
+    uint32_t m = (1u << CH_KICK) | (1u << CH_SNARE) | (1u << CH_HATS) | (1u << CH_BASS) | (1u << CH_SKANK)
+                 | (1u << CH_ORGAN);
+    return r && r->lbars ? m | (1u << CH_LEAD) : m;
+}
+
+int template_lane(int32_t t, uint8_t *codes)
+{
+    const rec_t *r = rec_of(t);
+    uint32_t i;
+    if (!r)
+        return 0;
+    for (i = 0; i < r->lane_n && i < 8u; i++)
+        codes[i] = r->lane[i];
+    return (int)r->lane_n;
+}
+
+static int bit(const uint32_t *w, uint32_t i) { return (int)(w[(i >> 5) & 1u] >> (i & 31u) & 1u); }
+
+static void rec_fill(const rec_t *r, uint32_t ch, step_t *dst)   /* 10.7: a record riddim's part, its bars over and over */
+{
+    uint32_t i;
+    for (i = 0; i < NSTEPS; i++) {
+        uint32_t d = i % (r->dbars * 16u), b = i % (r->bbars * 16u);
+        dst[i].lvl = LVL_OFF;
+        dst[i].note = default_note(ch);
+        dst[i].off = 0;
+        dst[i].gate = 0;
+        if (ch == CH_KICK && bit(r->kick, d))
+            dst[i].lvl = LVL_NORMAL;
+        else if (ch == CH_SNARE && bit(r->rim, d))
+            dst[i].lvl = LVL_NORMAL;
+        else if (ch == CH_HATS) {
+            if (bit(r->hato, d)) {
+                dst[i].lvl = LVL_NORMAL;
+                dst[i].note = 46;
+            } else if (bit(r->hatc, d)) {
+                dst[i].lvl = LVL_NORMAL;
+                dst[i].note = 42;
+            } else if (bit(r->hatg, d)) {
+                dst[i].lvl = LVL_GHOST;
+                dst[i].note = 42;
+            }
+        } else if (ch == CH_BASS && r->bass[b]) {
+            dst[i].lvl = LVL_NORMAL;
+            dst[i].note = r->bass[b];
+        } else if (ch == CH_SKANK) {             /* its rhythm, or the reggae one (2 and 4) */
+            if (r->sbars ? bit(r->skank, i % (r->sbars * 16u)) : SKANK[i % 16u] == 'x')
+                dst[i].lvl = LVL_NORMAL;
+        } else if (ch == CH_ORGAN && r->obars && bit(r->organ, i % (r->obars * 16u))) {
+            dst[i].lvl = LVL_NORMAL;
+            dst[i].note = VOICING_LO;
+        } else if (ch == CH_LEAD && r->lbars && r->lead[i % (r->lbars * 16u)]) {
+            dst[i].lvl = LVL_NORMAL;
+            dst[i].note = r->lead[i % (r->lbars * 16u)];
+        }
+    }
 }
 
 static uint8_t lvl_of(char c)
@@ -92,7 +172,11 @@ static uint8_t lvl_of(char c)
 void template_fill(int32_t t, uint32_t ch, step_t *dst)
 {
     uint32_t i;
-    const tpl_t *p = &TPL[t >= 0 && t < TPL_N ? t : 0];
+    const tpl_t *p = &TPL[t >= 0 && t < TPL_REC0 ? t : 0];
+    if (rec_of(t)) {
+        rec_fill(rec_of(t), ch, dst);
+        return;
+    }
     for (i = 0; i < NSTEPS; i++) {
         uint32_t k = i % 16u;
         dst[i].lvl = LVL_OFF;
