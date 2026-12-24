@@ -16,6 +16,10 @@ void fxv_off(int32_t which);
 void fxv_shot(uint32_t k, uint32_t vel);         /* one-shot k (0..2), from the top (main loop or render) */
 void fxv_shot_dir(uint32_t k, uint32_t vel, int rev);   /* rev: backwards, its end first (P3.3) */
 const char *fxv_shot_name(uint32_t k);
+void fxv_perc(uint32_t k, uint32_t vel);         /* 8.2: the percussion kit's instrument k (0..FXV_NPERC-1), struck (the render's side) */
+void fxv_tier(int seven);                        /* (Seven-inch: one hit at a time) */
+#define FXV_NPERC 11u
+#define FXV_PERC_NOTE0 16                        /* a step's note on channel 8: 1..3 the one-shots, 16.. the kit */
 uint32_t fxv_shot_len(uint32_t k);               /* its bytes (22,050 a second) */
 /* the owner's one-shots (5.14): 1.5 s in all at 22,050 Hz, mu-law, split any way between the three. Main loop */
 #define FXV_SHOT_MAX 33075u

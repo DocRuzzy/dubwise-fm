@@ -28,14 +28,14 @@ expect ui.v8.steps 1
 # KNOB 2: which one-shot
 turn K2 1
 wait 30
-said NOTE S2
+said NOTE SHOT 2
 expect note8_1 2
 turn K2 1
 wait 30
-said NOTE S3
-turn K2 1
+said NOTE SHOT 3
+turn K2 -2
 wait 30
-said NOTE S1
+said NOTE SHOT 1
 expect note8_1 1
 # a second step takes the last one touched
 turn K2 1

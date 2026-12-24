@@ -120,7 +120,15 @@ static void trig(uint32_t ch, int32_t note, uint32_t vel)   /* a voice struck: a
 {
     if (ch == CH_VOX) {                          /* 8.3: channel 8's steps: a one-shot (the step's note 1..3), in time
                                                   * from the pattern; VX_STEPS 0 (an older save): silent, as before */
-        if (!ev[P_VOICE(CH_VOX, VX_STEPS)] || note < 1 || note > (int32_t)FXV_NSHOTS)
+        if (!ev[P_VOICE(CH_VOX, VX_STEPS)])
+            return;
+        if (note >= FXV_PERC_NOTE0 && note < FXV_PERC_NOTE0 + (int32_t)FXV_NPERC) {   /* 8.2: the percussion kit */
+            evlog_ev(1, ch, note | (int32_t)vel << 8);
+            trig_n[ch]++;
+            fxv_perc((uint32_t)(note - FXV_PERC_NOTE0), vel);
+            return;
+        }
+        if (note < 1 || note > (int32_t)FXV_NSHOTS)
             return;
         evlog_ev(6, (uint32_t)(16 + note - 1), (int32_t)vel);
         trig_n[ch]++;
@@ -825,6 +833,7 @@ static void bus_update(void)                     /* the echo's and the voices' s
     voices_config(ev, tier_now);
     chordv_config(ev, tier_now, shed_left != 0);
     fxv_config(ev);
+    fxv_tier(tier_now >= TIER_SEVEN);            /* (8.2: the kit one hit at a time on Seven-inch) */
     {                                            /* the spring: its decay as loop feedback (~40 ms a pass), damping */
         spring_cfg_t sc;
         float t60 = 0.5f + 5.5f * (float)ev[P_SPRING_DECAY] * (1.0f / 127.0f);
