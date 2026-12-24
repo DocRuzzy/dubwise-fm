@@ -15,6 +15,7 @@
 #include "engine/motion.h"
 #include "engine/chordv.h"                  /* (the B-3's tables, built in the main loop: 5.15) */
 #include "engine/chaneq.h"                  /* (8.1: the STRIP bank's frequency in Hz) */
+#include "engine/phaser.h"                  /* (tests: phaser_lfo) */
 #include "engine/lpc.h"                     /* (the deejay voice's names: 6.6) */
 #include "engine/params.c"                  /* (GPL-3.0-only: the parameters and the main loop's side of them) */
 #include "engine/control.c"
@@ -88,7 +89,7 @@ enum { KCOL_OFF, KCOL_WHITE, KCOL_RED, KCOL_ORANGE, KCOL_YELLOW, KCOL_GREEN, KCO
 #define NSET1_FX 29u                             /* the old record's FX bytes: SET_FX's first 29, in this order */
 typedef char kc_fits[NSET_FX >= NSET1_FX ? 1 : -1];
 /* settings added after the old record (9.H4): any parameter id, appended here */
-static const uint16_t SET_MORE[] = {P_BK_RES, P_DICE_LINE};
+static const uint16_t SET_MORE[] = {P_BK_RES, P_DICE_LINE, P_PH_SYNC, P_SIMPLE};
 #define NSET_MORE (sizeof SET_MORE / sizeof SET_MORE[0])
 static const uint8_t KC_DEF[KC_N] = {KCOL_RED, KCOL_YELLOW, KCOL_OFF, KCOL_WHITE, KCOL_ORANGE, KCOL_BLUE, KCOL_GREEN};
 static uint16_t scenes_dirty;            /* (arrange.c sets the bits; saved and cleared by SAVE) */
@@ -1112,6 +1113,14 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "siren_beat_err")) {   /* 11.5: SYNC 1/4: the sirens' wobble against the beat, thousandths
                                                 * of a turn apart (a block's lead or lag at most) */
         float b = (float)(eng_fine() % (int32_t)PPQ) / (float)PPQ, d = fxv_lfo() - b;
+        d -= (float)(int32_t)d;
+        if (d < 0.0f)
+            d += 1.0f;
+        *got = (int)(1000.0f * (d > 0.5f ? 1.0f - d : d) + 0.5f);
+    }
+    else if (!strcmp(what, "phaser_beat_err")) {   /* the phaser's SYNC 1/4: its sweep against the beat, thousandths of
+                                                 * a turn apart (as siren_beat_err) */
+        float b = (float)(eng_fine() % (int32_t)PPQ) / (float)PPQ, d = phaser_lfo() - b;
         d -= (float)(int32_t)d;
         if (d < 0.0f)
             d += 1.0f;

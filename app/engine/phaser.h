@@ -12,6 +12,7 @@ typedef struct {
     int square;
     int mode;                                    /* PHM_* (P3.2: the dual Bi-Phase) */
     float rate2;                                 /* phaser B's, Hz (cascade) */
+    float sync_beats;                            /* the sweep's period in beats (0: free, at rate); phaser A's */
 } phaser_cfg_t;
 
 typedef struct {
@@ -26,3 +27,6 @@ void phaser_run(float *l, float *r, uint32_t n);
  * reversed. STEREO needs two sides (the echo's return); given one, or on the mix (the dry path stays mono), the
  * engine asks for CASCADE. */
 void phaser_reset(void);
+float phaser_lfo(void);
+void phaser_clock(float beat, float beats_per_sample, int playing);   /* the transport at the segment's start, before
+                                                  * phaser_run: a synced sweep takes its phase from it */

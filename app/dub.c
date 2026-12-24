@@ -623,8 +623,25 @@ static void spring_add_tick(void);       /* (below, 9.15: black 1's pressure to 
 static uint32_t held_mutes(void);        /* (below, 8.1: every mute key held, a bit a channel) */
 static void hold_edits(uint32_t m);      /* (the held keys for editing: their mutes as they were) */
 static void chfilt_off(uint32_t m);      /* (8.1: the held channels' filters out) */
+/* 9.H3: the SIMPLE desk (SETUP: SIMPLE). The DUB page as a first-timer needs it: the white keys mute and throw, the
+ * black keys play, KNOB 1-4 and the Big Knob turn, PLAY plays, SAVE saves, LFO changes the screen. The buttons that
+ * lead away (SEQ, ARP, EDIT, FX, ENV, REC, OCT-, OCT+, HOME and its chords) and the ALGORITHM and PRESET knobs are
+ * asleep and say so. GLO still opens SETUP, where it is turned off; there, everything works as ever */
+static int simple_on(void) { return ctl_get(P_SIMPLE) && dub.page == PAGE_DUB; }
+static int simple_asleep(uint32_t k)
+{
+    return simple_on() && (k == B_SEQ || k == B_ARP || k == B_EDIT || k == B_FX || k == B_ENV || k == B_REC
+                           || k == B_OCTDN || k == B_OCTUP || k == B_HOME);
+}
+static uint32_t simple_ate;                      /* the buttons whose press SIMPLE swallowed (their release too) */
+
 static void button_press(uint32_t k)
 {
+    if (simple_asleep(k)) {
+        simple_ate |= 1u << k;
+        app_say("SIMPLE", "GLO: SETUP TURNS IT OFF");
+        return;
+    }
     if ((k == B_OCTDN || k == B_OCTUP) && dub.page == PAGE_STEPS)
         steps_oct(k == B_OCTUP ? 1 : -1);   /* the STEPS page: its page of 16 */
     else if (k == B_OCTDN && !fill_latch_now())
@@ -778,6 +795,10 @@ static void button_press(uint32_t k)
 
 static void button_release(uint32_t k)
 {
+    if (simple_ate >> k & 1u) {                  /* (9.H3: asleep when pressed) */
+        simple_ate &= ~(1u << k);
+        return;
+    }
     if (k == B_PLAY && ctl_get(P_SPIN))
         ctl_set(P_SPIN, 0);
     if (k == B_OCTUP)
@@ -1175,6 +1196,10 @@ static void knob(uint32_t i, int32_t e)  /* K1-K4 */
 static void encoder(uint32_t k, int32_t e)
 {
     char t[16];
+    if (simple_on() && (k == EN_ALGO || k == EN_PRESET)) {   /* 9.H3: asleep */
+        app_say("SIMPLE", "GLO: SETUP TURNS IT OFF");
+        return;
+    }
     dub.turns[k] += e;
     if (k == EN_SELECT && (dub.btn >> B_HOME & 1u)) {   /* HOME + SELECT: tempo */
         dub.home_used = 1;

@@ -123,11 +123,16 @@ enum {
                                * only; saved in the settings' spare bytes) */
     P_SPEAKER = 0x034,        /* 6.2: OUT_LINE, OUT_SPEAKER (BASS+: the lows heard through their harmonics on the
                                * FM-1's own speaker; saved as the FX bytes, an older save's 0: LINE) */
+    P_PH_SYNC = 0x036,        /* the phaser's sweep on the beat (the owner, 2026-12-24): 0 FREE (RATE), then 4 BARS, 2 BARS,
+                               * 1 BAR, 1/2, 1/4, 1/8, 1/16 (PHS_N). Saved in the settings (DST2) */
+    P_SIMPLE = 0x037,         /* 9.H3: 1, the SIMPLE desk: mutes, throws, the four knobs, the Big Knob and the black keys;
+                               * the pages and their buttons asleep (the UI's; saved in the settings) */
     P_DEV_ECHO_AA = 0x03D,    /* 9.7 (an A/B for the owner's ear): 1, the echo's input through two half-band FIRs (as
                                * the spring's) instead of two one-poles: less fold-back on hat and snare throws */
     P_DEV_LOAD = 0x03E,       /* development: this much % added to the measured load (the guard's host tests) */
     P_DEV_TONES = 0x03F,      /* development: a test tone on every channel (host tests of the mixer) */
 };
+#define PHS_N 8
 enum { QUANT_BEAT, QUANT_1, QUANT_2, QUANT_4, QUANT_8, QUANT_16, QUANT_32, QUANT_CYCLE, QUANT_N };
 enum { CYCLE_8, CYCLE_16, CYCLE_32, CYCLE_64, CYCLE_N };
 enum { RUNWAY_1, RUNWAY_2, RUNWAY_4, RUNWAY_8, RUNWAY_N };

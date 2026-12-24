@@ -476,6 +476,14 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** â
   your notes, or recordings of the real ones, are what tune them.)
 - [ ] **A roll on it:** hold **ENV** and tap a lit step: FLAM, then X2, X3, X4.
 - [ ] The sirens and the one-shots on the black keys still play over the kit.
+- [ ] **SIMPLE:** **GLO**, **KNOB 1** left to **SIMPLE** (just above SAVE TO SLOT), **KNOB 2** one click: ON. **HOME**.
+  Hand the FM-1 to someone who has never seen it. Mutes, throws, the four knobs, the Big Knob and the black keys
+  work; the other buttons say SIMPLE. Is it the right set? Anything missed, anything that should also sleep?
+  (GLO, the same row, KNOB 2 back: OFF.)
+- [ ] **The phaser on the beat:** **FX** to **PHASER**, KNOB 1 to **MIX**; **FX** to **BI-PHASE**, **KNOB 3 (SYNC)** to
+  **1 BAR**. Playing, the sweep comes round with the bar. Try 1/4.
+- [ ] **Your settings survived the update:** everything you had set in SETUP and on the FX page (and your knob
+  colours) is as you left it after installing v0.9 over v0.8. (The settings are stored a new way from v0.9.)
 
 Notes:
 

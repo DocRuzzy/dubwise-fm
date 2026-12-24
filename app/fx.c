@@ -19,7 +19,7 @@ static const fx_bank_t FX_BANK[] = {
     {"DRIVE", {P_DRIVE_ON, P_DRIVE_AMT, P_DRIVE_MIX, 0}, {"ON", "DRIVE", "BLEND", ""}},
     {"GATE", {P_SGATE_ON, P_SGATE_HOLD, P_SGATE_REL, 0}, {"SPRING GATE", "HOLD", "RELEASE", ""}},
     {"WIDTH", {P_ECHO_WIDTH, P_PH_SHAPE, P_ECHO_PP, 0}, {"ECHO WIDTH", "PH SHAPE", "PING-PONG", ""}},
-    {"BI-PHASE", {P_PH_MODE, P_PH_RATE2, 0, 0}, {"MODE", "RATE 2", "", ""}},
+    {"BI-PHASE", {P_PH_MODE, P_PH_RATE2, P_PH_SYNC, 0}, {"MODE", "RATE 2", "SYNC", ""}},
     {"ECHO TYPE", {P_ECHO_TYPE, 0, 0, 0}, {"TYPE", "", "", ""}},   /* 7.9 */
 };
 #define FX_NBANKS (sizeof FX_BANK / sizeof FX_BANK[0])
@@ -60,6 +60,9 @@ static void fx_value(uint16_t id, char *t)       /* a value as the page shows it
         text_cat(t, v ? "ON" : "OFF");
     } else if (id == P_ECHO_TYPE) {              /* 7.9 */
         text_cat(t, v == ECHO_BBD ? "BBD" : "TAPE");
+    } else if (id == P_PH_SYNC) {                /* the sweep on the beat */
+        static const char *const S[PHS_N] = {"FREE", "4 BARS", "2 BARS", "1 BAR", "1/2", "1/4", "1/8", "1/16"};
+        text_cat(t, S[v & 7]);
     } else if (id == P_PH_SHAPE) {
         text_cat(t, v ? "SQUARE" : "SINE");
     } else if (id == P_PH_RATE || id == P_PH_RATE2) {   /* 0.1 .. 18 Hz */

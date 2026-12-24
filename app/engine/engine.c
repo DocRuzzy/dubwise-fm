@@ -868,6 +868,13 @@ static void bus_update(void)                     /* the echo's and the voices' s
         pc.fb = (float)ev[P_PH_FB] * (0.7f / 127.0f);
         pc.square = ev[P_PH_SHAPE] != 0;
         pc.rate2 = 0.1f * fm_exp2f((float)ev[P_PH_RATE2] * (7.49f / 127.0f));
+        {                                        /* the sweep on the beat: its period in beats, and (for when the
+                                                  * transport is stopped) that period's rate at this tempo */
+            static const float PHS[PHS_N] = {0.0f, 16.0f, 8.0f, 4.0f, 2.0f, 1.0f, 0.5f, 0.25f};
+            pc.sync_beats = PHS[ev[P_PH_SYNC] & 7];
+            if (pc.sync_beats > 0.0f)
+                pc.rate = (float)ev[P_TEMPO] * (1.0f / 600.0f) / pc.sync_beats;
+        }
         {
             int on = tier_now == TIER_STUDIO ? ev[P_PH_ON] : PH_OFF;
             pc.mode = ev[P_PH_MODE];
@@ -1668,6 +1675,8 @@ static void render_seg(int32_t *lr, uint32_t n, float gain)   /* n samples, the 
         return;
     for (i = 0; i < n; i++)
         dry[i] = ebus[i] = sbus[i] = 0.0f;
+    phaser_clock((float)(t_beat % 16u) + (float)t_phase * (1.0f / (float)BEAT_UNITS),
+                 (float)ev[P_TEMPO] * (1.0f / (float)BEAT_UNITS), t_playing);   /* (as the sirens': fxv_clock) */
     prof_mark(PART_MIX);
     org_side_n = 0;                              /* (the side bus: cleared at its first use this block) */
     for (ch = 0; ch < NCH; ch++) {               /* a fixed order: the same sum on one core or two */
