@@ -111,6 +111,8 @@ static const pdesc_t VOX_F[VX_N] = {
     [VX_STUTTER] = {"stutter", 0, 127, 0},          /* a frame said again now and then */
     [VX_CRUSH] = {"crush", 0, 5, 0},                /* the speech chip's DAC, fewer bits */
     [VX_SHAPE] = {"shape", 0, 1, 0},                /* 7.1: the sirens' shape, CLASSIC (0, as before) or NJD */
+    [VX_SYNC] = {"sync", 0, 7, 0},                  /* 11.5: the sirens' wobble, FREE (0: RATE, as before) or a division
+                                                     * of the beat, locked to the bar */
 };
 static const pdesc_t LEAD_F[VL_N] = {
     [VL_INST] = {"inst", 0, INST_N - 1, INST_MELODICA},

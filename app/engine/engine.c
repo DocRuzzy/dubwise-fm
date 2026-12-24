@@ -507,6 +507,8 @@ static void load_template(int32_t t, uint32_t v)  /* v: the channels (a mask) | 
             uint32_t p = (v >> (8u + 2u * ch)) & 3u;
             template_fill(t, ch, pat[ch][p]);
             pmeta[ch][p].grid = GRID_16;         /* (a riddim is written in sixteenths) */
+            if (template_len(t, ch))             /* 10.7: a riff's bars */
+                pmeta[ch][p].len = (uint8_t)template_len(t, ch);
         }
 }
 
@@ -1573,6 +1575,9 @@ static int source(uint32_t ch, float *o, uint32_t n)   /* the channel's sound, m
 {
     uint32_t i;
     int any = 0;
+    if (ch == CH_VOX)                            /* 11.5: the sirens' SYNC: the beat (in 4 bars, for the float) */
+        fxv_clock((float)(t_beat % 16u) + (float)t_phase * (1.0f / (float)BEAT_UNITS),
+                  (float)ev[P_TEMPO] * (1.0f / (float)BEAT_UNITS), t_playing);
     any = ch == CH_SKANK || ch == CH_ORGAN ? chordv_render(ch, o, n) : ch == CH_VOX ? fxv_render(o, n)
                                                                                   : voice_render(ch, o, n);
     if (ch == CH_VOX)

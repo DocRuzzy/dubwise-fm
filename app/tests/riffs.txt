@@ -1,0 +1,39 @@
+# 10.7: the records' bass riffs as riddims (after DUB-1's measurements): NILE, ZION, SATTA on the STEPS page's KNOB 4,
+# after the five built in. Each writes its bass line (two or four bars, in A) and sets the bass pattern that long; the
+# drums a one drop. Then the riff plays: its first note on its step.
+wait 600
+listen
+tap SEQ
+wait 30
+turn K4 5
+wait 30
+said RIDDIM NILE
+expect ui.ch4.len 32
+expect step4_1 0
+expect note4_5 33
+expect note4_9 36
+expect note4_11 36
+expect note4_21 33
+expect note4_25 28
+expect step1_9 3
+turn K4 1
+wait 30
+said RIDDIM ZION
+expect ui.ch4.len 64
+expect note4_9 28
+expect note4_13 31
+expect note4_45 29
+expect note4_49 26
+turn K4 1
+wait 30
+said RIDDIM SATTA
+expect ui.ch4.len 64
+expect note4_8 28
+expect note4_24 37
+expect note4_26 40
+# played: the bass sounds on the riff's steps (SATTA's first note, step 8)
+tap HOME
+tap PLAY
+wait 3300
+expect eng_step4_8 2
+tap PLAY

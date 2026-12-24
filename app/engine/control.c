@@ -216,6 +216,8 @@ void ctl_template(int32_t t, uint32_t mask, uint32_t beats)
         if (mask >> ch & 1u) {
             template_fill(t, ch, ctl_pat[ch][ctl_pnow(ch)]);
             ctl_meta[ch][ctl_pnow(ch)].grid = GRID_16;
+            if (template_len(t, ch))             /* 10.7: a riff's bars */
+                ctl_meta[ch][ctl_pnow(ch)].len = (uint8_t)template_len(t, ch);
         }
     if (ctl_watch)
         pat_diff(mask);

@@ -93,6 +93,7 @@ static uint16_t kc_or(uint32_t k, uint16_t c)     /* knob k's colour, or c (OFF:
 static void song_rec_toggle(void);
 static void song_undo_last(void);
 static void song_sync(void);
+static void view_next(void);              /* (scene.c, 11.2: LFO, the screen's mode) */
 static int song_section(uint32_t *from, uint32_t *to);
 static void demo_load(void);
 static void slot_value(char *t, int load);      /* (slots.c: song slots) */
@@ -133,6 +134,9 @@ static struct {
     uint8_t sound;                       /* the SOUND view: 0 off, else its bank (1, 2) */
     uint8_t page, page_drawn;            /* PAGE_DUB, PAGE_STEPS; the one on the screen */
     uint32_t one_until;                  /* the ONE flash, until then */
+    uint8_t fb_init, mute_seen[NCH];     /* 11.4: the mutes and levels last seen, to see one land or a scene sweep */
+    int16_t lvl_seen[NCH];
+    uint32_t flash_until[NCH], sweep_t, spin_until;   /* a strip's flash; a scene's sweep began; the rewind's spin */
     uint32_t rw_bar, rw_beat;            /* the runway's bar and beat last seen (bar x 4 + beat + 1; 0 none) */
     uint8_t border, border_drawn;        /* the screen's border: 0 off, 1 amber (a last-bar beat), 2 green (ONE) */
     uint32_t border_until, keys_until;   /* the pulse's end; the keys' flash's end */
@@ -658,6 +662,10 @@ static void button_press(uint32_t k)
         dub.page = PAGE_KEY;
         ks.sig = 0;
         app_say("KEY", ks.bank ? "CHORD LANE" : "AND LOCK");
+    } else if (k == B_REC && dub.page == PAGE_STEPS && (dub.btn >> B_SAVE & 1u)) {   /* 11.3: SAVE held + REC: keep
+                                                  * what was just played along */
+        dub.save_used = 1;
+        capture();
     } else if (k == B_REC && dub.page == PAGE_STEPS && !(dub.btn >> B_HOME & 1u)) {
         steps_rec();
     } else if (k == B_REC && (dub.btn >> B_SAVE & 1u)
@@ -675,8 +683,27 @@ static void button_press(uint32_t k)
     } else if (k == B_GLO && (dub.btn >> B_HOME & 1u)) {   /* HOME + GLO: redo */
         dub.home_used = 1;
         undo_key(1);
+    } else if (k == B_REC && dub.page == PAGE_DUB && held_mute() >= 0) {   /* 11.1: a channel's key held + REC: record
+                                                  * that channel now: its STEPS page, the keyboard on, a pass armed for
+                                                  * the next line (stopped: the keyboard, and PLAY counts it in) */
+        int32_t ch = held_mute();
+        if (!dub.dbl[ch]) {              /* (the hold is for choosing: the mute stays as it was) */
+            dub.dbl[ch] = 1;
+            ctl_cue(P_CH(ch, CHF_MUTE), dub.m0[ch], act_beats());
+        }
+        st.ch = ch;
+        st.last = -1;
+        dub.page = PAGE_STEPS;
+        if (dub.sound)                   /* (the knobs back on the steps' own) */
+            dub.sound = 0;
+        if (st.kb)                       /* (a keyboard or a pass left on from before, any channel: closed first, so
+                                          * this one starts clean) */
+            kb_off();
+        steps_rec();
     } else if (k == B_REC && (dub.page == PAGE_DUB || dub.page == PAGE_ARRANGE)) {
         song_rec_toggle();
+    } else if (k == B_LFO && dub.page == PAGE_DUB) {   /* 11.2: the screen's mode: INFO, SPLIT, SHOW */
+        view_next();
     } else if (k == B_FX) {
         fx_next(dub.page == PAGE_FX);
         dub.page = PAGE_FX;
@@ -686,6 +713,7 @@ static void button_press(uint32_t k)
         static const char *const CALL[3][2] = {{"REWIND", "COME AGAIN"}, {"PULL UP", "SELECTA"}, {"WHEEL UP", ""}};
         static uint8_t call;             /* the selector's calls, in turn */
         ctl_set(P_SPIN, 1);
+        dub.spin_until = plat_ms() + 1500u;      /* 11.4: the scene's reels spin back with it */
         app_say(CALL[call][0], CALL[call][1]);
         call = (uint8_t)((call + 1u) % 3u);
     } else if (k == B_PLAY)
@@ -1648,6 +1676,12 @@ static void draw_strips(void)
             }
             if (cued(ch) && blink)
                 outline(bx - 2, by - 2, bw + 4, bh + 4, C_WHITE);
+            if (plat_ms() < dub.flash_until[ch]) {   /* 11.4: a mute (or unmute) just landed: a white flash */
+                outline(bx - 1, by - 1, bw + 2, bh + 2, C_WHITE);
+                outline(bx - 2, by - 2, bw + 4, bh + 4, C_WHITE);
+            }
+            if (dub.sweep_t && plat_ms() - dub.sweep_t < 350u)   /* 11.4: a scene recalled: a line sweeps down */
+                cv_rect(bx, by + (int32_t)((plat_ms() - dub.sweep_t) * (uint32_t)bh / 350u), bw, 2, C_WHITE);
             cv_text(x + 3, by + bh + 3, &FONT_T, dg, thrown ? C_HI : C_DIM);   /* the throw's destination */
             if (soloed)
                 cv_text(x + 19, by + bh + 3, &FONT_T, "S", C_AMB);
@@ -1872,6 +1906,8 @@ static void border_draw(int force)       /* the screen's 2 px edge: the runway's
     }
 }
 
+#include "scene.c"                       /* 11.2: the screen's modes, INFO, SPLIT, SHOW (GPL-3.0-only) */
+
 void dub_draw(void)
 {
     uint32_t now = plat_ms(), b = eng_beat(), cm = cued_mask(), blink = blink_on();
@@ -1920,6 +1956,29 @@ void dub_draw(void)
         app_say("TIER", tier_name(dub.tier_seen));
     }
     runway_track(now);
+    {                                    /* 11.4: a mute landing flashes its strip; three or more levels or mutes
+                                          * changing at once (a scene recalled, a slot) sweep them all */
+        uint32_t ch, changed = 0, active = 0;
+        for (ch = 0; ch < NCH; ch++) {
+            uint8_t m = (uint8_t)(eng_param(P_CH(ch, CHF_MUTE)) != 0);
+            int16_t l = (int16_t)eng_param(P_CH(ch, CHF_LEVEL));
+            if (dub.fb_init && m != dub.mute_seen[ch]) {
+                dub.flash_until[ch] = now + 250u;
+                changed++;
+            } else if (dub.fb_init && l != dub.lvl_seen[ch])
+                changed++;
+            dub.mute_seen[ch] = m;
+            dub.lvl_seen[ch] = l;
+            active |= now < dub.flash_until[ch];
+        }
+        dub.fb_init = 1;
+        if (changed >= 3u)
+            dub.sweep_t = now ? now : 1u;
+        if (dub.sweep_t && now - dub.sweep_t >= 350u)
+            dub.sweep_t = 0;
+        if (active || dub.sweep_t || changed)
+            dub.dirty_strips = 1;
+    }
     if (dub.border && now >= dub.border_until)
         dub.border = 0;
     border_draw(0);
@@ -1951,6 +2010,31 @@ void dub_draw(void)
     if (foot_sig() != dub.foot_sig) {
         dub.foot_sig = foot_sig();
         dub.dirty_foot = 1;
+    }
+    if (dub.page == PAGE_DUB && sc.view != VIEW_INFO && !help.up) {   /* 11.2: SPLIT's middle at 20 frames a second,
+                                                  * SHOW's whole screen at 15 */
+        if (now - sc.t >= (sc.view == VIEW_SHOW ? 66u : 50u)) {
+            sc_update(now);
+            if (sc.view == VIEW_SPLIT)
+                dub.dirty_centre = 1;
+            else
+                dub.dirty_hdr = 1;       /* (SHOW: the frame, below) */
+        }
+    }
+    if (dub.page == PAGE_DUB && sc.view == VIEW_SHOW && !help.up) {   /* 11.2 SHOW: the scene is the whole screen */
+        if (dub.page != dub.page_drawn) {
+            dub.page_drawn = dub.page;
+            dub.border_drawn = 0;
+        }
+        if (dub.dirty_hdr || dub.dirty_strips || dub.dirty_centre || dub.dirty_foot) {
+            dub.dirty_hdr = dub.dirty_strips = dub.dirty_centre = dub.dirty_foot = 0;
+            scene_show(now);
+            drew = 1;
+        }
+        if (drew && dub.border)
+            border_draw(1);
+        lights();
+        return;
     }
     if (dub.dirty_hdr) {
         dub.dirty_hdr = 0;
@@ -2015,7 +2099,11 @@ void dub_draw(void)
         if (dub.dirty_centre) {
             dub.dirty_centre = 0;
             dub.centre_t = now;
-            draw_centre();
+            if (sc.view == VIEW_SPLIT && !env_view())   /* 11.2: the scene in the middle (the SOUND view's envelopes
+                                                         * still win: they're what the knobs edit) */
+                scene_split(now);
+            else
+                draw_centre();
             drew = 1;
         }
         if (dub.dirty_foot) {
@@ -2110,6 +2198,8 @@ static int dub_expect(const char *what, int *got)
         *got = lands_in();
     else if (!strncmp(what, "turns", 5)) /* turnsN: encoder N's count (plat.h EN_*) */
         *got = dub.turns[atoi(what + 5) % NE];
+    else if (!strcmp(what, "view"))      /* 11.2: the screen's mode, 0 INFO, 1 SPLIT, 2 SHOW */
+        *got = sc.view;
     else if (!strcmp(what, "sound"))     /* the SOUND view's bank, 0: closed (the knobs on the echo) */
         *got = dub.sound;
     else if (!strcmp(what, "page"))

@@ -919,6 +919,14 @@ int app_expect(const char *what, int *got)
         *got = (int)eng_clocks_sent();
     else if (!strcmp(what, "crashes"))
         *got = (int)eng_crashes();
+    else if (!strcmp(what, "siren_beat_err")) {   /* 11.5: SYNC 1/4: the sirens' wobble against the beat, thousandths
+                                                * of a turn apart (a block's lead or lag at most) */
+        float b = (float)(eng_fine() % (int32_t)PPQ) / (float)PPQ, d = fxv_lfo() - b;
+        d -= (float)(int32_t)d;
+        if (d < 0.0f)
+            d += 1.0f;
+        *got = (int)(1000.0f * (d > 0.5f ? 1.0f - d : d) + 0.5f);
+    }
     else if (!strcmp(what, "cpu2"))           /* 9.H2: 1 the second core takes jobs */
         *got = dw_cpu2_on();
     else if (!strcmp(what, "c2_pct"))         /* 9.H2: the second core's job, average, tenths of a % of the device's

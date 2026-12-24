@@ -30,6 +30,9 @@ static struct {
     int gate, which;
     float ph, lfo, amp, vel;
     float f, rate, ratio, tri;
+    float sync_beats;                            /* 11.5: the wobble's period in beats (0: free, at RATE) */
+    float bpos, bps;                             /* (the transport: the beat at the segment's start, beats a sample) */
+    int playing;
     int njd;                                     /* 7.1: the NJD siren's shape */
     float bend, bend_t;                          /* 9.16: black 6/7 leaned on, the pitch up to an octave (a ratio;
                                                   * it glides, ~10 ms, so the pressure's steps don't show) */
@@ -160,6 +163,13 @@ void fxv_config(const int16_t *ev)
 {
     sr.f = 200.0f * fm_exp2f(lin(ev[P_VOICE(CH_VOX, VX_PITCH)], 0.0f, 2.585f));   /* 200 Hz .. 1.2 kHz */
     sr.rate = 0.5f * fm_exp2f(lin(ev[P_VOICE(CH_VOX, VX_RATE)], 0.0f, 4.585f));   /* 0.5 .. 12 Hz */
+    {                                            /* 11.5: SYNC: a division of the beat in place of RATE */
+        static const float DIV[8] = {0.0f, 4.0f, 2.0f, 1.0f, 2.0f / 3.0f, 0.5f, 1.0f / 3.0f, 0.25f};
+        int32_t v = ev[P_VOICE(CH_VOX, VX_SYNC)];
+        sr.sync_beats = v > 0 && v < 8 ? DIV[v] : 0.0f;
+        if (sr.sync_beats > 0.0f)                /* (the rate it makes: the NJD's time constants follow it) */
+            sr.rate = (float)ev[P_TEMPO] * (1.0f / 600.0f) / sr.sync_beats;
+    }
     sr.ratio = fm_exp2f(lin(ev[P_VOICE(CH_VOX, VX_DEPTH)], 1.0f, 24.0f) * (1.0f / 12.0f));
     sr.tri = ev[P_VOICE(CH_VOX, VX_WAVE)] ? 1.0f : 0.0f;
     sr.njd = ev[P_VOICE(CH_VOX, VX_SHAPE)] != 0;
@@ -170,6 +180,15 @@ void fxv_config(const int16_t *ev)
     say_semis = ev[P_VOICE(CH_VOX, VX_SAYPITCH)];
     say_stutter = ev[P_VOICE(CH_VOX, VX_STUTTER)];
     say_crush = ev[P_VOICE(CH_VOX, VX_CRUSH)];
+}
+
+float fxv_lfo(void) { return sr.lfo; }
+
+void fxv_clock(float beat, float beats_per_sample, int playing)   /* 11.5: the transport at the segment's start */
+{
+    sr.bpos = beat;
+    sr.bps = beats_per_sample;
+    sr.playing = playing;
 }
 
 void fxv_on(int32_t which, uint32_t vel)
@@ -222,9 +241,14 @@ int fxv_render(float *o, uint32_t n)
     }
     for (i = 0; i < n; i++) {
         float m, f, s;
-        sr.lfo += sr.rate * INV_SR;
-        if (sr.lfo >= 1.0f)
-            sr.lfo -= 1.0f;
+        if (sr.sync_beats > 0.0f && sr.playing) {   /* 11.5: locked to the bar: the phase from the transport */
+            float c = (sr.bpos + (float)i * sr.bps) / sr.sync_beats;
+            sr.lfo = c - (float)(int32_t)c;
+        } else {
+            sr.lfo += sr.rate * INV_SR;
+            if (sr.lfo >= 1.0f)
+                sr.lfo -= 1.0f;
+        }
         if (sr.njd) {
             /* NJD (Zen Instruments' redraw of its circuit): A, the LFO's square charges a capacitor fast and lets it
              * fall slowly (an uneven sweep between the two tones); B, each period the capacitor charges from empty,
