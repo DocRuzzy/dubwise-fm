@@ -736,6 +736,13 @@ static void button_release(uint32_t k)
         ctl_set(P_PLAY, on);
         stop_t = on ? 0u : (now ? now : 1u);
         app_say(on ? "PLAY" : "STOP", "");
+    } else if (k == B_HOME && !dub.home_used && dub.sound) {   /* v0.4.3: a SOUND view open: HOME closes it, the knobs
+                                                  * back on the echo (found on the device: HOME left KNOB 1-4 on the organ) */
+        dub.sound = 0;
+        dub.page = PAGE_DUB;
+        dub.dirty_foot = dub.dirty_centre = dub.dirty_strips = dub.dirty_hdr = 1;
+        arr_mark();
+        app_say("DUB", "PAGE");
     } else if (k == B_HOME && !dub.home_used) {   /* HOME: the DUB page; again: ARRANGE (spec 4) */
         dub.page = dub.page == PAGE_DUB ? PAGE_ARRANGE : PAGE_DUB;
         arr_mark();
@@ -2043,6 +2050,8 @@ static int dub_expect(const char *what, int *got)
         *got = lands_in();
     else if (!strncmp(what, "turns", 5)) /* turnsN: encoder N's count (plat.h EN_*) */
         *got = dub.turns[atoi(what + 5) % NE];
+    else if (!strcmp(what, "sound"))     /* the SOUND view's bank, 0: closed (the knobs on the echo) */
+        *got = dub.sound;
     else if (!strcmp(what, "page"))
         *got = dub.page;
     else if (!strcmp(what, "led_play"))

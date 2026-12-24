@@ -960,6 +960,9 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "perf_ratio"))   /* 9.5: the mean cost since the last perf reset against perfref's, %: the same
                                              * on any machine */
         *got = perf_ref ? (int)((uint64_t)eng_prof_mean() * 100u / perf_ref) : -1;
+    else if (!strcmp(what, "blk_peak"))     /* v0.4.3: the costliest block since the last look, % of the device's block (x80
+                                             * rule); then from 0. A change's own cost: look, change, wait, look */
+        *got = (int)((uint64_t)eng_block_peak_take() * 80u * 100u / ENG_BLOCK_TICKS);
     else if (!strcmp(what, "perf_pct")) {   /* the engine's average cost, as a % of the device's block (x80 rule) */
         uint32_t i, tot = 0;
         for (i = 0; i < NPARTS; i++)

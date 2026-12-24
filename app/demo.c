@@ -247,7 +247,8 @@ static void demo_load(void)
     ctl_set(P_CH(CH_SKANK, CHF_SPRING_SEND), 56);
     ctl_set(P_CH(CH_SKANK, CHF_LEVEL), 92);
     ctl_set(P_CH(CH_ORGAN, CHF_LEVEL), 84);
-    ctl_set(P_CH(CH_LEAD, CHF_LEVEL), 88);
+    ctl_set(P_CH(CH_LEAD, CHF_LEVEL), 62);         /* (v0.4.3: 88 -> 62, -6 dB: on the owner's FM-1 the melody sat on top of
+                                                  * the band, 5-10 dB over the bass, the horns loudest) */
     ctl_set(P_CH(CH_LEAD, CHF_ECHO_SEND), 50);
     ctl_set(P_CH(CH_VOX, CHF_LEVEL), 70);         /* (the sirens and shouts under the band: the owner, 2026-11-10) */
     ctl_set(P_CH(CH_VOX, CHF_ECHO_SEND), 56);

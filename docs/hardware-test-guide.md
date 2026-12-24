@@ -43,7 +43,7 @@ Any section helps; **Install and remove** and **Saving** help most.
   shows. HOME leaves it.
 - **A sound (the SOUND view):** turn **ALGORITHM** to move the focus (a line under a strip) to a channel, then press
   **EDIT**. PRESET steps through that channel's patches.
-  **HOME doesn't close it:** the DUB page comes back, but KNOB 1–4 stay on the sound (the bottom line shows its
+  **On v0.4.2, HOME doesn't close it** (from v0.4.3 it does): the DUB page comes back, but KNOB 1–4 stay on the sound (the bottom line shows its
   names, such as DRAWBAR · LENGTH · CLICK · DETUNE, instead of TIME · FB · ECHO · SPRG). To get the echo knobs back:
   hold any **White 1–8**, press **EDIT**, let go of the white key, then press **EDIT** once more. (EDIT alone steps
   through every bank of the sound before it gets back.)
