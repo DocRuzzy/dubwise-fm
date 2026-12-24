@@ -1,6 +1,7 @@
 # Plan: your own sampled instrument in a channel (10.5)
 
-**Status: for the owner's OK (2026-12-24). No code yet.** It adds a stored format (the instrument's image in the
+**Status: the owner chose memory option A (2026-12-24): 16 KB of pool, the free floor to about 20 KB. The rest of
+the plan waits for the owner's go-ahead to build. No code yet.** It adds a stored format (the instrument's image in the
 flash, and which channel uses it), so the rule in `CLAUDE.md` applies.
 
 ## What it is

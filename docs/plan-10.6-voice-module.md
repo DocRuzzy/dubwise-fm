@@ -1,6 +1,6 @@
 # Plan: a loadable voice module in a channel (10.6)
 
-**Status: for the owner's decision (2026-12-24). No code. Recommended: after 1.0, and after 10.5.**
+**Status: the owner's decision (2026-12-24): after 1.0, and after 10.5. No code.**
 
 ## What it is
 
