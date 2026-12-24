@@ -14,6 +14,7 @@ mirror = true                  # the screen and panel on a computer over USB (ba
 usb_audio_channels = 10        # the USB recording: the master on 1-2, the stems on 3-10 (SETUP: USB STEMS; QoL review 4)
 usb_host = true                # SETUP USB PORT: KEYBOARD, a USB-MIDI keyboard into the FM-1 (QoL review 6)
 midi_stamp = true              # MIDI in stamped where it lands (to 0.05 ms): MIDI CLOCK IN follows it tighter (QoL review 5)
+debug_stats = true             # DEV LOG: FLASH (devlog.c): fm1-base's snapshots every 5 minutes; off unless SETUP turns them on
 crash_history = true           # 9.17: the stacks painted at each start (plat_stack_left, plat_stack_least_ever: the PERF page's
 cpu2 = true                    # 9.H2: the second core runs the spring beside the echo (engine.c spring_job): the heavy
 cpu2_fallback = true           # scene peaked at 75-90 % on one. Fallback: a misread, late or faulting second core is

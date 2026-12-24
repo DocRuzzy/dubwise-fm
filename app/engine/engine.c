@@ -291,6 +291,7 @@ static int bnc_gens, bnc_any;                    /* (any: a channel of the group
 static float bnc_amt;
 static void tier_track(uint32_t total16, uint32_t blk);
 static volatile uint32_t blk_peak;               /* 9.11: the costliest block's ticks since eng_block_peak_take */
+static volatile uint32_t blk_peak_log;           /* (the same, for DEV LOG: its own take, so the PERF page keeps its) */
 static volatile uint32_t blk_sum, blk_n;         /* 9.5: the blocks' ticks and count since eng_prof_reset */
 static volatile uint32_t part_sum[NPARTS];       /* (each part's ticks since eng_prof_reset: its window's mean) */
 static void prof_block(void)                     /* the block done: averages and maxima */
@@ -308,6 +309,8 @@ static void prof_block(void)                     /* the block done: averages and
     }
     if (blk > blk_peak)
         blk_peak = blk;
+    if (blk > blk_peak_log)
+        blk_peak_log = blk;
     {                                            /* 9.H2: the second core's job this block */
         uint32_t c = c2_ticks, d = c - c2_seen;
         c2_seen = c;
@@ -325,6 +328,12 @@ uint32_t eng_c2_peak_take(void)                  /* 9.H2: the second core's cost
 {
     uint32_t p = c2_peak;
     c2_peak = 0;
+    return p;
+}
+uint32_t eng_block_peak_log_take(void)
+{
+    uint32_t p = blk_peak_log;
+    blk_peak_log = 0;
     return p;
 }
 uint32_t eng_block_peak_take(void)               /* 9.11: the costliest block since the last call, ticks; then from 0 */

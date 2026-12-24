@@ -28,6 +28,8 @@ echo "== tests/patch_transfer_test.py"
 python3 tests/patch_transfer_test.py >/dev/null || { echo "FAIL patch transfer (run tests/patch_transfer_test.py)"; exit 1; }
 echo "== tests/shots_transfer_test.py"
 python3 tests/shots_transfer_test.py >/dev/null || { echo "FAIL one-shots transfer (run tests/shots_transfer_test.py)"; exit 1; }
+echo "== tests/devlog_test.py"
+python3 tests/devlog_test.py >/dev/null || { echo "FAIL DEV LOG (run tests/devlog_test.py)"; exit 1; }
 echo "== tests/instr_transfer_test.py"
 python3 tests/instr_transfer_test.py >/dev/null || { echo "FAIL instrument transfer (run tests/instr_transfer_test.py)"; exit 1; }
 echo "  ok slot transfer"

@@ -5,18 +5,18 @@
  * item. Part of the unity build: dub.c includes it. Saved with SAVE (but the test tones). */
 
 enum { SU_CYCLE, SU_RUNWAY, SU_KEYS, SU_NUM, SU_TICK, SU_REDUCED, SU_SAVER, SU_LEAD, SU_LOCK_MIDI, SU_HPF_ON, SU_HPF_RES, SU_THROW_VEL, SU_CLOCK,
-       SU_TIER, SU_PERF, SU_AUTOSAVE, SU_REC_QUANT, SU_REC_MODE, SU_REC_OFFSET, SU_REC_CLICK, SU_STEMS, SU_LEARN, SU_USB_PORT, SU_DICE_LINE, SU_HELP, SU_TONES, SU_SHOTS, SU_OUTPUT, SU_DESK, SU_KC0, SU_KC6 = SU_KC0 + KC_N - 1, SU_BKRES, SU_SIMPLE, SU_SLOT_SAVE, SU_SLOT_LOAD, SU_KIT, SU_DEMO, SU_STEPPERS, SU_NEW, SU_N };
+       SU_TIER, SU_PERF, SU_AUTOSAVE, SU_REC_QUANT, SU_REC_MODE, SU_REC_OFFSET, SU_REC_CLICK, SU_STEMS, SU_LEARN, SU_USB_PORT, SU_DICE_LINE, SU_HELP, SU_TONES, SU_SHOTS, SU_OUTPUT, SU_DESK, SU_KC0, SU_KC6 = SU_KC0 + KC_N - 1, SU_BKRES, SU_DEVLOG, SU_SIMPLE, SU_SLOT_SAVE, SU_SLOT_LOAD, SU_KIT, SU_DEMO, SU_STEPPERS, SU_NEW, SU_N };
 static const char *const SU_NAME[SU_N] = {"CYCLE", "RUNWAY", "RUNWAY ON KEYS", "COUNTDOWN NUMERALS", "CUE TICK",
                                           "REDUCED MOTION", "SCREEN SAVER", "CUE LEAD", "LOCK MIDI IN", "BIG KNOB ON", "BIG KNOB STEPS",
                                           "THROW VELOCITY", "MIDI CLOCK", "GUARD TIER",
                                           "PERFORMANCE", "AUTOSAVE", "REC QUANTISE", "REC MODE", "REC OFFSET", "CLICK", "USB STEMS", "MIDI LEARN", "USB PORT",
                                           "DICE ON LINE", "HELP", "TEST TONES", "ONE SHOTS", "OUTPUT", "DESK", "COLOUR BIG KNOB", "COLOUR ALGORITHM", "COLOUR PRESET",
-                                          "COLOUR KNOB 1", "COLOUR KNOB 2", "COLOUR KNOB 3", "COLOUR KNOB 4", "BIG KNOB RESONANCE", "SIMPLE",
+                                          "COLOUR KNOB 1", "COLOUR KNOB 2", "COLOUR KNOB 3", "COLOUR KNOB 4", "BIG KNOB RESONANCE", "DEV LOG", "SIMPLE",
                                           "SAVE TO SLOT", "LOAD SLOT", "LOAD KIT", "DEMO SONG", "UK STEPPERS",
                                           "NEW PROJECT"};
 static const uint16_t SU_ID[SU_N] = {P_CYCLE, P_RUNWAY, P_RUNWAY_KEYS, P_RUNWAY_NUM, P_TICK, P_REDUCED, P_SAVER, P_LEAD,
                                      P_LOCK_MIDI, P_HPF_ON, P_HPF_RES, P_THROW_VEL, P_CLOCK, P_TIER_LOCK, 0, P_AUTOSAVE, P_REC_QUANT, P_REC_MODE,
-                                     P_REC_OFFSET, P_REC_CLICK, P_USB_STEMS, 0, P_USB_PORT, P_DICE_LINE, 0, P_DEV_TONES, 0, P_SPEAKER, P_DESK, 0, 0, 0, 0, 0, 0, 0, P_BK_RES, P_SIMPLE, 0, 0, 0, 0, 0, 0};
+                                     P_REC_OFFSET, P_REC_CLICK, P_USB_STEMS, 0, P_USB_PORT, P_DICE_LINE, 0, P_DEV_TONES, 0, P_SPEAKER, P_DESK, 0, 0, 0, 0, 0, 0, 0, P_BK_RES, P_DEV_LOG, P_SIMPLE, 0, 0, 0, 0, 0, 0};
 static int32_t su_cur;
 static uint8_t sh_user;                          /* (shots.c: 5.14) */
 static int sh_factory(void);
@@ -38,6 +38,9 @@ static void su_value(uint32_t i, char *t)        /* (t: 24 bytes) */
     } else if (i == SU_OUTPUT) {                 /* 6.2: BASS+ for the FM-1's own speaker */
         text_cat(t, v == OUT_SPEAKER ? "SPEAKER (BASS+)" : v == OUT_AUTO ? (ctl_get(P_JACK) ? "AUTO: SPEAKER NOW"
                                                                                      : "AUTO: LINE NOW") : "LINE");
+    } else if (i == SU_DEVLOG) {                 /* DEV LOG (devlog.c): a developer's option */
+        static const char *const D[DEVLOG_N] = {"OFF", "USB: TO A COMPUTER", "FLASH: EVERY 5 MIN"};
+        text_cat(t, D[v >= 0 && v < DEVLOG_N ? v : 0]);
     } else if (i == SU_BKRES) {                  /* 8.10: OFF (the Altec's), LOW, HIGH */
         static const char *const R[BKRES_N] = {"OFF", "LOW", "HIGH"};
         text_cat(t, R[v < BKRES_N ? v : 0]);

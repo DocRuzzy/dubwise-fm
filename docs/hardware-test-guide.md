@@ -504,6 +504,21 @@ Notes:
 
 ---
 
+### New in v0.11: let the FM-1 take the readings (DEV LOG)
+
+Instead of copying the PERF page by hand (needs a computer with Python, `mido` and `python-rtmidi`):
+
+1. On the FM-1: **GLO**, **KNOB 1** left to **DEV LOG** (just above SIMPLE), **KNOB 2** one click: **USB**. **HOME**.
+2. On the computer, the FM-1 plugged in: `python3 tools/dubwise_log.py --csv session.csv`
+3. Play: work through section 2's cases, saying out loud or noting the time when you start each. A row a second is
+   printed and saved. Ctrl-C to stop. Send the CSV file with your report.
+
+- [ ] The rows arrive, one a second, and the figures match the PERF page's.
+- [ ] **The question 9.21 waits on:** in the CSV, when does the **drops** column step: at which kind of change?
+- [ ] **A long session without a computer:** DEV LOG to **FLASH**, play for an hour or more, then plug in and run
+  `python3 tools/dubwise_log.py stats`. Send what it prints. (Expect a tiny gap in the sound now and then while FLASH
+  is on. Turn DEV LOG **OFF** after.)
+
 ## What these results decide (the owner's list)
 
 | Decision | Waits on | Roadmap |
