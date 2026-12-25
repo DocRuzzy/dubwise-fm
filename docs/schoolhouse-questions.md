@@ -68,6 +68,8 @@ Lesson 8 works around it: it makes the lead's pattern four bars long first (HOME
 The manual says so. Lesson 8's four-bar pattern isn't needed for this any more, but a longer pattern still keeps a
 longer phrase. It is in the release after v0.11.2-beta.
 
+## Open
+
 ### Q9. Should SECTION go to the last part of the song once LOOP has come round?
 
 A song of eight bars with INTRO at bar 1, DUB at bar 3 and VERSE at bar 5, on LOOP. Choose SECTION (HOME + LFO) while bar
