@@ -541,6 +541,19 @@ Instead of copying the PERF page by hand (needs a computer with Python, `mido` a
   that part goes round. **HOME + LFO** back to LOOP: it plays on. With no song recorded, SONG OFF is the plain loop:
   every channel's pattern, round and round.
 
+### Controller mode (with a computer: any MIDI monitor, or Ableton Live)
+
+- [ ] **GLO** (SETUP), **KNOB 1** to **CONTROLLER**, **KNOB 2** up: ON: PLAYS AND SENDS. MIDI CLOCK went to OUT.
+- [ ] In a MIDI monitor, on channel 16: tap **White 1** stopped: CC 20 goes 127, and 0 at the next tap.
+- [ ] Playing, tap **White 4**: CC 23 arrives **on the bar line**, with the mute, not when you tapped.
+- [ ] Hold **White 10** (a throw): CC 29 while held, 0 at the let-go. Turn the **Big Knob**: CC 44 in steps of 12.
+- [ ] Hold **Black 6** (a siren): note 60 while held. **Black 9** (the horn): note 63, three times in tempo.
+- [ ] Play the lead's keys (hold **White 7** + **REC**): notes on channel 7, each with its off.
+- [ ] **SEQ OUT** on: the riddim's kick arrives as note 36 on channel 1, the bass on channel 4.
+- [ ] **Two-way:** send CC 20 value 127 on channel 16 from the computer: the kick mutes on the FM-1.
+- [ ] **MIDI ONLY:** the FM-1 is silent and still sends. Back to OFF: nothing is sent.
+- [ ] Does anything arrive late or doubled? Does the FM-1's own sound change at all with CONTROLLER on?
+
 ## What these results decide (the owner's list)
 
 | Decision | Waits on | Roadmap |

@@ -1,0 +1,163 @@
+# 13.2 controller mode (the owner: the same hands on Dubwise, the MPC and Ableton Live). With CONTROLLER on, each desk
+# gesture goes out as MIDI when it takes effect; the same CCs coming in move the desk. `ctrl` packs the mode (bits
+# 0-1), SEQ OUT (bit 2) and the desk's channel (bits 4-7): 241 = ON, channel 16; 245 with SEQ OUT; 242 MIDI ONLY.
+wait 600
+listen
+# off (the default): nothing is sent
+tapkey w0
+wait 700
+tapkey w0
+wait 700
+expect co_n 0
+# SETUP: the row turns it on, and the clock out with it
+tap GLO
+wait 30
+turn K1 24
+wait 30
+said CONTROLLER OFF
+turn K2 1
+wait 60
+said CONTROLLER ON: PLAYS AND SENDS
+expect ui.ctrl 241
+expect ui.clock 2
+turn K1 1
+wait 30
+said DESK CHANNEL 16
+turn K1 1
+wait 30
+said SEQ OUT OFF: THE KEYS ONLY
+tap HOME
+wait 200
+# turned on: the desk told (the mutes off, the levels, the Big Knob off)
+expect co_cc20 0
+expect co_cc27 0
+expect co_cc12 100
+expect co_cc44 0
+# a mute, stopped: at once
+tapkey w0
+wait 700
+expect co_cc20 127
+tapkey w0
+wait 700
+expect co_cc20 0
+# playing: a mute is sent when it lands (the bar line, 3.2 s at 75 BPM), not when the key goes down
+tap PLAY
+wait 400
+tapkey w3
+wait 200
+expect ui.ch4.mute 1
+expect co_cc23 0
+wait 2800
+expect eng.ch4.mute 1
+expect co_cc23 127
+# a solo is the mutes it makes
+press HOME
+tapkey w6
+release HOME
+wait 3400
+expect co_cc20 127
+expect co_cc26 0
+press HOME
+tapkey w6
+release HOME
+wait 3400
+expect co_cc20 0
+expect co_cc23 127
+# a throw: its amount while held, 0 at the let-go
+key w9 down 100
+wait 100
+expect co_cc29 >0
+key w9 up
+wait 100
+expect co_cc29 0
+# the Big Knob: its step x 3 (the Altec's first step is 4)
+turn SELECT 1
+wait 100
+expect co_cc44 12
+turn SELECT -1
+wait 100
+expect co_cc44 0
+# drop to wet and drum and bass, while held
+key b4 down 100
+wait 100
+expect co_cc53 >0
+key b4 up
+wait 100
+expect co_cc53 0
+key b10 down 100
+wait 100
+expect co_cc54 127
+key b10 up
+wait 100
+expect co_cc54 0
+# a siren held (note 60), a one-shot (the HORN: note 63), the crash (70)
+key b5 down 100
+wait 100
+expect co_note60 >0
+key b5 up
+wait 100
+expect co_note60 0
+tapkey b8
+wait 100
+expect co_note63 >0
+tapkey b0
+wait 100
+expect co_note70 127
+# SEQ OUT off: the riddim playing sends no notes
+expect co_ch1_on 0
+expect co_ch4_on 0
+# the keys do: the lead's keyboard, its note on and off on channel 7
+key w6 down 80
+wait 30
+tap REC
+wait 30
+key w6 up
+wait 60
+key w8 down 100 0
+wait 150
+expect co_ch7_on 1
+key w8 up
+wait 100
+expect co_ch7_off 1
+tap HOME
+wait 30
+# SEQ OUT on: the kick (36 on channel 1) and the bass with its offs
+param ctrl 245
+wait 6500
+expect co_ch1_on >0
+expect co_ch1_note 36
+expect co_ch4_on >1
+expect co_ch4_off >0
+tap PLAY
+wait 300
+# two-way: a mute and a level from the other end, on the desk's channel (16: status BF)
+midi BF 14 7F
+wait 100
+expect ui.ch1.mute 1
+expect co_cc20 127
+midi BF 0C 40
+wait 100
+expect ui.ch1.level 64
+# ... and on another channel it is not the desk's
+midi B0 15 7F
+wait 100
+expect ui.ch2.mute 0
+midi BF 14 00
+wait 100
+expect ui.ch1.mute 0
+# MIDI ONLY: it sends, and is silent
+param ctrl 242
+wait 200
+tap PLAY
+wav controller-silent.wav
+wait 3000
+wavstop
+#wav controller-silent.wav peak<-90
+tap PLAY
+# saved with the settings
+param ctrl 241
+tap SAVE
+wait 30
+reboot
+wait 600
+expect ui.ctrl 241

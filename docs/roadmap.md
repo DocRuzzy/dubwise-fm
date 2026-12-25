@@ -420,13 +420,12 @@ desk its controls or timing. Plan agreed 2026-12-24 ("do 1-4 as you planned"); 1
 
 ## The SMK-37 Elite, and Dubwise as a controller (the owner, 2026-12-24)
 
-Planned, after the feature freeze. The plan and the draft MIDI list: `docs/plan-13-controller-mode.md` (waits for the
-owner's OK).
+The plan and the MIDI list: `docs/plan-13-controller-mode.md`.
 
 | # | Item | State |
 |---|---|---|
 | 13.1 | **Dubwise on the SMK-37 Elite** (the owner will use it most of the time) | **Planned.** Needs the keyboard: its chip is not confirmed (the Pro's is the FM-1's). Faders as the channels' levels, pads as throws. A 3.5 mm audio out and no built-in speaker (from its manual). A platform port; `base/` changes go upstream. |
-| 13.2 | **Controller mode**: every desk gesture sent as MIDI when it takes effect (mutes, throws, the Big Knob, the echo, the black keys, scenes, pattern launches), the notes on a channel each, clock and transport | **Planned; the plan waits for an OK** (two new settings: CONTROLLER, DESK CHANNEL). No DSP cost. |
+| 13.2 | **Controller mode**: every desk gesture sent as MIDI when it takes effect | **Done (2026-12-25), simulator only** (the owner: now, on the FM-1, before the Elite; lifting the freeze for it). `app/ctrl.c`, SETUP: CONTROLLER (OFF, ON, MIDI ONLY), DESK CHANNEL, SEQ OUT. Out: the levels, mutes (a solo as its mutes), throws to the echo and the spring, the Big Knob, the echo's four, the held moves as CCs; scenes, pattern launches (an 8 × 4 grid), sirens, one-shots, the crash and the rewind as notes; each channel's notes on MIDI channels 1–8 (the keys' always, the sequencer's with SEQ OUT); the clock. The engine's own values are compared, so a mute goes on its bar line. In: the same CCs move the desk without going back. MIDI ONLY silences the output. USB only (the FM-1 has no MIDI out jack). One setting, `P_CTRL` 0x03C, appended to DST2. Cost (device build): no DSP, 3.9 KB of code (image 454,304 B), 1.1 KB of RAM (88,024 of 98,304 B: 10.3 KB free, under the review's 16 KB rule). `controller.txt`. The numbers are draft 1 (`docs/plan-13-controller-mode.md`). |
 | 13.3 | **An Ableton Live Set and an MPC template** that answer 13.2, and lessons for both | **Planned**, in dubwise-schoolhouse. The MPC's MIDI-learn reach is unchecked. |
 
 ## Open questions

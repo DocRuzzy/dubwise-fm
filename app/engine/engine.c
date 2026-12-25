@@ -79,6 +79,7 @@ static uint32_t sg_hold, sg_hold_n;              /* samples left open; HOLD in s
 static float sg_rel = 0.999f;                    /* the closing's factor a sample */
 static void sgate_key(void) { sg_hold = sg_hold_n; }
 static void evlog_ev(uint32_t kind, uint32_t id, int32_t v);   /* (tests: the event log, host only) */
+static void nout(uint32_t kind, uint32_t id, int32_t v);       /* (controller mode, 13.2: below) */
 static PLAT_POOL float org_side[ENG_BLOCK];                /* the side bus: the B-3's horn side, at the organ strip's
                                                   * level (5.15); 8.9: the panned strips' sides too */
 static uint32_t org_side_n;
@@ -458,6 +459,7 @@ static void trip_tick(uint32_t n)                /* a segment of n samples is ab
         trip.faded = 1;
     }
     if (trip.wait <= 0) {
+        nout(6, 16u + trip.k, (int32_t)trip.vel);    /* (the triple's second and third, in tempo) */
         fxv_shot_dir(trip.k, trip.vel, 0);
         trig_n[CH_VOX]++;
         trip.wait += trip.gap;
@@ -480,6 +482,7 @@ static void set_param(uint32_t id, int32_t v)
     if (id == P_SHOT) {                          /* a one-shot: every set fires it, the same value again too (a
                                                   * replay's first, when the pass left it there: 5.1) */
         evlog_ev(0, id, v);
+        nout(6, 16u + ((uint32_t)v & 7u), (v >> 4) & 127);
         fxv_shot_dir((uint32_t)v & 7u, (uint32_t)(v >> 4) & 127u, (v & 8) != 0);
         trip.left = 0;
         if ((v & 0x1000) && !(v & 8))            /* bit 12: the triple (the air horn's three blasts), in tempo */
@@ -491,8 +494,12 @@ static void set_param(uint32_t id, int32_t v)
         return;
     evlog_ev(0, id, v);
     if (id == P_SIREN) {                         /* the siren (5.1: a parameter, so motion captures it) */
-        if (ev[id])
+        if (ev[id]) {
             fxv_off((ev[id] & 15) - 1);
+            nout(5, (uint32_t)((ev[id] & 15) - 1), 0);
+        }
+        if (v)
+            nout(4, (uint32_t)((v & 15) - 1), (v >> 4) & 127);
         if (v) {
             fxv_on((v & 15) - 1, (uint32_t)(v >> 4) & 127u);
             trig_n[CH_VOX]++;
@@ -503,12 +510,59 @@ static void set_param(uint32_t id, int32_t v)
 
 /* (tests) the event log: every parameter that changes and every note, at its sample since the start; the PC
  * simulator's only (roadmap 5.1, replay.txt). On the device, nothing */
+/* Controller mode (13.2, P_CTRL): what the engine strikes, handed to the main loop to send as MIDI (ctrl.c). The same
+ * moments the event log sees: 1 a note on (id the channel, v note | vel << 8), 2 its off, 3 a chord (v chord |
+ * voicing << 8 | vel << 16), 4 / 5 a siren on / off (id which), 6 a one-shot (id 16 + which), 7 a scene landed (id).
+ * A ring the render writes and the 1 kHz tick reads; full, an event is dropped (a note-off never: its note-on is only
+ * sent with room for both, ctrl.c). The sequencer's notes go only with SEQ OUT on; notes that came in as MIDI never go
+ * back out (a loop with the computer). A note's off is sent only if its on was. */
+#define NOUT_N 64u
+static struct { uint8_t kind, id; int32_t v; } nout_q[NOUT_N];
+static volatile uint32_t nout_w, nout_r;
+static uint8_t nout_seq, nout_ext;               /* this strike: the sequencer's; MIDI in's */
+static uint32_t nout_on[NCH][4];                 /* the notes sent on, a bit each */
+static void nout(uint32_t kind, uint32_t id, int32_t v)
+{
+    uint32_t w = nout_w, cv = (uint32_t)ev[P_CTRL];
+    if (!CTRL_MODE(cv) || nout_ext)
+        return;
+    if (kind == 1u && id < NCH) {
+        if (nout_seq && !CTRL_SEQ(cv))
+            return;
+        nout_on[id][(v & 0x7F) >> 5] |= 1u << (v & 31);
+    } else if (kind == 2u && id < NCH) {
+        if (!(nout_on[id][(v & 0x7F) >> 5] >> (v & 31) & 1u))
+            return;
+        nout_on[id][(v & 0x7F) >> 5] &= ~(1u << (v & 31));
+    } else if (kind == 3u && nout_seq && !CTRL_SEQ(cv))
+        return;
+    if (w - nout_r >= NOUT_N)
+        return;
+    nout_q[w % NOUT_N].kind = (uint8_t)kind;
+    nout_q[w % NOUT_N].id = (uint8_t)id;
+    nout_q[w % NOUT_N].v = v;
+    CMDQ_BARRIER();
+    nout_w = w + 1u;
+}
+int eng_nout_pop(uint32_t *kind, uint32_t *id, int32_t *v)   /* the tick: 1, an event */
+{
+    uint32_t r = nout_r;
+    if (r == nout_w)
+        return 0;
+    CMDQ_BARRIER();
+    *kind = nout_q[r % NOUT_N].kind;
+    *id = nout_q[r % NOUT_N].id;
+    *v = nout_q[r % NOUT_N].v;
+    nout_r = r + 1u;
+    return 1;
+}
 #ifdef PLAT_HOST
 static void (*evlog_f)(uint32_t t, uint32_t kind, uint32_t id, int32_t v);
 static int16_t evsnap[P_NIDS];
 void eng_evlog(void (*f)(uint32_t t, uint32_t kind, uint32_t id, int32_t v)) { evlog_f = f; }
 static void evlog_ev(uint32_t kind, uint32_t id, int32_t v)
 {
+    nout(kind, id, v);
     if (evlog_f && t_playing)
         evlog_f(t_samples, kind, id, v);
 }
@@ -528,7 +582,7 @@ static void evlog_diff(void)                     /* .. and what it changed */
                 evlog_ev(0, i, ev[i]);
 }
 #else
-static inline void evlog_ev(uint32_t kind, uint32_t id, int32_t v) { (void)kind, (void)id, (void)v; }
+static inline void evlog_ev(uint32_t kind, uint32_t id, int32_t v) { nout(kind, id, v); }
 static inline void evlog_snap(void) {}
 static inline void evlog_diff(void) {}
 #endif
@@ -644,6 +698,7 @@ static void fire_due(int all)                    /* the cues now due (all: every
                 scene_apply(cues[i].id, ev);
                 evlog_diff();
                 scene_fired = cues[i].id;
+                nout(7, (uint32_t)cues[i].id, 0);
             } else
                 set_by_hand(cues[i].id, cues[i].v);
             t_fire_at = t_samples;
@@ -693,6 +748,7 @@ static void cue_add(uint32_t op, uint32_t id, int32_t v, uint32_t beats)
             scene_apply(id, ev);
             evlog_diff();
             scene_fired = (int32_t)id;
+            nout(7, id, 0);
         } else
             set_param(id, v);
         return;
@@ -1376,7 +1432,14 @@ static void seq_play(uint32_t tick)              /* sixteenth `tick`'s line: the
     }
 }
 
-static void seq_hit(const sev_t *e)              /* a step, now */
+static void seq_hit1(const sev_t *e);
+static void seq_hit(const sev_t *e)              /* a step, now (nout_seq: the sequencer's, for controller mode) */
+{
+    nout_seq = 1;
+    seq_hit1(e);
+    nout_seq = 0;
+}
+static void seq_hit1(const sev_t *e)
 {
     uint32_t ch = e->ch;
     step_t st = pat[ch][e->p][e->i];
@@ -1728,8 +1791,9 @@ static int live_add(float *o, uint32_t n, int any)   /* the live input into chan
     return 1;
 }
 
-void eng_trig(uint32_t ch, int32_t note, uint32_t vel) { trig(ch, note, vel); }
-void eng_release(uint32_t ch, int32_t note) { vrel(ch, note); }
+/* (MIDI in's notes: nout_ext keeps them from going back out in controller mode) */
+void eng_trig(uint32_t ch, int32_t note, uint32_t vel) { nout_ext = 1; trig(ch, note, vel); nout_ext = 0; }
+void eng_release(uint32_t ch, int32_t note) { nout_ext = 1; vrel(ch, note); nout_ext = 0; }
 int32_t eng_note(void) { return voice_note(CH_BASS); }
 int32_t eng_voice_note(uint32_t ch) { return voice_note(ch); }
 
@@ -2050,6 +2114,8 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t pos = 0;
     float gain = (float)master_q12 * (8300000.0f / 4096.0f);
+    if (CTRL_MODE((uint32_t)ev[P_CTRL]) == CTRL_MIDI_ONLY)   /* 13.2: it sends, and plays nothing itself */
+        gain = 0.0f;
     if (n > ENG_BLOCK)
         n = ENG_BLOCK;
     prof_t = plat_ticks24();
