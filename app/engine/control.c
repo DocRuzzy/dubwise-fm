@@ -5,6 +5,7 @@
 #include "engine.h"
 #include "scenes.h"
 #include "motion.h"
+#include "song.h"
 
 static int16_t ctl_val[P_NIDS];             /* every range fits in 16 bits (pdesc_t) */
 static uint8_t ctl_beats[P_NIDS];            /* a pending parameter's quantum: 0 now, else CMD_CUE's beats */
@@ -83,6 +84,19 @@ void ctl_follow(void)                            /* the moves motion played: the
     while (mot_fb_pop(&id, &v))
         if (id < P_NIDS && !(ctl_pend[id >> 5] >> (id & 31u) & 1u) && (uint8_t)(ctl_frame - ctl_stamp[id]) > 8u)
             ctl_val[id] = (int16_t)v;            /* (a hand on it in the last 8 frames: the hand's value stays) */
+    if (!eng_playing() || eng_param(P_SONG_MODE) == SONG_OFF || eng_param(P_SONG_REC) || ctl_scn >= 0)
+        return;
+    /* 12.11 (Schoolhouse Q10): the bars' own desk (mutes, solos, the scene, the patterns) the song sets straight into
+     * the engine, with nothing sent back: a value that differs, with no hand on it and no cue waiting to land it, is
+     * the song's. Before, the screen called it CUED, bar after bar, and a tap on its key did nothing */
+    for (v = 0; v < (int32_t)(SCENE_DESK + NCH * (SCENE_EQ + 1u)); v++) {
+        uint32_t k = (uint32_t)v, f = (k - SCENE_DESK) % (SCENE_EQ + 1u);
+        id = k < SCENE_DESK ? scene_param(k)
+                            : P_CH((k - SCENE_DESK) / (SCENE_EQ + 1u), f < SCENE_EQ ? CHF_LO + f : CHF_PAT);
+        if (ctl_val[id] != eng_param(id) && !(ctl_pend[id >> 5] >> (id & 31u) & 1u)
+            && (uint8_t)(ctl_frame - ctl_stamp[id]) > 8u && !eng_cue_for(id))
+            ctl_val[id] = (int16_t)eng_param(id);
+    }
 }
 
 void ctl_init(void)
@@ -379,6 +393,13 @@ void ctl_scene_recall(uint32_t s, uint32_t beats)
             was[SCENE_DESK + ch] = ctl_val[P_CH(ch, CHF_PAT)];
     }
     scene_apply(s, ctl_val);                     /* the mirror at once (the strips show it cued) */
+    for (k = 0; k < SCENE_DESK; k++)             /* (the hands': ctl_follow leaves them till the engine has it) */
+        ctl_stamp[scene_param(k)] = ctl_frame;
+    for (ch = 0; ch < NCH; ch++) {
+        ctl_stamp[P_CH(ch, CHF_PAT)] = ctl_frame;
+        for (k = 0; k < SCENE_EQ; k++)
+            ctl_stamp[P_CH(ch, CHF_LO + k)] = ctl_frame;
+    }
     if (ctl_watch) {
         for (k = 0; k < SCENE_DESK; k++)
             if (was[k] != ctl_val[scene_param(k)])

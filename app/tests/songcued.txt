@@ -1,0 +1,73 @@
+# 12.11 (Schoolhouse Q10): while a song plays back scenes, the screen's own mutes follow what the song does (before, it
+# said CUED, bar after bar), so a tap on a mute key works the first time. A mute cued by hand still lands.
+wait 900
+listen
+# scene 1 is everybody, scene 2 is without channels 5 and 6; the desk is left on scene 2
+tap HOME
+wait 100
+press SAVE
+wait 50
+tapkey w0
+release SAVE
+said SCENE 1 STORED
+tap HOME
+wait 100
+tapkey w4
+tapkey w5
+wait 300
+tap HOME
+wait 100
+press SAVE
+wait 50
+tapkey w1
+release SAVE
+said SCENE 2 STORED
+wait 200
+tapkey w1
+wait 200
+tap HOME
+wait 300
+# bars 1-2 scene 2, bars 3-4 scene 1, bars 5-6 scene 2 (PRESET calls them back)
+tap REC
+tap PLAY
+wait 3960
+turn PRESET -1
+wait 6320
+turn PRESET 1
+wait 6320
+tap PLAY
+wait 300
+tap REC
+said SONG CAPTURE OFF
+press HOME
+wait 100
+tap LFO
+release HOME
+said SONG ONCE
+tap PLAY
+wait 1560
+expect eng.ch5.mute 1
+# bar 3: the engine has channel 5 on (right); the screen's own value still says muted (this one fails)
+wait 6400
+expect eng.ch5.mute 0
+expect ui.ch5.mute 0
+wait 3200
+expect eng.ch5.mute 0
+wait 3200
+expect eng.ch5.mute 1
+expect ui.ch5.mute 1
+# again: in bar 3 (channel 5 on), one tap on its key mutes it at the next line
+tap PLAY
+wait 600
+param song 1
+tap PLAY
+wait 7700
+expect eng.ch5.mute 0
+tapkey w4
+wait 30
+expect ui.ch5.mute 1
+expect eng.ch5.mute 0
+expect t_cues 1
+wait 300
+# (still cued, not taken back by the song)
+expect ui.ch5.mute 1

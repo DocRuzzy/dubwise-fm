@@ -3,7 +3,7 @@
 /* Undo and redo for what the hands do (the 2026-11 QoL review 2; interface spec 4.6: "Undo everything").
  * HOME + REC undoes, HOME + GLO redoes (HOME + PLAY is the rewind). Every change the player makes to the desk is kept
  * as its old and new value: parameters (mutes, solos, levels, sends, knobs, the Big Knob, sounds, the key ...), pattern
- * steps, a riddim template, a scene recalled. A press of a key or a button starts a new step of the history; a knob's
+ * steps, a riddim template, a scene recalled, a scene stored over (12.14). A press of a key or a button starts a new step of the history; a knob's
  * turns run together into one. Not kept: what lets go by itself (throws, freeze, push, dive, drop to wet, drum and
  * bass, the crash), the transport and song capture, the rewind; a demo, a slot or a restore loaded clears it.
  * The last song capture (REC) is still undone by HOME + REC when it is the latest thing done.
@@ -17,6 +17,8 @@ typedef struct {
     uint8_t start;                               /* 1: the first change of a step of the history */
     uint8_t rsv;
 } undo_ev_t;
+#define UNDO_SCENE_KEY 0x7F00u                       /* | the scene: a store over it (was, now: its copy's serial) */
+typedef char undo_scene_key_free[P_NIDS <= UNDO_SCENE_KEY ? 1 : -1];
 static PLAT_POOL undo_ev_t undo_ring[UNDO_N];
 static uint32_t undo_n, undo_cur;                    /* kept; done (the rest are redoable) */
 static uint8_t undo_live, undo_busy, undo_new;   /* the hands' input now; undo itself working; next is a new step */
@@ -43,13 +45,9 @@ static void undo_drop_oldest(void)               /* the oldest step out (the rin
 }
 
 static void ml_touched(uint32_t id);
-static void undo_watch(uint32_t key, int32_t old, int32_t nw)   /* control.c: each change to the mirror */
+static void undo_add(uint32_t key, int32_t old, int32_t nw)   /* a change by the hands, into the history */
 {
     undo_ev_t *e;
-    if (undo_live && !undo_busy && !(key & CTL_STEP_KEY))
-        ml_touched(key);                         /* (MIDI learn: the parameter the hands touched last) */
-    if (!undo_live || undo_busy || !undo_kept(key))
-        return;
     if (undo_cur < undo_n)                           /* a new change: the redo is gone */
         undo_n = undo_cur;
     if (!undo_new && undo_n) {                   /* the step going on already changed this: its entry takes the new
@@ -88,6 +86,20 @@ static void undo_watch(uint32_t key, int32_t old, int32_t nw)   /* control.c: ea
     undo_cur = undo_n;
 }
 
+static void undo_watch(uint32_t key, int32_t old, int32_t nw)   /* control.c: each change to the mirror */
+{
+    if (undo_live && !undo_busy && !(key & CTL_STEP_KEY))
+        ml_touched(key);                         /* (MIDI learn: the parameter the hands touched last) */
+    if (undo_live && !undo_busy && undo_kept(key))
+        undo_add(key, old, nw);
+}
+
+static void undo_scene(uint32_t s, uint32_t serial)   /* a scene stored (12.14): its copy's serial (arrange.c) */
+{
+    if (undo_live && !undo_busy)
+        undo_add(UNDO_SCENE_KEY | s, (int32_t)serial, (int32_t)serial);
+}
+
 static void undo_join(void) { undo_new = 0; }   /* (the next change: part of the step before, as tap tempo's) */
 static uint32_t undo_seq_next(void) { return ++undo_seq; }   /* (a song capture's place among the steps) */
 static void undo_live_set(int on)
@@ -114,10 +126,14 @@ static void undo_mark(uint32_t tag, uint32_t now)   /* the hands: a new step unl
     undo_t = now;
 }
 
+static uint8_t undo_scn, undo_scn_at;            /* the step undone held a scene: 1 changed back, 2 its copy gone; which */
 static void undo_apply(const undo_ev_t *e, int back)
 {
     int32_t v = back ? e->was : e->now;
-    if (e->key & CTL_STEP_KEY) {
+    if ((e->key & 0xFF00u) == UNDO_SCENE_KEY) {
+        undo_scn = scene_swap(e->key & 0xFFu, (uint32_t)v) ? 1 : 2;
+        undo_scn_at = (uint8_t)(e->key & 0xFFu);
+    } else if (e->key & CTL_STEP_KEY) {
         ctl_step_key_set(e->key, v);
     } else {
         ctl_set(e->key, v);
@@ -159,17 +175,24 @@ static int undo_fwd(void)                        /* 1: a step redone */
 static void undo_key(int redo)                   /* HOME + REC, HOME + GLO */
 {
     int ok;
+    char t[32];
     if (!redo && arr.has_undo && arr_cap_seq > undo_last_seq) {   /* the song capture is the latest: that first */
         song_undo_last();
         return;
     }
+    undo_scn = 0;
     ok = redo ? undo_fwd() : undo_back();
     if (ok) {
         set_dirty = 1;
         dub_init();
         st.sig = su_sig = ks.sig = fx_sig = arr.sig = 0;
     }
-    app_say(redo ? "REDO" : "UNDO", ok ? "" : "NOTHING MORE");
+    t[0] = 0;
+    if (undo_scn) {
+        arr_scene_name(undo_scn_at, t);
+        text_cat(t, undo_scn == 2u ? " TOO LONG AGO" : redo ? " AGAIN" : " AS IT WAS");
+    }
+    app_say(redo ? "REDO" : "UNDO", !ok ? "NOTHING MORE" : t);
 }
 
 #ifdef PLAT_HOST

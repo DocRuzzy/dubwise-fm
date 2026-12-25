@@ -819,8 +819,9 @@ static void strips_update(void)                  /* the targets from the applied
         float a = (float)ev[P_CH(ch, CHF_THROW_AMT)] * (1.0f / 127.0f);   /* (P2.9: as hard as it was hit) */
         float te = thr && dest != DEST_SPRING ? a : 0.0f, ts = thr && dest != DEST_ECHO ? a : 0.0f;
         if (thr && ev[P_THROW_SPR] && (uint32_t)(ev[P_THROW_SPR] >> 7) == ch + 1u)   /* 9.15: black 1's pressure: */
-            ts = fm_maxf(ts, a * (float)(ev[P_THROW_SPR] & 127) * (1.0f / 127.0f));   /* this much to the spring too,
-                                                  * on top of the throw's own destination */
+            ts += a * (float)(ev[P_THROW_SPR] & 127) * (1.0f / 127.0f);   /* this much more to the spring, on top of
+                                                  * the throw's own destination (12.12: a throw already in the spring,
+                                                  * the snare's, up to 6 dB more; before, nothing changed) */
         ramp_to(&s->dry, ev[P_WET] ? (ev[P_LEAN_WET] ? g * (1.0f - (float)ev[P_LEAN_WET] * (1.0f / 127.0f)) : 0.0f)
                                    : g); /* drop to wet: the dry out, its sends kept; 9.16: as much as black 5 is leaned on */
         ramp_to(&s->echo, g * send(ev[P_CH(ch, CHF_ECHO_SEND)]) + te);
@@ -949,7 +950,9 @@ static void bus_update(void)                     /* the echo's and the voices' s
     }
     desk_mci = ev[P_DESK] == DESK_MCI && tier_now == TIER_STUDIO;   /* 7.4 (Studio only) */
     echo_config(&c);
-    ramp_to(&echo_ret, send(ev[P_ECHO_RET]));
+    ramp_to(&echo_ret, send(ev[P_ECHO_RET])      /* 12.12: drop to wet lifts the echo's return as the band goes, */
+                       * (ev[P_WET] ? 1.0f + (ev[P_LEAN_WET] ? (float)ev[P_LEAN_WET] * (1.0f / 127.0f) : 1.0f)
+                                    : 1.0f));    /* by as much of 6 dB as black 5 is leaned on (0: all of it) */
     voices_config(ev, tier_now);
     chordv_config(ev, tier_now, shed_left != 0);
     fxv_config(ev);
@@ -1209,6 +1212,7 @@ void eng_init(void)
  * where it is. song_shift is how far the song's bar is behind the transport's (the sum of those jumps back,
  * and of LOOP's from the end to bar 1). */
 static int32_t song_shift;
+static uint8_t cap_top;                          /* the capture going on began at bar 1: a new take (12.13) */
 static int song_marked(uint32_t b) { return b < SONG_BARS && (song[b].flags & BAR_SECTION) != 0; }
 static uint32_t song_sect_start(uint32_t b)      /* the first bar of the section bar b is in */
 {
@@ -1239,9 +1243,13 @@ static void song_line(uint32_t bar)             /* a bar's line: the song captur
         }
         b = (uint32_t)(pos < 0 ? 0 : pos);
     }
+    if (!ev[P_SONG_REC])
+        cap_top = 0;
     if (ev[P_SONG_REC]) {                        /* capture: this bar holds what the desk is now */
         if (bar < SONG_BARS) {                   /* (a pass from the top is the song: its length, what it took) */
-            song_capture(bar, ev, scene_fired);
+            if (bar == 0u)
+                cap_top = 1;
+            song_capture(bar, ev, scene_fired, cap_top);
             if (bar == 0u || bar + 1u > len)
                 ev[P_SONG_LEN] = (int16_t)(bar + 1u);
             song_bar_now = bar;
@@ -2263,4 +2271,12 @@ uint32_t eng_beat(void) { return t_beat; }
 uint32_t eng_fire_at(void) { return t_fire_at; }
 uint32_t eng_fires(void) { return t_fires; }
 uint32_t eng_cues(void) { return ncues; }
+int eng_cue_for(uint32_t id)                     /* a cue waiting that will set this parameter (a scene: any) */
+{
+    uint32_t i;
+    for (i = 0; i < ncues && i < NCUES; i++)
+        if (cues[i].op == CMD_SCENE || (cues[i].op == CMD_SET && cues[i].id == id))
+            return 1;
+    return 0;
+}
 uint32_t eng_cue_overflows(void) { return cue_overflows; }

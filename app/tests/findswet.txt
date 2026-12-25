@@ -1,0 +1,48 @@
+# 12.12: the Schoolhouse's findings 9 and 10, by ear. 9: the snare (its throws go to the echo and the spring both)
+# muted and thrown, without black 1 and with it leaned on: more spring now, not the same. 10: drop to wet after an
+# ordinary throw: the echo's return up to 6 dB louder while black 5 is held, and back when it's let go.
+wait 900
+listen
+param ch2.solo 1
+param ch2.mute 1
+param echo.ret 0
+tap PLAY
+wait 300
+key w9 down 100
+wait 200
+wav spr-off.wav
+wait 6400
+wavstop
+key b0 down 127 100
+wait 200
+said THROW PLUS SPRING
+wav spr-on.wav
+wait 6400
+wavstop
+key b0 up
+key w9 up
+tap PLAY
+wait 9000
+param ch2.solo 0
+param ch2.mute 0
+param echo.ret 100
+param echo.fb 110
+param spring.ret 0
+tap PLAY
+wait 1500
+key w9 down 100
+wait 500
+key w9 up
+wait 100
+key b4 down 127 100
+wait 300
+expect eng.wet 1
+wav wet-up.wav
+wait 900
+wavstop
+key b4 up
+wait 3000
+tap PLAY
+#wav spr-off.wav rms<-53
+#wav spr-on.wav rms>-51 peak<-6
+#wav wet-up.wav rms>-50 peak<-6

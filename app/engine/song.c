@@ -14,13 +14,15 @@ const char *section_name(int32_t s)
     return s >= 0 && s < SECTIONS ? N[s] : "";
 }
 
-void song_capture(uint32_t bar, const int16_t *vals, int32_t scene_this_bar)
+void song_capture(uint32_t bar, const int16_t *vals, int32_t scene_this_bar, int new_take)
 {
     song_bar_t *b;
     uint32_t ch;
     if (bar >= SONG_BARS)
         return;
     b = &song[bar];
+    if (new_take && (b->flags & BAR_SET))
+        b->flags &= (uint8_t)~BAR_SECTION;       /* (12.13; one put on a bar not yet recorded was planned: kept) */
     b->mute = b->solo = 0;
     for (ch = 0; ch < NCH; ch++) {
         b->mute |= (uint8_t)((vals[P_CH(ch, CHF_MUTE)] != 0) << ch);

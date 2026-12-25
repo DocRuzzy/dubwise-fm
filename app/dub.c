@@ -104,6 +104,7 @@ static void slot_tick(void);
 static uint32_t undo_seq_next(void);             /* (undo.c: undo and redo) */
 static void undo_key(int redo);
 static void undo_mark(uint32_t tag, uint32_t now);
+static void undo_scene(uint32_t s, uint32_t serial);
 static void undo_reset(void);
 static void undo_live_set(int on);
 static void undo_join(void);

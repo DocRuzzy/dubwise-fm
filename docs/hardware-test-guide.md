@@ -541,6 +541,17 @@ Instead of copying the PERF page by hand (needs a computer with Python, `mido` a
   that part goes round. **HOME + LFO** back to LOOP: it plays on. With no song recorded, SONG OFF is the plain loop:
   every channel's pattern, round and round.
 
+### Fixes from the lessons
+
+- [ ] **Spring on a snare throw:** playing, hold **White 10**, then lean hard on **Black 1**: more spring, clearly, and
+  not harsh.
+- [ ] **Drop to wet:** throw the snare, then hold **Black 5** firmly: the echo comes up as the band goes, without a jump
+  in level that hurts. Let go: the band is back as it was.
+- [ ] **A song with mute changes, played back:** the strips show what you hear, and none blinks by itself. Tap a mute:
+  it lands on the next line.
+- [ ] **Undo a scene:** store over a scene (**SAVE** held + its white key), then **HOME + REC**: recalling it brings the
+  old one.
+
 ### Controller mode (with a computer: any MIDI monitor, or Ableton Live)
 
 - [ ] **GLO** (SETUP), **KNOB 1** to **CONTROLLER**, **KNOB 2** up: ON: PLAYS AND SENDS. MIDI CLOCK went to OUT.
