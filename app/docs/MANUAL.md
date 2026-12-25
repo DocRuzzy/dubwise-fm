@@ -11,6 +11,9 @@ effects, ARP the key and the chord lane, GLO the SETUP page, HOME the scenes and
 play along with, load the demo, RIGHTEOUS DUB (SETUP → DEMO SONG). The one-page cheat sheet:
 https://docruzzy.github.io/dubwise-fm/cheat/
 
+Never used a groovebox? The Dubwise Schoolhouse has step-by-step lessons:
+https://docruzzy.github.io/dubwise-schoolhouse/
+
 ## Your first ten minutes
 
 1. **Press PLAY.** ONE DROP starts: kick and rim on beat 3, the bass, the skank on 2 and 4. Press PLAY again to stop
