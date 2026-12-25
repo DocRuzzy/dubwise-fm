@@ -1,4 +1,4 @@
-# Release checklist: The Firmware Hub (thefirmwarehub.com/submit, read 2026-11-08)
+# Release checklist: The Firmware Hub (thefirmwarehub.com/submit, read 2026-11-08; rows 6 to 8 read again 2026-12-25)
 
 | # | Requirement | Status |
 |---|---|---|
@@ -7,7 +7,9 @@
 | 3 | Our own identity | **Done.** `FM-1_382` (releases `FM-1_382XXYYZZ`); free on the hub when chosen |
 | 4 | The update loader in the package, so players can uninstall | **Done.** The package carries felucca-bsp's update loader (`loader/ota.bin`, 11.8 KB; its marker is in the `.fwsc`). It doesn't check the flash ID, so it installs on the newer UC25HQ80 chip (JEDEC `0xB36014`) as well as the older one (`0x856014`). The platform's own check (`fm1_flash_ok.h`) accepts both. Simulated with fm1-base's installer test against our real `dubwise.fwsc`, all three passing (0 bad reads; the loader runs; the FM-1 comes back as `FM-1_38200`): from stock V15 on the older chip, from V15 on the newer chip, and from another firmware on the newer chip |
 | 5 | Tested on a real FM-1 | **Owner's to do** (emulator results don't count): see below |
-| 6 | `fmhub.json` in the root | **Done.** `what` (254 of 300 characters, plain text), `author`, `kinds: ["groove"]`, `image` (240×240 PNG, 173 KB), `color` `#F27848`. `play` points at the browser version, which `.github/workflows/pages.yml` builds and publishes from `main` (Settings → Pages → Source: GitHub Actions, once) |
+| 6 | `fmhub.json` in the root | **Done.** `what` (292 of 300 characters, plain text), `author`, `kinds: ["groove"]`, `image` (`hub-card.png`, 960×960, 79 KB; the hub takes a square of 240 to 1024, 300 KB at most), `color` `#F27848`. `play` points at the browser version, which `.github/workflows/pages.yml` builds and publishes from `main` |
+| 7 | A `sounds` line in `fmhub.json`, if the firmware carries any | **Owner's to write** (the hub: with it the maker confirms they may share them all). What we carry: the three one-shots, made by `tools/make_oneshots.py`, nothing sampled; the deejay's phonemes, speech data from SPELLBOX (GPL-3.0-only), made with espeak-ng (GPL-3.0). No recordings: the horn and the melodica are models fitted to them (`CREDITS.md`) |
+| 8 | Proof that it's yours | **At submission:** the hub mails a code; add it as `verify` in `fmhub.json` and push |
 
 ## The hardware test (requirement 5)
 
