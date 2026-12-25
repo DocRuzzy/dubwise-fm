@@ -4,8 +4,88 @@ The [lessons](https://github.com/DocRuzzy/dubwise-schoolhouse) for first-time ow
 repository. These questions came up while planning them and can only be answered from the firmware's side. **Write the
 answer under each question** (Answer:). The lessons will follow it.
 
-Q1 to Q7 were seen in the simulator on **v0.11.0-beta** (`6981591`), and Q8 and Q9 on **v0.11.2-beta** (`c67146e`), not on a real
-FM-1. Line numbers and file names are as of those releases.
+Q1 to Q7 were seen in the simulator on **v0.11.0-beta** (`6981591`), and Q8 to Q10 on **v0.11.2-beta** (`c67146e`), not on
+a real FM-1. Line numbers and file names are as of those releases.
+
+## Open
+
+### Q10. Should the screen say CUED for a scene change that the song plays back?
+
+Record a song in which scenes change the mutes, leave the desk on the last scene, and play it back with ONCE. The sound is
+right. But in every bar where the song's scene differs from the desk you left, the screen says **CUED 5 6, LANDS IN 1
+BAR**, and boxes 5 and 6 flash, bar after bar. Nothing is cued, and nothing lands:
+
+```
+wait 900
+listen
+# scene 1 is everybody, scene 2 is without channels 5 and 6; the desk is left on scene 2
+tap HOME
+wait 100
+press SAVE
+wait 50
+tapkey w0
+release SAVE
+said SCENE 1 STORED
+tap HOME
+wait 100
+tapkey w4
+tapkey w5
+wait 300
+tap HOME
+wait 100
+press SAVE
+wait 50
+tapkey w1
+release SAVE
+said SCENE 2 STORED
+wait 200
+tapkey w1
+wait 200
+tap HOME
+wait 300
+# bars 1-2 scene 2, bars 3-4 scene 1, bars 5-6 scene 2 (PRESET calls them back)
+tap REC
+tap PLAY
+wait 3960
+turn PRESET -1
+wait 6320
+turn PRESET 1
+wait 6320
+tap PLAY
+wait 300
+tap REC
+said SONG CAPTURE OFF
+press HOME
+wait 100
+tap LFO
+release HOME
+said SONG ONCE
+tap PLAY
+wait 1560
+expect eng.ch5.mute 1
+# bar 3: the engine has channel 5 on (right); the screen's own value still says muted (this one fails)
+wait 6400
+expect eng.ch5.mute 0
+expect ui.ch5.mute 0
+wait 3200
+expect eng.ch5.mute 0
+wait 3200
+expect eng.ch5.mute 1
+```
+
+Seen the same on main (`5fa463b`). With the same moves made by tapping White 5 and White 6 instead of calling scenes, the
+screen is right.
+
+The likely cause, from reading the code and not proven: the screen calls a channel cued when its own value differs from the
+engine's (`cued()` in `app/dub.c`). Moves by hand are sent back to the screen as the song replays them (`ctl_follow()` in
+`app/engine/control.c`), but the mutes a scene or a bar sets (`song_apply()` and `scene_apply()` in
+`app/engine/engine.c`) don't seem to be.
+
+Lesson 12 tells the learner to ignore it.
+
+*Affects lesson 12.*
+
+**Answer:**
 
 ## Answered (2026-12-25)
 
