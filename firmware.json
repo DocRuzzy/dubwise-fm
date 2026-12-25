@@ -10,7 +10,7 @@
   "install": "https://docruzzy.github.io/dubwise-fm/install/",
   "site": "https://docruzzy.github.io/dubwise-fm/",
   "source": "https://github.com/DocRuzzy/dubwise-fm",
-  "screenshot": "app/docs/img/screen-playing.png",
+  "screenshot": "app/docs/img/hub-card.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],

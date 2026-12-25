@@ -50,7 +50,7 @@
   - `FM-1_382`
   - GPL-3.0-only
   - a short description
-  - the picture (`app/docs/img/screen-playing.png`)
+  - the picture (`app/docs/img/hub-card.png`)
   - confirmation of the hardware test
 - Once, after the merge: Settings → Pages → Source: **GitHub Actions**; the browser version then goes live at https://docruzzy.github.io/dubwise-fm/emu/ and follows every merge.
 - Later, optional: a `cheat` sheet.
