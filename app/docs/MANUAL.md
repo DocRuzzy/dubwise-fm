@@ -179,6 +179,9 @@ Turn KNOB 1 (or SELECT) to move through the list and KNOB 2 (or PRESET) to chang
 | REC OFFSET | 0–60 ms (12 by default) taken off each played note's time, for the sound's way to your ears. |
 | CLICK | COUNT-IN (the default: a click on every beat while a pass waits for its line), RECORDING (and while recording), or OFF. |
 | USB STEMS | What a computer recording the FM-1 over USB gets on channels 3–10, beside the mix on 1–2: CHANNELS (the default: each of the eight channels on its own, dry, after its fader and mute), BUSES (drums, bass, chords, lead and vox, then the echo's return left and right and the spring's left and right), or OFF. |
+| CONTROLLER | OFF, ON or MIDI ONLY. On, everything you do on the desk also goes out over USB as MIDI, at the moment it takes effect (a mute on its bar line): mutes, levels, throws, the Big Knob, the echo, the black keys, scenes, pattern launches, and the notes you play. A template in Ableton Live or on an MPC can then do what the desk does, with the same hands. The same messages coming back move the desk (a mute clicked in Live shows here). MIDI ONLY sends and stays silent itself. Turning it on turns MIDI CLOCK to OUT if it was off. The list of messages is in section 5. |
+| DESK CHANNEL | The MIDI channel the desk's messages use, 1–16 (16 unless you change it). |
+| SEQ OUT | OFF: only what you play on the keys goes out as notes. ON: the riddim's notes too, so Dubwise's patterns play the other machine's drums and bass. |
 | MIDI LEARN | Turn KNOB 2 up, then move a DUBWISE control (any knob, the Big Knob, a mute or throw key, a black key's move), then your controller's knob, fader or pad: it now moves that control, over its whole range (a switch: on from the middle up). Up to 32; SAVE keeps them. Turn KNOB 2 down twice to forget them all. A controller's moves are recorded into the song like your hands', but undo doesn't keep them. |
 | USB PORT | COMPUTER (the default) or KEYBOARD: a USB-MIDI keyboard or controller plugged into the FM-1 itself, through a powered hub or adapter (the FM-1 gives the port no power). It plays as MIDI does (below), and its knobs work as learned. While it's a keyboard, there's no computer: no USB audio, mirror or backup. |
 | AUTOSAVE | ON (the default): what SAVE keeps is saved by itself once you've stopped and left the FM-1 alone for a few seconds (and the echo has died away), so switching off never loses a session; SAVE's light going out says it's done. OFF: only SAVE saves. |
@@ -280,10 +283,11 @@ Recording:
 - **SEQ** leaves the keyboard. A pass is one step of the undo history: HOME + REC takes the whole pass back.
 - **Keep what you just played.** With the keyboard playing along in KEYS (no pass recording), the FM-1 still
   keeps your notes. Played something you like?
-  **Hold SAVE and press REC**: the notes of the last pattern's length (up to the end of this bar) go into the pattern,
-  each where a pass would have put it, with how hard and how long you played (the screen says KEPT and how many
+  **Hold SAVE and press REC**: the notes of the last pattern's length go into the pattern (counted back from the
+  end of this bar, or, if you've played nothing in this bar yet, from the end of the bar before: you can wait until the
+  phrase is over), each where a pass would have put it, with how hard and how long you played (the screen says KEPT and how many
   notes). One step to undo. It keeps the last
-  64 notes.
+  64 notes, until you stop.
 - **REC OFFSET** (SETUP) makes up for the time the sound takes to reach your ears: if your notes land late, raise it.
   In a browser, try 40–80 ms.
 
@@ -440,6 +444,31 @@ Control changes move what you've taught them to (SETUP, MIDI LEARN). Each messag
 CLOCK IN follows a computer or drum machine tightly. On channel 10, General MIDI's drum notes play the drums: 35 or 36 the kick,
 37 to 40 the rim, 42 or 44 the closed hat, 46 the open hat (a closed hat cuts an open one short). On channel 2, notes
 play the lead; on any other channel, the bass, one at a time. DUBWISE has no Bluetooth.
+
+### Controller mode: the desk as MIDI
+
+With SETUP's CONTROLLER on, Dubwise sends this over USB (the FM-1 has no MIDI out jack). On the DESK CHANNEL (16):
+
+| What you do | Message |
+|---|---|
+| Level of channel 1–8 | CC 12–19 |
+| Mute of channel 1–8 (a solo is sent as the mutes it makes) | CC 20–27: 127 muted, 0 playing |
+| Throw channel 1–8 to the echo · to the spring | CC 28–35 · CC 36–43: how hard while held, 0 at the let-go |
+| The Big Knob | CC 44: 0 off, then 12, 24 … 120 for its ten steps |
+| Echo TIME · FB · return · spring return | CC 45 · 46 · 47 · 48 |
+| Echo hold · dub push · tape dive · drop to wet · drum and bass | CC 50 · 51 · 52 · 53 · 54, while held |
+| Scene 1–16 | Notes 0–15 |
+| Pattern A–D of channel 1–8 | Notes 16–47 (a grid of 8 by 4) |
+| Siren A · siren B | Notes 60 · 61, while held |
+| The one-shots (BIM, HORN, LASER …) | Notes 62–69 |
+| Spring crash · rewind | Notes 70 · 71 |
+
+Each channel's notes go out on their own MIDI channel, 1 to 8 (kick, snare, hats, bass, skank, organ, lead, vox): what
+you play on the keys, and with SEQ OUT on, what the riddim plays. The kick is note 36, the snare 38, the hats 42 closed
+and 46 open. Start, stop and the clock go out too.
+
+Coming in on the DESK CHANNEL, the levels, mutes, echo throws, Big Knob, echo and spring controls, hold, drop to wet
+and drum and bass move the desk. These numbers are a first draft and may change.
 
 The voices:
 

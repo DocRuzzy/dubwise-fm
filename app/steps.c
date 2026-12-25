@@ -43,6 +43,7 @@ static struct {
     /* live recording (4.8) */
     uint8_t armed, rec, first, joined;   /* waiting for the line; recording; a first pass (it stops); undo joined */
     uint8_t was_playing;
+    uint8_t was_running;                 /* 12.9: the transport ran last frame (a stop clears the notes kept) */
     int32_t rec_from, rec_end;           /* the pass's fine ticks: from its line; the first pass's end */
     int8_t held_ch[NKEYS];               /* the channel each held key plays */
     int8_t held_i[NKEYS];                /* the step it went into (-1 none), and when it was played */
@@ -50,7 +51,7 @@ static struct {
     int8_t cap_i[NKEYS];                 /* 11.3: the capture's entry each held key made (-1 none) */
     uint64_t done[NCH];                  /* REPLACE: the steps played this pass (kept) */
     int32_t swept[NCH];                  /* REPLACE: the last step position cleared */
-} st = {CH_KICK, 0, -1, TPL_ONE_DROP, -2, 0, 0, 0, {0}, 0, 0, 0, 0, 0, 0, 0, 0, {0}, {0}, {0}, {0}, {0}};
+} st = {CH_KICK, 0, -1, TPL_ONE_DROP, -2, 0, 0, 0, {0}, 0, 0, 0, 0, 0, 0, 0, 0, 0, {0}, {0}, {0}, {0}, {0}};
 /* The keyboard's states (the owner, 2026-12-24: "I still don't really understand how to play an instrument, one, without
  * recording"). REC on the STEPS page steps through them:
  *   KEYS  the keys play the channel, playing or stopped, and nothing is written (what is played along is still kept for
@@ -733,15 +734,21 @@ static void capture(void)                /* 11.3: SAVE held + REC: the notes jus
 {
     pmeta_t m = ctl_meta_get((uint32_t)st.ch, eng_pat((uint32_t)st.ch));
     int32_t sl = grid_fine(m.grid), len = m.len ? m.len : 16, bar = (int32_t)PPQ * 4;
-    int32_t end = (eng_fine() / bar + 1) * bar, from = end - len * sl, n = 0;
+    int32_t line = eng_fine() / bar * bar, end = line, from, n = 0;
     uint32_t i;
     char t[16];
     if (!eng_playing()) {
         app_say("KEEP", "WHILE PLAYING");
         return;
     }
+    /* The window is one pattern long. It ends with this bar if a note was played in it; if not, at the line just passed
+     * (12.9: the phrase is liked once it's over). It opens half a step early: a downbeat played ahead of its line. */
+    for (i = 0; i < PCAP_N; i++)
+        if (pcap_ev[i].used && pcap_ev[i].t >= line)
+            end = line + bar;
+    from = end - len * sl - sl / 2;
     for (i = 0; i < PCAP_N; i++) {
-        pcap_ev_t *e = &pcap_ev[i];
+        pcap_ev_t *e = &pcap_ev[(pcap_w + i) % PCAP_N];   /* (oldest first: on one step, the last played stays) */
         int32_t ch = e->ch, rel, k, off, at;
         uint32_t p;
         step_t s;
@@ -792,8 +799,12 @@ static void rec_tick(void)               /* every frame: the pass's line, its en
     if (!eng_playing()) {
         if (st.rec || st.armed)
             st.rec = st.armed = 0;
+        if (st.was_running)              /* (stopped: the notes' times meant that run's bars) */
+            memset(pcap_ev, 0, sizeof pcap_ev);
+        st.was_running = 0;
         st.was_playing = 0;
     } else {
+        st.was_running = 1;
         if (st.kb && !st.was_playing) {  /* PLAY with REC on (stopped, step by step): a bar's count-in, then the
                                           * pass; in KEYS it just plays */
             st.was_playing = 1;

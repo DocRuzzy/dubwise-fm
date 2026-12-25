@@ -260,6 +260,7 @@ static const pdesc_t BOUNCE_GEN = {"bounce.gen", 0, 3, 0};
 static const pdesc_t SETUP_ORDER = {"setup.order", 0, 1, 0};
 static const pdesc_t DEV_LOG = {"dev.log", 0, DEVLOG_N - 1, DEVLOG_OFF};
 static const pdesc_t SIMPLE = {"simple", 0, 1, 0};
+static const pdesc_t CTRL = {"ctrl", 0, 255, 0xF0};   /* (off, SEQ OUT off, the desk on channel 16) */
 static const pdesc_t PH_SYNC = {"ph.sync", 0, PHS_N - 1, 0};
 static const pdesc_t DEV_LOAD = {"dev.load", 0, 100, 0};
 static const pdesc_t DEV_ECHO_AA = {"dev.echoaa", 0, 1, 0};   /* 9.7 */
@@ -367,6 +368,8 @@ const pdesc_t *param_desc(uint32_t id)
         return &PH_SYNC;
     if (id == P_SIMPLE)
         return &SIMPLE;
+    if (id == P_CTRL)
+        return &CTRL;
     if (id == P_DEV_LOG)
         return &DEV_LOG;
     if (id == P_SETUP_ORDER)

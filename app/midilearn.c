@@ -154,6 +154,8 @@ static void ml_tick(void)                        /* every frame: the CCs that ca
             ml_bind(ch, cc);
             continue;
         }
+        if (co_cc_in(ch, cc, v))                 /* (controller mode: the desk's own CCs, two-way) */
+            continue;
         for (i = 0; i < ML_N; i++)
             if (ml.m[i].ch == ch && ml.m[i].cc == cc) {
                 const pdesc_t *d = param_desc(ml.m[i].id);

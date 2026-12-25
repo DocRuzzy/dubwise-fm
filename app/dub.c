@@ -1038,6 +1038,7 @@ static void knob_value(uint32_t i, int32_t ch, char *t)   /* knob i's value as t
 #include "arrange.c"                     /* the ARRANGE page (GPL-3.0-only) */
 #include "demo.c"                        /* the demo song (GPL-3.0-only) */
 #include "perf.c"                        /* the PERF page (GPL-3.0-only) */
+#include "ctrl.c"                        /* controller mode: the desk sent as MIDI (GPL-3.0-only; roadmap 13.2) */
 #include "devlog.c"                      /* DEV LOG: the PERF page's figures to a computer or the flash (GPL-3.0-only) */
 #include "saver.c"                       /* the boot splash and the screen saver (GPL-3.0-only) */
 #include "slots.c"                       /* song slots (GPL-3.0-only) */
@@ -1991,6 +1992,7 @@ void dub_draw(void)
     sh_sx_tick();                        /* (the one-shots going to one: 5.14) */
     in_sx_tick();                        /* (the instrument: 10.5) */
     devlog_tick();                       /* (DEV LOG) */
+    co_frame();                          /* (controller mode, 13.2) */
     env_tick(now);                       /* (the envelope view's playhead, 5.10) */
     organ_tick();                        /* (the B-3's tables, when its drawbars moved: 5.15) */
     pl_sx_tick();                        /* (a channel's patches going to a computer) */
@@ -2186,6 +2188,7 @@ void dub_draw(void)
 
 void dub_init(void)
 {
+    co_init();
     dub.dirty_hdr = dub.dirty_strips = dub.dirty_centre = dub.dirty_foot = 1;
     dub.last_lands = -1;
     dub.spring_add = -1;
@@ -2299,7 +2302,7 @@ static int dub_expect(const char *what, int *got)
     else if (!strcmp(what, "key_flashes"))
         *got = (int)dub.key_flashes;
     else if (steps_expect(what, got) || keys_expect(what, got) || arr_expect(what, got) || saver_expect(what, got)
-             || undo_expect(what, got) || help_expect(what, got) || ml_expect(what, got) || sound_expect(what, got)
+             || co_expect(what, got) || undo_expect(what, got) || help_expect(what, got) || ml_expect(what, got) || sound_expect(what, got)
              || pl_expect(what, got) || dice_expect(what, got) || env_expect(what, got) || sh_expect(what, got) || in_expect(what, got) || dl_expect(what, got))
         return 1;
     else if (!strcmp(what, "roots"))     /* 1: the cycle bar red, gold and green (72.0 BPM's first bar) */

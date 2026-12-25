@@ -436,9 +436,9 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** â
 
 ### Capture: keep what you just played
 
-1. On the STEPS page of the lead, playing: **REC** (a pass starts), **REC** again (it stops; the keyboard plays on).
+1. On the STEPS page of the lead, playing: **REC** once (KEYS: the keyboard plays, nothing is recorded).
 2. Play a phrase you like, without recording.
-3. Hold **SAVE** and press **REC**: "KEPT n NOTES".
+3. Hold **SAVE** and press **REC**, in the same bar or in the next one before you play again: "KEPT n NOTES".
 - [ ] The phrase is in the pattern, where you played it. **HOME + REC** takes it all back at once.
 
 ### The screen's modes on LFO
@@ -540,6 +540,19 @@ Instead of copying the PERF page by hand (needs a computer with Python, `mido` a
 - [ ] **Loop one part:** with markers on the song (ARRANGE, the black keys), **HOME + LFO** to **SECT** while it plays:
   that part goes round. **HOME + LFO** back to LOOP: it plays on. With no song recorded, SONG OFF is the plain loop:
   every channel's pattern, round and round.
+
+### Controller mode (with a computer: any MIDI monitor, or Ableton Live)
+
+- [ ] **GLO** (SETUP), **KNOB 1** to **CONTROLLER**, **KNOB 2** up: ON: PLAYS AND SENDS. MIDI CLOCK went to OUT.
+- [ ] In a MIDI monitor, on channel 16: tap **White 1** stopped: CC 20 goes 127, and 0 at the next tap.
+- [ ] Playing, tap **White 4**: CC 23 arrives **on the bar line**, with the mute, not when you tapped.
+- [ ] Hold **White 10** (a throw): CC 29 while held, 0 at the let-go. Turn the **Big Knob**: CC 44 in steps of 12.
+- [ ] Hold **Black 6** (a siren): note 60 while held. **Black 9** (the horn): note 63, three times in tempo.
+- [ ] Play the lead's keys (hold **White 7** + **REC**): notes on channel 7, each with its off.
+- [ ] **SEQ OUT** on: the riddim's kick arrives as note 36 on channel 1, the bass on channel 4.
+- [ ] **Two-way:** send CC 20 value 127 on channel 16 from the computer: the kick mutes on the FM-1.
+- [ ] **MIDI ONLY:** the FM-1 is silent and still sends. Back to OFF: nothing is sent.
+- [ ] Does anything arrive late or doubled? Does the FM-1's own sound change at all with CONTROLLER on?
 
 ## What these results decide (the owner's list)
 
