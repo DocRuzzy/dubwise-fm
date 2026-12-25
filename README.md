@@ -80,7 +80,8 @@ WebAssembly).
 
 **Learn it:** the [manual](https://docruzzy.github.io/dubwise-fm/manual/), the one-page
 [cheat sheet](https://docruzzy.github.io/dubwise-fm/cheat/), and the
-[Dubwise Schoolhouse](https://github.com/DocRuzzy/dubwise-schoolhouse), lessons for first-time owners (in the making).
+[Dubwise Schoolhouse](https://docruzzy.github.io/dubwise-schoolhouse/), lessons for first-time owners, with pictures,
+sounds and a booklet to print.
 
 A **SpIllt Beats** release, by DocRuzzy.
 
