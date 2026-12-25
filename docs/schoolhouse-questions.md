@@ -105,6 +105,6 @@ worth waiting for, or that would change any of the controls above?
 *Affects every lesson.*
 
 **Answer:** Wait for the next release after v0.11.0-beta: it carries the fixes for Q1, Q2, Q4, Q5 and Q6, and Q1, Q4 and Q5
-change words on the screen that lessons 7, 8 and 10 show. No control moves. The owner publishes releases;
-this answer is updated with the tag when it exists.
+change words on the screen that lessons 7, 8 and 10 show. No control moves. **That release is v0.11.2-beta** (its tag is the
+commit that merged these answers). The manual's riddim warning (Q2) came out after it, on main.
 

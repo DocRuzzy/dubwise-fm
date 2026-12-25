@@ -8,10 +8,10 @@
 **A reggae and dub mixing desk you play live, as firmware for the M-VAVE FM-1.**
 
 > [!IMPORTANT]
-> **Beta testers wanted.** Dubwise FM hasn't run on a real FM-1 yet. If you have one, install it, work through any
-> part of the **[hardware test list](docs/hardware-test-list.md)** ([step by step](docs/hardware-test-guide.md), every
-> button press written out) (installing and removing it, saving, how the keys
-> feel, how it sounds, whether it keeps up) and
+> **Beta: more testers wanted.** Dubwise FM runs on the owner's FM-1, and so far only there. If you have one, install
+> it, work through any part of the **[hardware test list](docs/hardware-test-list.md)**
+> ([step by step](docs/hardware-test-guide.md), every button press written out: installing and removing it, saving,
+> how the keys feel, how it sounds, whether it keeps up) and
 > **[send a beta test report](https://github.com/DocRuzzy/dubwise-fm/issues/new?template=beta-report.md)**. One
 > section is a real help; the install and saving checks help most. If anything goes wrong,
 > [getting back to stock](#install-and-getting-back) takes a few minutes.
@@ -27,8 +27,9 @@ kick. A countdown "runway" lands every move on the one.
 song, recall them as scenes, or save them as versions.
 
 **Plain facts before you install it:**
-- **Not yet tested on a real FM-1.** Everything here runs in the simulator and the browser version; the first device
-  readings are the next step.
+- **Tested on one FM-1, its author's.** It installs, plays and saves there, and its faults found there have been
+  fixed as they came up. Most new features are checked first in the simulator and the browser version, and some of the
+  newest haven't been tried on the device yet. Other units and other hands are what it needs next.
 - **No Bluetooth MIDI.** The radio is switched off on purpose: its memory went to the echo and the spring. MIDI works
   over USB and the TRS jack.
 - **No live audio input yet.** Dubbing a computer's audio through the desk waits on a change to fm1-base
@@ -56,17 +57,30 @@ song, recall them as scenes, or save them as versions.
   - the organ (the bubble, or a tonewheel B-3 with a rotary speaker);
   - the lead (FM MELODICA, BRASS, a free REED melodica, HORN, or FM+HORN layered);
   - two sirens (CLASSIC or NJD), one-shots, and a deejay who says sixteen shouts.
-- **The sequencer.** Five riddim templates (ONE DROP, ROCKERS, STEPPERS, FLYERS, UK STEPPERS), four patterns a
-  channel, step locks, flams and ratchets, chance and trig conditions (1ST, A:B, PRE, FILL), swing, and live
-  recording like a looper, all locked to a key and a chord lane if you want.
-- **Songs and versions.** Sixteen scenes, a song of up to 512 bars that keeps every move you make inside each bar,
-  four song slots, sound patches and factory kits, Dice (a randomiser you fire) and morph between two patches.
+- **The sequencer.** Riddims to start from: ONE DROP, ROCKERS, STEPPERS, FLYERS, UK STEPPERS, a neutral FOUR FLOOR,
+  and seventy-eight drum and bass lines from the records (REAL ROCK, STALAG, SATTA MASSA, SLENG TENG and the rest).
+  Four patterns a channel, step locks, flams and ratchets, chance and trig conditions (1ST, A:B, PRE, FILL), swing,
+  all locked to a key and a chord lane if you want.
+- **Playing and recording.** Hold a channel's key and press REC to play it on the keys with nothing written. REC
+  again records, like a looper. SAVE + REC keeps what you just played along. With the keys on, FX throws what you're
+  playing into the echo until the end of the bar, so your hands never leave the instrument.
+- **Songs and versions.** Sixteen scenes, a song of up to 512 bars that keeps every move you make inside each bar
+  and plays once, loops, or loops the section you're in; four song slots, sound patches and factory kits, Dice (a
+  randomiser you fire) and morph between two patches.
+- **More sound.** A horn section (more horns under the note you play, in octaves, thirds or sixths from the key), an
+  air horn that blasts three times in tempo, a percussion kit on channel 8, a bounce that sums a group of channels
+  through one to three generations of tape, and your own sampled instrument on the lead, loaded over USB.
 - **Around it.** MIDI clock in and out, MIDI learn, a USB MIDI keyboard, the SMC-Mixer as a hardware desk, ten
   channels of USB audio (the mix plus stems), backup over USB, autosave, and undo.
-- **For everyone.** Help cards on every button, a screen reader, reduced motion, and big countdown numerals.
+- **For everyone.** Help cards on every button, a screen reader, reduced motion, big countdown numerals, a SIMPLE
+  mode that puts the deeper controls to sleep, and three screen modes (INFO, SPLIT, SHOW).
 
 **Play it in your browser:** https://docruzzy.github.io/dubwise-fm/emu/ (the same firmware code, compiled to
-WebAssembly; live once GitHub Pages is switched on).
+WebAssembly).
+
+**Learn it:** the [manual](https://docruzzy.github.io/dubwise-fm/manual/), the one-page
+[cheat sheet](https://docruzzy.github.io/dubwise-fm/cheat/), and the
+[Dubwise Schoolhouse](https://github.com/DocRuzzy/dubwise-schoolhouse), lessons for first-time owners (in the making).
 
 A **SpIllt Beats** release, by DocRuzzy.
 
@@ -109,7 +123,7 @@ by any of the artists, studios or labels named here.
 
 | In Dubwise | Inspired by |
 |---|---|
-| **Riddims:** ONE DROP, ROCKERS, STEPPERS, FLYERS and UK STEPPERS, to start from and then edit step by step. | One drop's kick and rim on beat 3 alone. Rockers from Channel One around 1976, with Sly Dunbar's double rimshot. Steppers' kick on every beat, Channel One onwards and the UK sound-system standard after Jah Shaka. The flying cymbal: Santa Davis, 1974, named by Bunny Lee. |
+| **Riddims:** ONE DROP, ROCKERS, STEPPERS, FLYERS and UK STEPPERS, and the drum and bass lines of seventy-eight records, to start from and then edit step by step. | One drop's kick and rim on beat 3 alone. Rockers from Channel One around 1976, with Sly Dunbar's double rimshot. Steppers' kick on every beat, Channel One onwards and the UK sound-system standard after Jah Shaka. The flying cymbal: Santa Davis, 1974, named by Bunny Lee. |
 | **FM voices:** a staccato bass that leaves beat 1 empty, a tight rim, a choked hi-hat, the skank chop on 2 and 4, the organ bubble, and melodica and brass. | The Kingston session conventions, like the skank as "the piston of a steam engine", and Augustus Pablo's melodica. |
 | **The B-3 and its rotary speaker**, beside the FM bubble: drawbars, percussion, chorus-vibrato, a Leslie slow, fast and braking. | The organ bubble of the Kingston sessions, played on Hammonds. Built on setBfree (GPL). |
 | **The free-reed melodica and the HORN**, fitted to recordings: the reed's buzz from melodica takes, the horn's bell and breath from trumpet and saxophone takes. HORN can be layered with the FM BRASS. | Augustus Pablo's melodica, and the horn sections of the Kingston studios. The fitting tools and their sources are in `tools/melodica/` and `tools/brass/`. |
@@ -138,10 +152,10 @@ Dubwise stands on other people's open code and published research. Every source 
 
 ## Install and getting back
 
-- **Install:** download `dubwise-X.Y.Z.fwsc` (for example `dubwise-0.4.2.fwsc`) from
-  [Releases](https://github.com/DocRuzzy/dubwise-fm/releases) and install it with the
+- **Install:** download the newest `dubwise-X.Y.Z.fwsc` from
+  [Releases](https://github.com/DocRuzzy/dubwise-fm/releases) (betas are marked pre-release) and install it with the
   [install page](https://docruzzy.github.io/dubwise-fm/install/) or the [Firmware Hub](https://thefirmwarehub.com)'s
-  web installer, or `python3 base/tools/fm1_install.py dubwise-0.4.2.fwsc`. (A local `./build.sh` writes
+  web installer, or `python3 base/tools/fm1_install.py dubwise-X.Y.Z.fwsc`. (A local `./build.sh` writes
   `app/build/dubwise.fwsc` instead.) The boot splash shows the SpIllt Beats mark, and the FM-1 appears on the computer as
   DUBWISE FM-1.
 - **Leave it:** install any other firmware (M-VAVE's V15, or another from the hub) over Dubwise. The package carries
@@ -151,10 +165,10 @@ Dubwise stands on other people's open code and published research. Every source 
 
 ## Status
 
-**Beta, not yet tested on a real FM-1: [beta testers wanted](docs/hardware-test-list.md).** The roadmap is built
-(P0 desk and sequencer, P1 signature tone, P2 colour, leads and live input, P3 wishlist, then the session, sound
-design, the FM-1 survey's borrowings and the voices from outside it, blocks 4 to 9) and checked by 85
-host-simulator scenarios with audio analysis. The device package
+**Beta, running on the owner's FM-1: [more testers wanted](docs/hardware-test-list.md).** The roadmap is built
+through block 12 (the desk and sequencer, the signature tone, colour and leads, the session, sound design, the FM-1
+survey's borrowings, the riddims from the records, recording and the screen, and what the device has shown since) and
+checked by 114 host-simulator scenarios with audio analysis. Version 1.0 is the release to the Firmware Hub. The device package
 builds and passes fm1-base's install simulation. The live USB-audio input waits on a proposed fm1-base change
 ([`docs/upstream/`](docs/upstream/)). See [`docs/roadmap.md`](docs/roadmap.md), the manual in
 [`app/docs/MANUAL.md`](app/docs/MANUAL.md), and the release checklist in
