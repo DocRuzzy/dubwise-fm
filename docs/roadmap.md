@@ -391,7 +391,8 @@ freeze to end, so they come after the hardware steps (9.H).
 
 v0.5.0-beta was PR 20 (the second core, 10.1–10.4). The next build is **v0.8.0-beta**: 10.7 and block 11. The
 release to the Firmware Hub is **v1.0**, after the device's checks on v0.8 (`hardware-test-guide.md`) and once the Schoolhouse's lessons
-are done (the owner, 2026-12-25: writing them keeps finding bugs), with a good picture for the card.
+are done (the owner, 2026-12-25: writing them keeps finding bugs). The card's picture is
+`app/docs/img/hub-card.png` (the owner's pick; `tools/art/mkcard.py`).
 
 ## Playing it: recording and the screen (the owner, 2026-12-24)
 
