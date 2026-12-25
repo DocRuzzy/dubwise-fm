@@ -1,0 +1,53 @@
+# 12.16: SETUP's LIGHTS. FULL as before; DIM: what was lit at the mid level, the dim ones fainter; NIGHT: what was lit
+# at a faint pulse, the rest dark. Kept by SAVE.
+wait 600
+listen
+param autosave 0
+expect lt_mid 0
+expect led_w1 2
+expect dim_ns 1600
+param ch1.mute 1
+wait 1000
+expect led_w1 1
+expect lt_full 8
+expect lt_dim 20
+tap GLO
+wait 30
+turn K1 4
+wait 30
+said LIGHTS FULL
+turn K2 1
+wait 60
+said LIGHTS DIM
+expect lt_full 0
+expect dim_ns 800
+shot lights.png
+tap HOME
+wait 60
+# seven channels and SAVE (something to save) lit; the muted one and the other keys dim
+expect lt_mid 8
+expect lt_dim 20
+expect eng.lights 1
+tap GLO
+wait 30
+turn K2 1
+wait 30
+said LIGHTS NIGHT
+tap HOME
+wait 60
+expect lt_full 0
+expect lt_mid 0
+expect lt_dim 8
+expect dim_ns 2500
+tap SAVE
+wait 300
+reboot
+wait 600
+expect dim_ns 2500
+expect lt_full 0
+expect lt_dim 7
+param lights 0
+wait 60
+expect dim_ns 1600
+expect lt_mid 0
+expect lt_dim 20

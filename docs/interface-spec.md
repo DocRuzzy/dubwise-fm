@@ -24,7 +24,7 @@ Goal: make the "dubwise" method (mixer as instrument; mutes, throws, feedback, B
 4. **The left encoders mean the same thing everywhere:** SELECT = Big Knob; ALGORITHM = focus channel; PRESETS = whatever the page is about (scene, pattern or sound preset).
 5. **A button opens its page; pressing it again goes to the next bank.**
 6. **One visible quantise setting.** On the DUB page, OCT− and OCT+ step through Beat / 1 / 2 / 4 / 8 / 16 / 32 bars. PLAY held + action = fire immediately.
-7. **One LED language:** bright = on/playing; dim = available/muted; slow blink = cued; fast blink = recording.
+7. **One LED language:** bright = on/playing; dim = available/muted; slow blink = cued; fast blink = recording. SETUP's LIGHTS (12.16) scales it: FULL, DIM, NIGHT (in NIGHT the dim ones are dark).
 8. **At most two simultaneous presses.** No long press is needed to start a performance action.
 
 ## 3. Channels
@@ -46,7 +46,7 @@ One colour per channel, always paired with its number and a shape cue (filled = 
 |---|---|---|
 | **HOME** | **DUB** (home: live desk) | — |
 | HOME ×2 | ARRANGE | Scenes → Song list |
-| FX | Effects | Echo → Spring → Phaser/Width → Cross-sends |
+| FX | Effects | Echo → Spring → Cross-sends → Tape → Phaser → Drive → Gate → Stereo (12.15) → Bi-Phase → Echo type → Bounce |
 | LFO | MIXER | Levels/sends → Filters/drive → Throw destinations |
 | SEQ | STEPS | Steps; four patterns a channel (A–D); length, grid (1/8–1/32, triplets), swing; template; live recording (REC) |
 | EDIT | SOUND (4.9) | MAIN (macros) → raw banks → DICE (4.10) → back |

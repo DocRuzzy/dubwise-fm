@@ -26,6 +26,11 @@ typedef struct {
     float width;                                 /* the right side's extra delay, line samples (0: mono); P1.5 */
     int diffuse;                                 /* 1: the in-loop all-passes (off at the Seven-inch tier) */
     float drive;                                 /* the tape's saturation: 1, more at Seven-inch */
+    float spread;                                /* 12.15: the sides' difference, 0 .. 1 (1: as built) */
+    float rt;                                    /* 12.15: the right side's time over the left's, 0.5 .. 2 (1: the same;
+                                                  * not in ping-pong). It slews as t does */
+    float pan;                                   /* 12.15: the return between the sides, -1 left .. 1 right */
+    int pp_rl;                                   /* 12.15: ping-pong's first repeat on the right */
     int pingpong;                                /* P3.1: the loop from 2T (gain g^2), odd repeats left, even right */
     float wow;                                   /* 6.3: the tape's wow and flutter, 0..1 (0 none) */
     float head3;                                 /* 7.1: the 3T head's level in the output (beyond the tape: its end) */

@@ -43,7 +43,7 @@ Any section helps; **Install and remove** and **Saving** help most.
   HOME leaves it. **While the PERF page is open, the keys don't mute or throw.** Set up what you want to measure on
   the DUB page first, then open PERF to read it. The music keeps playing.
 - **The FX page:** press **FX**. Each further press of FX goes to the next bank; its name is at the top:
-  ECHO, SPRING, CROSS, TAPE, PHASER, DRIVE, GATE, WIDTH, BI-PHASE, ECHO TYPE. KNOB 1–4 change what the bottom line
+  ECHO, SPRING, CROSS, TAPE, PHASER, DRIVE, GATE, STEREO, BI-PHASE, ECHO TYPE. KNOB 1–4 change what the bottom line
   shows. HOME leaves it.
 - **A sound (the SOUND view):** turn **ALGORITHM** to move the focus (a line under a strip) to a channel, then press
   **EDIT**. PRESET steps through that channel's patches. **HOME** closes it: the knobs go back to the echo (the bottom
@@ -551,6 +551,18 @@ Instead of copying the PERF page by hand (needs a computer with Python, `mido` a
   it lands on the next line.
 - [ ] **Undo a scene:** store over a scene (**SAVE** held + its white key), then **HOME + REC**: recalling it brings the
   old one.
+
+### The lights and the echo's stereo
+
+- [ ] **LIGHTS:** **GLO**, **KNOB 1** right four clicks to **LIGHTS**, **KNOB 2** to **DIM**, then **NIGHT**. In a dim room:
+  is DIM low enough? NIGHT? Can you still tell on from muted, and see PLAY's green flash? Any flicker in DIM, looking
+  straight at them or moving your eyes?
+- [ ] **SAVE**, power off and on: the lights come back as you left them.
+- [ ] On headphones, **FX** to **STEREO**, a throw ringing: **KNOB 2 (R TIME)** to x1.50: the right side falls between the
+  left's repeats. The change bends, it doesn't click.
+- [ ] **KNOB 3 (PING-PONG)** to **R-L**: the first repeat on the right. **KNOB 4 (SPREAD)** down: they close to the middle.
+- [ ] **FX** to **ECHO TYPE**, **KNOB 2 (ECHO PAN)** hard over: the echo is on that side; the bass's echo stays central.
+- [ ] The PERF page with R TIME and ECHO PAN both on: how much does the echo's part rise?
 
 ### Controller mode (with a computer: any MIDI monitor, or Ableton Live)
 

@@ -6,7 +6,7 @@
 
 enum { SU_CYCLE, SU_RUNWAY, SU_KEYS, SU_NUM, SU_TICK, SU_REDUCED, SU_SAVER, SU_LEAD, SU_LOCK_MIDI, SU_HPF_ON, SU_HPF_RES, SU_THROW_VEL, SU_CLOCK,
        SU_TIER, SU_PERF, SU_AUTOSAVE, SU_REC_QUANT, SU_REC_MODE, SU_REC_OFFSET, SU_REC_CLICK, SU_STEMS, SU_LEARN, SU_USB_PORT, SU_DICE_LINE, SU_HELP, SU_TONES, SU_SHOTS, SU_OUTPUT, SU_DESK, SU_KC0, SU_KC6 = SU_KC0 + KC_N - 1, SU_BKRES, SU_DEVLOG, SU_SIMPLE, SU_SLOT_SAVE, SU_SLOT_LOAD, SU_KIT, SU_DEMO, SU_STEPPERS, SU_NEW, SU_ORDER,
-       SU_CTRL, SU_CTRL_CH, SU_CTRL_SEQ, SU_N };   /* 13.2: controller mode (ctrl.c): three views of P_CTRL */
+       SU_CTRL, SU_CTRL_CH, SU_CTRL_SEQ, SU_LIGHTS, SU_N };   /* 13.2: controller mode (ctrl.c): three views of P_CTRL */
 static const char *const SU_NAME[SU_N] = {"CYCLE", "RUNWAY", "RUNWAY ON KEYS", "COUNTDOWN NUMERALS", "CUE TICK",
                                           "REDUCED MOTION", "SCREEN SAVER", "CUE LEAD", "LOCK MIDI IN", "BIG KNOB ON", "BIG KNOB STEPS",
                                           "THROW VELOCITY", "MIDI CLOCK", "GUARD TIER",
@@ -14,10 +14,10 @@ static const char *const SU_NAME[SU_N] = {"CYCLE", "RUNWAY", "RUNWAY ON KEYS", "
                                           "DICE ON LINE", "HELP", "TEST TONES", "ONE SHOTS", "OUTPUT", "DESK", "COLOUR BIG KNOB", "COLOUR ALGORITHM", "COLOUR PRESET",
                                           "COLOUR KNOB 1", "COLOUR KNOB 2", "COLOUR KNOB 3", "COLOUR KNOB 4", "BIG KNOB RESONANCE", "DEV LOG", "SIMPLE",
                                           "SAVE TO SLOT", "LOAD SLOT", "LOAD KIT", "DEMO SONG", "UK STEPPERS",
-                                          "NEW PROJECT", "ORDER", "CONTROLLER", "DESK CHANNEL", "SEQ OUT"};
+                                          "NEW PROJECT", "ORDER", "CONTROLLER", "DESK CHANNEL", "SEQ OUT", "LIGHTS"};
 static const uint16_t SU_ID[SU_N] = {P_CYCLE, P_RUNWAY, P_RUNWAY_KEYS, P_RUNWAY_NUM, P_TICK, P_REDUCED, P_SAVER, P_LEAD,
                                      P_LOCK_MIDI, P_HPF_ON, P_HPF_RES, P_THROW_VEL, P_CLOCK, P_TIER_LOCK, 0, P_AUTOSAVE, P_REC_QUANT, P_REC_MODE,
-                                     P_REC_OFFSET, P_REC_CLICK, P_USB_STEMS, 0, P_USB_PORT, P_DICE_LINE, 0, P_DEV_TONES, 0, P_SPEAKER, P_DESK, 0, 0, 0, 0, 0, 0, 0, P_BK_RES, P_DEV_LOG, P_SIMPLE, 0, 0, 0, 0, 0, 0, P_SETUP_ORDER, 0, 0, 0};
+                                     P_REC_OFFSET, P_REC_CLICK, P_USB_STEMS, 0, P_USB_PORT, P_DICE_LINE, 0, P_DEV_TONES, 0, P_SPEAKER, P_DESK, 0, 0, 0, 0, 0, 0, 0, P_BK_RES, P_DEV_LOG, P_SIMPLE, 0, 0, 0, 0, 0, 0, P_SETUP_ORDER, 0, 0, 0, P_LIGHTS};
 static int32_t su_cur;                           /* the item (SU_*) the cursor is on */
 /* The list's two orders (the owner, 2026-12-24: the text is small, so make a row quick to find). PRIORITY, the default:
  * what is reached for most at the top, set-once things lower, and at the bottom, first when turning backward from the
@@ -25,7 +25,7 @@ static int32_t su_cur;                           /* the item (SU_*) the cursor i
  * group together. A row keeps its group's colour in both, lighter and darker on alternate rows. SETUP: ORDER. */
 enum { SG_PLAY, SG_SOUND, SG_REC, SG_CONN, SG_SCREEN, SG_SYSTEM, SG_PROJECT, SG_N };
 static const uint8_t SU_PRI[SU_N] = {
-    SU_CYCLE, SU_RUNWAY, SU_OUTPUT, SU_SIMPLE, SU_CLOCK, SU_REC_CLICK, SU_REC_QUANT, SU_REC_MODE, SU_AUTOSAVE,
+    SU_CYCLE, SU_RUNWAY, SU_OUTPUT, SU_SIMPLE, SU_LIGHTS, SU_CLOCK, SU_REC_CLICK, SU_REC_QUANT, SU_REC_MODE, SU_AUTOSAVE,
     SU_HPF_ON, SU_HPF_RES, SU_BKRES, SU_DESK, SU_THROW_VEL,
     SU_NUM, SU_KEYS, SU_TICK, SU_LEAD, SU_DICE_LINE, SU_USB_PORT, SU_STEMS, SU_LEARN, SU_LOCK_MIDI, SU_REC_OFFSET,
     SU_CTRL, SU_CTRL_CH, SU_CTRL_SEQ,
@@ -39,12 +39,12 @@ static const uint8_t SU_GRP[SU_N] = {
     SU_OUTPUT, SU_DESK, SU_HPF_ON, SU_HPF_RES, SU_BKRES, SU_SHOTS,
     SU_REC_QUANT, SU_REC_MODE, SU_REC_OFFSET, SU_REC_CLICK,
     SU_CLOCK, SU_USB_PORT, SU_STEMS, SU_LEARN, SU_LOCK_MIDI, SU_CTRL, SU_CTRL_CH, SU_CTRL_SEQ,
-    SU_REDUCED, SU_SAVER, SU_KC0, SU_KC0 + 1, SU_KC0 + 2, SU_KC0 + 3, SU_KC0 + 4, SU_KC0 + 5, SU_KC6, SU_HELP, SU_ORDER,
+    SU_LIGHTS, SU_REDUCED, SU_SAVER, SU_KC0, SU_KC0 + 1, SU_KC0 + 2, SU_KC0 + 3, SU_KC0 + 4, SU_KC0 + 5, SU_KC6, SU_HELP, SU_ORDER,
     SU_AUTOSAVE, SU_TIER, SU_PERF, SU_DEVLOG, SU_TONES,
     SU_SLOT_SAVE, SU_SLOT_LOAD, SU_KIT, SU_DEMO, SU_STEPPERS, SU_NEW};
 static uint32_t su_group(uint32_t item)          /* an item's group (its place in SU_GRP: the groups' runs) */
 {
-    static const uint8_t END[SG_N] = {9, 15, 19, 27, 38, 43, SU_N};   /* where each group ends in SU_GRP */
+    static const uint8_t END[SG_N] = {9, 15, 19, 27, 39, 44, SU_N};   /* where each group ends in SU_GRP */
     uint32_t i, g;
     for (i = 0; i < SU_N && SU_GRP[i] != item; i++)
         ;
@@ -92,6 +92,9 @@ static void su_value(uint32_t i, char *t)        /* (t: 24 bytes) */
         text_cat(t, n);
     } else if (i == SU_CTRL_SEQ) {
         text_cat(t, CTRL_SEQ((uint32_t)ctl_get(P_CTRL)) ? "ON: RIDDIM NOTES TOO" : "OFF: THE KEYS ONLY");
+    } else if (i == SU_LIGHTS) {                 /* 12.16 */
+        static const char *const L[LIGHTS_N] = {"FULL", "DIM", "NIGHT"};
+        text_cat(t, L[v >= 0 && v < LIGHTS_N ? v : 0]);
     } else if (i == SU_DEVLOG) {                 /* DEV LOG (devlog.c): a developer's option */
         static const char *const D[DEVLOG_N] = {"OFF", "USB: TO A COMPUTER", "FLASH: EVERY 5 MIN"};
         text_cat(t, D[v >= 0 && v < DEVLOG_N ? v : 0]);

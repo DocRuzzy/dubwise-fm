@@ -1490,6 +1490,43 @@ encoders:
 static uint32_t blink_on(void) { return (plat_ms() / BLINK_MS) & 1u; }
 
 static int led_play;                     /* (tests) the PLAY lights: 1 green, 2 the other, 3 both */
+/* 12.16: SETUP's LIGHTS, the owner's "too bright". FULL: lit, and a 1,600 ns glow (1.7 % of lit) for the dim ones, as
+ * before. DIM: lit at the platform's mid level (1 scan frame in 12: ~8 %), the dim ones 800 ns (~0.8 %). NIGHT: lit at
+ * a 2,500 ns pulse (~2.6 %), the dim ones dark (one pulse serves every dim light, so there is no third level).
+ * PLAY's green has no mid level: in DIM it has the pulse */
+static uint32_t lt_full, lt_mid, lt_dim;         /* (tests) how many keys and buttons are at each level */
+static uint32_t lt_count(uint32_t m)
+{
+    uint32_t n = 0;
+    for (; m; m &= m - 1u)
+        n++;
+    return n;
+}
+static void lights_out(uint32_t b, uint32_t k, uint32_t dk)
+{
+    static const uint16_t NS[LIGHTS_N] = {0, 800, 2500};   /* (0: the glow's own) */
+    static uint8_t was = 0xFF;
+    uint32_t m = (uint32_t)ctl_get(P_LIGHTS) % LIGHTS_N, fb = b, fk = k, mb = 0, mk = 0, db = 0;
+    dk &= ~k;
+    if (m == LIGHTS_DIM) {
+        mb = b & ~LED_PLAY_GREEN, mk = k, db = b & LED_PLAY_GREEN;
+        fb = fk = 0;
+    } else if (m == LIGHTS_NIGHT) {
+        db = b, dk = k;
+        fb = fk = 0;
+    }
+    if (m != was)
+        plat_dim_ns(0);                          /* (first the glow's own level: it sets the mid level's too) */
+    plat_lights(fb, fk, db, dk, 1);
+    plat_lights_mid(mb, mk);
+    if (m != was)
+        plat_dim_ns(NS[m]);
+    was = (uint8_t)m;
+    lt_full = lt_count(fb) + lt_count(fk);
+    lt_mid = lt_count(mb) + lt_count(mk);
+    lt_dim = lt_count(db) + lt_count(dk);
+}
+
 static void lights(void)
 {
     uint32_t ch, bright = 0, dim = 0, bb = dub.btn, k;
@@ -1537,7 +1574,7 @@ buttons:
     if (set_dirty)
         bb |= 1u << B_SAVE;
     led_play = ((bb & LED_PLAY_GREEN) ? 1 : 0) | ((bb >> B_PLAY & 1u) ? 2 : 0);
-    plat_lights(bb, bright | dub.keys, 0, dim, 1);
+    lights_out(bb, bright | dub.keys, dim);
 }
 
 #ifdef PLAT_HOST
@@ -2260,6 +2297,12 @@ static int dub_expect(const char *what, int *got)
     }
     if (!strncmp(what, "led_w", 5))      /* led_wN: white key N's (1-8): 1 dim, 2 bright, 3 blinking (cued) */
         *got = led_state((uint32_t)(atoi(what + 5) - 1) % NCH);
+    else if (!strcmp(what, "lt_full"))   /* 12.16: the lights at each level */
+        *got = (int)lt_full;
+    else if (!strcmp(what, "lt_mid"))
+        *got = (int)lt_mid;
+    else if (!strcmp(what, "lt_dim"))
+        *got = (int)lt_dim;
     else if (!strcmp(what, "vel"))       /* the last key's velocity */
         *got = dub.vel[dub.last_key];
     else if (!strcmp(what, "focus"))

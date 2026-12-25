@@ -12,7 +12,7 @@ expect co_n 0
 # SETUP: the row turns it on, and the clock out with it
 tap GLO
 wait 30
-turn K1 24
+turn K1 25
 wait 30
 said CONTROLLER OFF
 turn K2 1

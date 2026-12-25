@@ -15,7 +15,7 @@ midi 99 2A 64
 wait 4000
 wavstop
 expect eng.echo.pp 1
-# the FX page's WIDTH bank, third knob
+# the FX page's STEREO bank, third knob
 tap FX
 tap FX
 tap FX
@@ -25,7 +25,7 @@ tap FX
 tap FX
 tap FX
 wait 30
-said FX WIDTH
+said FX STEREO
 turn K3 -1
 wait 30
 said PING-PONG OFF

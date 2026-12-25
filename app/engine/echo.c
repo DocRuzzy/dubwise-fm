@@ -88,6 +88,8 @@ static uint32_t wow_c1, wow_c2, wow_c3;          /* (counters of line samples si
                                                   * not, and on the line's own grid, so a replay reads the same) */
 
 static void echo_settle(void);
+static void stereo_snap(void);
+static void xo_clear(void);
 void echo_wow_start(void)                       /* (and the line's samples from PLAY: a replay's fall where the pass's did) */
 {
     wow_c1 = wow_c2 = wow_c3 = 0;
@@ -122,6 +124,7 @@ static void echo_settle(void)                    /* (the tape is empty: what's l
     lim_env = 0.0f;
     lim_g = 1.0f;
     hp4_clear(&side_hp);
+    xo_clear();
 }
 
 void echo_clear(void)                            /* the tape and the loop's state emptied; its time and settings kept
@@ -138,6 +141,7 @@ void echo_clear(void)                            /* the tape and the loop's stat
     lim_env = 0.0f;
     lim_g = 1.0f;
     hp4_clear(&side_hp);
+    xo_clear();
 }
 
 void echo_init(void)
@@ -168,6 +172,10 @@ void echo_init(void)
     cfg.freeze = 0;
     cfg.slew = 0.0005f;
     cfg.width = 0.0f;
+    cfg.spread = cfg.rt = 1.0f;
+    cfg.pan = 0.0f;
+    cfg.pingpong = cfg.pp_rl = 0;
+    stereo_snap();
     cfg.diffuse = 1;
     cfg.drive = 1.0f;
     upr_prev = upr_cur = upr_lp = out_r = 0.0f;
@@ -204,9 +212,59 @@ static inline float tap(float d)                 /* the line d samples behind th
     return ((float)line[a] + fd * (float)(line[b] - line[a])) * (1.0f / LINE_FS);
 }
 
+/* 12.15: the return's stereo, each gliding (~30 ms) to its setting: how far apart the sides are (negative: swapped,
+ * ping-pong from the right, so the swap goes through the middle, no click), the right's time, the pan */
+static float spr_now = 1.0f, rt_now = 1.0f, pan_now;
+#define ST_SLEW 0.003f
+/* R TIME's and the pan's split: Linkwitz-Riley 24 dB/oct at 150 Hz on the line's rate (as the strips' pan, 8.9). The
+ * lows, one signal, go to both sides; the highs apart. (The width and ping-pong take a high-passed difference off
+ * instead: cheaper, but 1 kHz of the other side stays only ~5 dB down.) The split turns the phase near 150 Hz, so it
+ * fades in and out (xo_now), and with neither in use the return is bit for bit as before */
+#define XO_HB 0.941341f
+#define XO_LB 0.001722f
+#define XO_A1 -1.879239f
+#define XO_A2 0.886127f
+typedef struct { float z[4]; } lr4_t;
+static lr4_t xo_lo, xo_l, xo_r;
+static float xo_now;
+static inline float lr4_run(lr4_t *p, float x, float b0, float b1)
+{
+    float h1 = b0 * x + p->z[0], h;
+    p->z[0] = undenorm(b1 * x - XO_A1 * h1 + p->z[1]);
+    p->z[1] = undenorm(b0 * x - XO_A2 * h1);
+    h = b0 * h1 + p->z[2];
+    p->z[2] = undenorm(b1 * h1 - XO_A1 * h + p->z[3]);
+    p->z[3] = undenorm(b0 * h1 - XO_A2 * h);
+    return h;
+}
+static void xo_clear(void)
+{
+    uint32_t k;
+    for (k = 0; k < 4u; k++)
+        xo_lo.z[k] = xo_l.z[k] = xo_r.z[k] = 0.0f;
+}
+static inline float spr_want(void) { return cfg.pingpong && cfg.pp_rl ? -cfg.spread : cfg.spread; }
+#define GLIDE_MIN 1e-6f                          /* (at least this much a line sample: a float near 1 can't take less
+                                                  * than 6e-8, and a glide that only slows would stop short) */
+static inline float glide(float now, float to, float k)
+{
+    float d = to - now, s = d * k;
+    if (fm_fabsf(d) <= GLIDE_MIN)
+        return to;
+    return now + (fm_fabsf(s) >= GLIDE_MIN ? s : d > 0.0f ? GLIDE_MIN : -GLIDE_MIN);
+}
+static void stereo_snap(void)                    /* (silent: nothing to glide) */
+{
+    spr_now = spr_want();
+    rt_now = cfg.rt;
+    pan_now = cfg.pan;
+    xo_now = rt_now != 1.0f || pan_now != 0.0f ? 1.0f : 0.0f;
+    xo_clear();
+}
+
 static float line_step(float x)                  /* one line-rate sample: the input in, the return out */
 {
-    float h1, h2, h3 = 0.0f, hl, y, l;
+    float h1, h2, h3 = 0.0f, hl, y, l, lo, rawl, rawr;   /* (the return's lows; its sides unsplit) */
     uint32_t k;
     int32_t w;
     float tw;
@@ -271,17 +329,58 @@ write:
     if (++wpos == ECHO_LINE)
         wpos = 0;
     /* the return: the raw heads, then the peak limiter (-6 dBFS, instant attack, ~150 ms release), on both sides */
+    if (spr_now != spr_want())                   /* 12.15 */
+        spr_now = glide(spr_now, spr_want(), ST_SLEW);
+    if (rt_now != cfg.rt)                        /* (as the time: the repeats bend, no jump) */
+        rt_now = glide(rt_now, cfg.rt, cfg.slew);
     if (cfg.pingpong) {                          /* odd repeats (T) left, even (2T, one g down) right: their mid on
                                                   * both, their difference above ~150 Hz apart (the lows centred) */
-        float r = (cfg.g > 1.0f ? 1.0f : cfg.g) * h2, d = hp4_run(&side_hp, SIDE_A, 0.75f * (h1 - r));
+        float r = (cfg.g > 1.0f ? 1.0f : cfg.g) * h2, d = hp4_run(&side_hp, SIDE_A, 0.75f * (h1 - r)) * spr_now;
         y = 0.75f * (h1 + r);                    /* (the highs all on their side: 1.5 x; the lows 0.75 x on both) */
         out_r = y - d;
+        rawl = y + 0.75f * (h1 - r) * spr_now;
+        rawr = y - 0.75f * (h1 - r) * spr_now;
+        lo = y;
         y += d;
-    } else if ((y = h1 + cfg.head2 * h2 + cfg.head3 * h3), cfg.width > 0.0f) {   /* the right reads later; only its difference above ~120 Hz */
-        float d = tap(tw + cfg.width) + cfg.head2 * h2 + cfg.head3 * h3 - y;
-        out_r = y + hp4_run(&side_hp, SIDE_A, d);
+    } else if ((y = h1 + cfg.head2 * h2 + cfg.head3 * h3), cfg.width > 0.0f || rt_now != 1.0f) {   /* the right reads later (12.15: or at a
+                                                  * time of its own); only its difference above ~120 Hz */
+        float d = tap(fm_minf(tw * rt_now + cfg.width, (float)(ECHO_LINE - 4u))) + cfg.head2 * h2 + cfg.head3 * h3 - y;
+        out_r = y + hp4_run(&side_hp, SIDE_A, d) * spr_now;
+        lo = rawl = y;
+        rawr = y + d * spr_now;
     } else {
-        out_r = y;
+        out_r = lo = rawl = rawr = y;
+    }
+    if (pan_now != cfg.pan)
+        pan_now = glide(pan_now, cfg.pan, ST_SLEW);
+    {                                            /* 12.15: R TIME (not in ping-pong) or the pan: the split */
+        float want = (rt_now != 1.0f && !cfg.pingpong) || pan_now != 0.0f ? 1.0f : 0.0f;
+        if (xo_now != want) {
+            xo_now = glide(xo_now, want, ST_SLEW);
+            if (xo_now == 0.0f)
+                xo_clear();
+        }
+        if (xo_now > 0.0f) {
+            float a = 0.125f * (1.0f + pan_now);   /* turns: constant power, 1 and 1 in the middle */
+            float gl = pan_now != 0.0f ? 1.41421356f * fm_sin_turns(0.25f - a) : 1.0f;
+            float gr = pan_now != 0.0f ? 1.41421356f * fm_sin_turns(a) : 1.0f, up;
+            lo = lr4_run(&xo_lo, lo, XO_LB, 2.0f * XO_LB);
+            rawl = lr4_run(&xo_l, rawl, XO_HB, -2.0f * XO_HB);
+            rawr = lr4_run(&xo_r, rawr, XO_HB, -2.0f * XO_HB);
+            /* the far side's highs are carried over, not lost (ping-pong's other half): what a side gives up, less
+             * the 3 dB, so a mono echo keeps its power */
+            up = pan_now > 0.0f ? (gr - 1.0f) * rawl : (gl - 1.0f) * rawr;
+            if (pan_now > 0.0f)
+                rawr += up, rawl *= gl;
+            else if (pan_now < 0.0f)
+                rawl += up, rawr *= gr;
+            y += xo_now * (lo + rawl - y);
+            out_r += xo_now * (lo + rawr - out_r);
+            if (fm_fabsf(y) < 1e-12f)            /* (the biquads' last 1e-25s are silence: the echo can go idle) */
+                y = 0.0f;
+            if (fm_fabsf(out_r) < 1e-12f)
+                out_r = 0.0f;
+        }
     }
     if (cfg.bbd) {                               /* 7.9: the return's own filters (its first repeat too) */
         bbd_o1 = undenorm(bbd_o1 + bbd_k * (y - bbd_o1));
@@ -325,6 +424,7 @@ void echo_run(const float *in, float *out, float *outr, uint32_t n)
             }
             for (i = 0; i < n; i++)
                 out[i] = outr[i] = 0.0f;
+            stereo_snap();
             t_now = cfg.t;                       /* (an empty tape has nothing to bend: the time is there at once) */
             return;
         }

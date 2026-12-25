@@ -31,6 +31,7 @@ int app_backup_playing(void);
 void app_backup_flush(void);
 void app_backup_hold(int on);
 void app_backup_restored(void);
+#define APP_DIM_LEVELS                     /* plat_dim_ns: SETUP's LIGHTS (12.16) */
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_TOUCH                        /* velocity and pressure from the keys (lib/touch.h) */
 /* no radio (fm1.toml ble = false, roadmap P0.0): its RAM goes to the dub bus */

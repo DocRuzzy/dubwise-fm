@@ -91,7 +91,7 @@ enum { KCOL_OFF, KCOL_WHITE, KCOL_RED, KCOL_ORANGE, KCOL_YELLOW, KCOL_GREEN, KCO
 typedef char kc_fits[NSET_FX >= NSET1_FX ? 1 : -1];
 /* settings added after the old record (9.H4): any parameter id, appended here */
 static const uint16_t SET_MORE[] = {P_BK_RES, P_DICE_LINE, P_PH_SYNC, P_SIMPLE, P_BOUNCE, P_BOUNCE_GEN, P_DEV_LOG, P_SETUP_ORDER,
-                                    P_CTRL};
+                                    P_CTRL, P_LIGHTS, P_ECHO_SPREAD, P_ECHO_RTIME, P_ECHO_PAN};   /* (12.15, 12.16) */
 #define NSET_MORE (sizeof SET_MORE / sizeof SET_MORE[0])
 static const uint8_t KC_DEF[KC_N] = {KCOL_RED, KCOL_YELLOW, KCOL_OFF, KCOL_WHITE, KCOL_ORANGE, KCOL_BLUE, KCOL_GREEN};
 static uint16_t scenes_dirty;            /* (arrange.c sets the bits; saved and cleared by SAVE) */

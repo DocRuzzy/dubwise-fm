@@ -30,6 +30,9 @@ Metrics (dBFS unless noted; -200 for silence):
   pp        ping-pong: over the first three repeats (each repeat_ms long, after the first sound), how far each is
             to its side, L - R in dB, odd ones left and even ones right; the smallest of the three (0 if one is on
             the wrong side or there is no repeat)
+  ppr       the same with the odd repeats right (12.15)
+  lr        the left side's RMS against the right's above 500 Hz, dB (0: even)
+  repeat_l_ms, repeat_r_ms  repeat_ms on the left and the right above 500 Hz, -40 dB from that side's peak
   repeat_ms the time from the first sound's onset to the next one (an echo's repeat): where a 5 ms envelope
             rises past -40 dBFS, and again after it has fallen 6 dB under that (-1 if there is no second onset)
 """
@@ -105,6 +108,12 @@ def onset(xs, rate):
         if e > thr:
             return i
     return None
+
+
+def repeat_n(xs, rate):
+    xs = highpass(xs, rate, 500.0)
+    top = max((abs(x) for x in xs), default=0.0)
+    return repeat_ms([x / top for x in xs], rate) if top > 0.0 else -1.0
 
 
 def pp_db(L, R, rate):
@@ -196,6 +205,10 @@ def metrics(path):
         "seconds": n / rate,
         "repeat_ms": repeat_ms(L, rate),
         "pp": pp_db(L, R, rate),
+        "ppr": pp_db(R, L, rate),
+        "lr": db(rms(highpass(L, rate, 500.0))) - db(rms(highpass(R, rate, 500.0))),
+        "repeat_l_ms": repeat_n(L, rate),
+        "repeat_r_ms": repeat_n(R, rate),
         "zc_hz": zc_hz(L, rate),
         "hf": db(rms(highpass(L, rate, 4000.0))) - db(rms(L)) if rms(L) > 0 else -200.0,
         "hf2": db(rms(highpass(L, rate, 1500.0))) - db(rms(L)) if rms(L) > 0 else -200.0,

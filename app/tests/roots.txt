@@ -37,7 +37,7 @@ tap FX
 wait 30
 turn K3 1
 wait 30
-said MAD PROFESSOR PING-PONG ON
+said MAD PROFESSOR PING-PONG L-R
 tap FX
 wait 30
 said FX BLACK ARK PHASE

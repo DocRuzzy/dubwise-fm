@@ -191,9 +191,13 @@ enum {
     P_DIVE_DEPTH,             /* 0..127: 1 .. 2 x the time */
     P_DIVE_TIME,              /* 0..127: the glide, 0.1 .. 3 s */
     P_ECHO_WIDTH,             /* 0 mono; 1..127: the right side 8 .. 16 ms later (P1.5) */
-    P_ECHO_PP,                /* 1: ping-pong (P3.1): odd repeats left, even right (above 150 Hz; the lows centred) */
+    P_ECHO_PP,                /* ping-pong (P3.1): PP_OFF, PP_LR (odd repeats left, even right, above 150 Hz; the lows
+                               * centred), PP_RL (12.15: the first on the right) */
     P_ECHO_HEAD3,             /* 7.1: the 3T head in the return, 0..127 (the RE-201's 1 : 2 : 3; 0 in older saves: off) */
     P_ECHO_TYPE,              /* 7.9: ECHO_TAPE (0, as built), ECHO_BBD (a bucket brigade: darker as it's longer) */
+    P_ECHO_SPREAD,            /* 12.15: how far apart the echo's sides are, -127 .. 0 (0 as built, all of it; -127 mono).
+                               * This and the next two: 0 is "as before", which is what an older slot holds there */
+    P_ECHO_RTIME,             /* 12.15: the right side's time against the left's, -3 .. 3 (0 the same; echo_rtime) */
     P_ECHO_END,
     P_SPRING_RET = 0x0D0,     /* the spring's return (P1.2), 0..127 */
     P_SPRING_DECAY,           /* its decay: 0.5 .. 6 s */
@@ -212,6 +216,8 @@ enum {
     P_LEAN_DIVE,              /* the dive: how much of the TAPE bank's DIVE depth */
     P_LEAN_WET,               /* drop to wet: how much of the band drops (127: all of it) */
     P_LEAN_SIREN,             /* the sirens: their pitch rising, up to an octave */
+    P_LIGHTS,                 /* 12.16: the keys' and buttons' lights: LIGHTS_FULL, _DIM, _NIGHT (the UI's; a SETUP
+                               * preference: saved in the settings, not in slots nor the song) */
     P_BK_END,
     P_HPF_STEP = 0x0E0,       /* the Big Knob (P1.1): 0 off, 1..40 = HPF_HZ (the Altec's on 4, 8 .. 40) */
     P_HPF_ON,                 /* where it sits: HPF_ON_MIX (the master), HPF_ON_ECHO (the echo's return) */
@@ -234,6 +240,7 @@ enum {
     P_TAILS = 0x0EE,          /* tails off (roadmap 5.2): every set fades the returns over 20 ms, then empties the echo's
                                * tape, the spring and the phaser. Not captured, not undone, not saved */
     P_TAILS_END,
+    P_ECHO_PAN = 0x0EF,       /* 12.15: the echo's return between the sides, -64 .. 63 (as a strip's pan; above 150 Hz) */
     P_PH_ON = 0x0F0,          /* the phaser (P2.3): PH_OFF, PH_HATS, PH_SKANK, PH_ECHO, PH_MIX */
     P_PH_RATE,                /* 0..127: 0.1 .. 18 Hz */
     P_PH_DEPTH,               /* 0..127 */
@@ -255,9 +262,12 @@ enum { ECHO_DIV_16, ECHO_DIV_8T, ECHO_DIV_16D, ECHO_DIV_8, ECHO_DIV_4T, ECHO_DIV
        ECHO_DIV_4D, ECHO_DIV_2, ECHO_DIV_N };
 float echo_div_beats(int32_t d);
 const char *echo_div_name(int32_t d);                 /* "1/8." */
+float echo_rtime(int32_t r);                         /* 12.15: the right's time over the left's, 0.5 .. 2 */
 float echo_t60(int32_t fb);                          /* seconds */
 enum { HPF_ON_MIX, HPF_ON_ECHO, HPF_ON_N };
 enum { BKRES_OFF, BKRES_LOW, BKRES_HIGH, BKRES_N };   /* 8.10 */
+enum { PP_OFF, PP_LR, PP_RL, PP_N };
+enum { LIGHTS_FULL, LIGHTS_DIM, LIGHTS_NIGHT, LIGHTS_N };   /* 12.16 */
 enum { PH_OFF, PH_HATS, PH_SKANK, PH_ECHO, PH_MIX, PH_N };
 enum { PHM_SINGLE, PHM_CASCADE, PHM_STEREO, PHM_N };   /* STEREO on the echo's return only; elsewhere CASCADE */
 enum { DRIVE_OFF, DRIVE_BASS, DRIVE_MIX, DRIVE_N };

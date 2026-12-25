@@ -224,6 +224,9 @@ static void demo_load(void)
     ctl_set(P_ECHO_FB, 52);
     ctl_set(P_ECHO_RET, 96);
     ctl_set(P_ECHO_WIDTH, 80);
+    ctl_set(P_ECHO_SPREAD, 0);                   /* (12.15: as built) */
+    ctl_set(P_ECHO_RTIME, 0);
+    ctl_set(P_ECHO_PAN, 0);
     ctl_set(P_ECHO_HEAD3, 0);
     ctl_set(P_ECHO_TYPE, ECHO_TAPE);
     ctl_set(P_SPRING_RET, 80);
@@ -333,6 +336,8 @@ static void steppers_load(void)
     ctl_set(P_ECHO_RET, 100);
     ctl_set(P_ECHO_PP, 0);
     ctl_set(P_ECHO_WIDTH, 0);
+    ctl_set(P_ECHO_RTIME, 0);
+    ctl_set(P_ECHO_PAN, 0);
     ctl_set(P_SPRING_RET, 70);
     ctl_set(P_HPF_STEP, 0);
     ctl_set(P_PH_ON, PH_OFF);

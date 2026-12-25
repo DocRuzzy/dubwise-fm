@@ -12,7 +12,7 @@ turn K2 -1
 wait 30
 said CYCLE 8 BARS
 expect ui.cycle 0
-turn K1 15
+turn K1 16
 wait 30
 said RUNWAY ON KEYS
 turn K2 1

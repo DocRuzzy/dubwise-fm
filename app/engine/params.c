@@ -188,7 +188,9 @@ static const pdesc_t ECHO[P_ECHO_END - P_ECHO_TIME] = {
     [P_ECHO_DIVE - P_ECHO_TIME] = {"echo.dive", 0, 1, 0},
     [P_DIVE_DEPTH - P_ECHO_TIME] = {"dive.depth", 0, 127, 64},
     [P_DIVE_TIME - P_ECHO_TIME] = {"dive.time", 0, 127, 40},
-    [P_ECHO_PP - P_ECHO_TIME] = {"echo.pp", 0, 1, 0},
+    [P_ECHO_PP - P_ECHO_TIME] = {"echo.pp", 0, PP_N - 1, PP_OFF},
+    [P_ECHO_SPREAD - P_ECHO_TIME] = {"echo.spread", -127, 0, 0},
+    [P_ECHO_RTIME - P_ECHO_TIME] = {"echo.rtime", -3, 3, 0},
     [P_ECHO_HEAD3 - P_ECHO_TIME] = {"echo.head3", 0, 127, 0},
     [P_ECHO_TYPE - P_ECHO_TIME] = {"echo.type", 0, ECHO_TYPE_N - 1, ECHO_TAPE},
     [P_ECHO_WIDTH - P_ECHO_TIME] = {"echo.width", 0, 127, 0},
@@ -239,6 +241,8 @@ static const pdesc_t VOX[P_VOX_END - P_SIREN] = {
 static const pdesc_t TAILS = {"tails", 0, 1, 0};
 static const pdesc_t FILL = {"fill", 0, 1, 0};
 static const pdesc_t BKRES = {"bk.res", 0, BKRES_N - 1, BKRES_OFF};   /* 8.10 */
+static const pdesc_t LIGHTS = {"lights", 0, LIGHTS_N - 1, LIGHTS_FULL};   /* 12.16 */
+static const pdesc_t ECHO_PAN = {"echo.pan", -64, 63, 0};   /* 12.15 */
 static const pdesc_t DESK_COL = {"desk", 0, DESK_N - 1, DESK_CLEAN};
 static const pdesc_t DEV_TONES = {"dev.tones", 0, 1, 0};
 static const pdesc_t CLICK = {"click", 0, 1, 0};
@@ -281,6 +285,11 @@ const char *echo_div_name(int32_t d)
     static const char *const N[ECHO_DIV_N] = {"1/16", "1/8T", "1/16.", "1/8", "1/4T", "1/8.", "1/4", "1/2T",
                                               "1/4.", "1/2"};
     return d >= 0 && d < ECHO_DIV_N ? N[d] : "";
+}
+float echo_rtime(int32_t r)
+{
+    static const float R[7] = {0.5f, 2.0f / 3.0f, 0.75f, 1.0f, 4.0f / 3.0f, 1.5f, 2.0f};
+    return r >= -3 && r <= 3 ? R[r + 3] : 1.0f;
 }
 float echo_t60(int32_t fb) { return 0.1f * fm_exp2f((float)fb * 0.1f); }
 
@@ -390,6 +399,10 @@ const pdesc_t *param_desc(uint32_t id)
         return &HPF[id - P_HPF_STEP];
     if (id == P_BK_RES)
         return &BKRES;
+    if (id == P_LIGHTS)
+        return &LIGHTS;
+    if (id == P_ECHO_PAN)
+        return &ECHO_PAN;
     if (id == P_JACK)
         return &JACK;
     if (id == P_THROW_SPR)

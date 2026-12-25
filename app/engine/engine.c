@@ -933,6 +933,10 @@ static void bus_update(void)                     /* the echo's and the voices' s
               ? (8.0f + 8.0f * (float)(ev[P_ECHO_WIDTH] - 1) * (1.0f / 126.0f)) * (ECHO_RATE / 1000.0f)
               : 0.0f;
     c.pingpong = ev[P_ECHO_PP] && tier_now == TIER_STUDIO;   /* (stereo: Studio only, as the width) */
+    c.pp_rl = ev[P_ECHO_PP] == PP_RL;            /* 12.15: which side first; how far apart; the right's own time; the pan */
+    c.spread = 1.0f + (float)ev[P_ECHO_SPREAD] * (1.0f / 127.0f);
+    c.rt = tier_now == TIER_STUDIO ? echo_rtime(ev[P_ECHO_RTIME]) : 1.0f;
+    c.pan = tier_now == TIER_STUDIO ? (float)ev[P_ECHO_PAN] * (ev[P_ECHO_PAN] < 0 ? 1.0f / 64.0f : 1.0f / 63.0f) : 0.0f;
     c.diffuse = tier_now < TIER_SEVEN;
     c.drive = tier_now >= TIER_SEVEN ? 1.8f : 1.0f;   /* Seven-inch: heavier tape saturation (the sound of it) */
     if (c.head2 < 0.35f * thr_env)               /* (the 2T head with it) */

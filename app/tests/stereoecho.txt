@@ -1,0 +1,187 @@
+# 12.15: the echo's stereo controls. SPREAD (how far apart the sides are), R TIME (the right side's own time),
+# PING-PONG from either side, ECHO PAN; all above ~150 Hz only (side_lo), and gliding, so a change mid-ring is no click.
+wait 600
+param echo.wow 0
+listen
+param ch3.echo 127
+param ch5.spring 0
+param echo.fb 70
+# from the right first
+param echo.pp 2
+wav se-rl.wav
+midi 99 2A 64
+wait 3500
+wavstop
+# ping-pong with no spread: both sides alike
+param tails 1
+param echo.spread -127
+wait 3000
+wav se-mono.wav
+midi 99 2A 64
+wait 2000
+wavstop
+# the right at 1.5 x the left's time (an eighth and a dotted eighth at 72 BPM: 417 and 625 ms)
+param tails 1
+param echo.pp 0
+param ch2.echo 127
+param ch2.spring 0
+param ch3.spring 0
+param echo.spread 0
+param tempo 720
+param echo.time 3
+param echo.rtime 2
+wait 3000
+wav se-rtime.wav
+midi 99 25 64
+wait 2000
+wavstop
+# at twice the longest time the read stays on the tape
+param tails 1
+param tempo 600
+param echo.time 9
+param echo.rtime 3
+param echo.width 127
+wait 3000
+wav se-long.wav
+midi 99 25 64
+wait 6000
+wavstop
+# a bass and a tick into the echo, the return panned: the highs go over, the lows stay
+param tails 1
+param tempo 720
+param echo.time 3
+param echo.rtime 0
+param echo.width 0
+param echo.pan 63
+param ch4.echo 127
+wait 3000
+midi 90 21 64
+wait 120
+midi 80 21 00
+wait 150
+wav se-pan-lo.wav
+wait 1500
+wavstop
+param tails 1
+param ch4.echo 0
+wait 3000
+midi 99 2A 64
+wait 200
+wav se-pan-r.wav
+wait 2000
+wavstop
+param echo.pan -64
+wait 3000
+param tails 1
+wait 1500
+midi 99 2A 64
+wait 200
+wav se-pan-l.wav
+wait 2000
+wavstop
+# a steady tone through it while everything is turned: no clicks
+param ch4.echo 0
+param echo.pan 0
+param ch5.solo 1
+param ch5.echo 127
+param dev.tones 1
+wait 2000
+wav se-moves.wav
+param echo.pan 63
+wait 300
+param echo.pan -64
+wait 300
+param echo.pan 0
+param echo.rtime 2
+wait 600
+param echo.spread -127
+wait 300
+param echo.spread 0
+param echo.rtime 0
+wait 600
+param echo.pp 1
+wait 600
+wavstop
+param dev.tones 0
+# mono returns below the Studio tier
+param echo.rtime 2
+param echo.pan 63
+param tier.lock 2
+wait 2000
+param ch5.solo 0
+wav se-four.wav
+midi 99 2A 64
+wait 1500
+wavstop
+param tier.lock 0
+param echo.rtime 0
+param echo.pan 0
+# the FX page: STEREO, the eighth bank; while ping-pong is on, R TIME says why it waits
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+tap FX
+wait 30
+said FX STEREO
+turn K2 1
+wait 30
+said x1.33 PING-PONG IS ON
+turn K3 1
+wait 30
+said PING-PONG R-L
+turn K3 -2
+wait 30
+said PING-PONG OFF
+turn K2 1
+wait 30
+said R TIME x1.50
+turn K4 -10
+wait 30
+said SPREAD 85%
+shot stereo.png
+tap FX
+wait 30
+turn K4 1
+wait 30
+said SHAPE SQUARE
+tap FX
+wait 30
+said FX ECHO TYPE
+turn K2 -5
+wait 30
+said ECHO PAN L10
+# kept by a save
+tap SAVE
+wait 300
+reboot
+wait 600
+expect eng.echo.rtime 2
+expect eng.echo.spread -20
+expect eng.echo.pan -10
+#wav se-rl.wav ppr>6 side_lo<-80 peak<-1
+#wav se-mono.wav side<-150
+#wav se-rtime.wav repeat_l_ms>405 repeat_l_ms<430 repeat_r_ms>610 repeat_r_ms<640 side_lo<-70
+#wav se-long.wav repeat_l_ms>1980 repeat_l_ms<2040 repeat_r_ms>3960 repeat_r_ms<4060 peak<-1 dc<-50
+#wav se-pan-lo.wav side_lo<-55
+#wav se-pan-r.wav lr<-8
+#wav se-pan-l.wav lr>8
+#wav se-moves.wav click<-40 peak<-1
+#wav se-four.wav side<-150
+# split and panned, the echo still goes idle once its tail is gone; its cost while it rings (tenths of a %)
+param autosave 0
+param echo.rtime 2
+param echo.pan 63
+param echo.fb 30
+param ch3.echo 127
+midi 99 2A 64
+wait 300
+perf reset
+wait 1000
+perf
+expect echo_idle 0
+wait 15000
+expect echo_idle 1

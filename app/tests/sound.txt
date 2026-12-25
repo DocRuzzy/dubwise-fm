@@ -111,7 +111,7 @@ wait 30
 expect sound_bank 0
 tap GLO
 wait 30
-turn K1 21
+turn K1 22
 wait 30
 said MIDI LEARN
 turn K2 1

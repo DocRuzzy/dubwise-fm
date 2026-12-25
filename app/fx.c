@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Dubwise FM contributors */
 /* The FX page (FX; docs/interface-spec.md 4): the effects' settings, four to a bank, KNOB 1-4; FX again for the next
- * bank. Echo, Spring, Cross-sends (P1.3), Tape (P1.4), Width (P1.5; the phaser joins it later: spec 4). Part of the unity build:
+ * bank. Echo, Spring, Cross-sends (P1.3), Tape (P1.4), Stereo (P1.5, P3.1, 12.15). Part of the unity build:
  * dub.c includes it. */
 
 typedef struct {
@@ -18,9 +18,9 @@ static const fx_bank_t FX_BANK[] = {
     {"PHASER", {P_PH_ON, P_PH_RATE, P_PH_DEPTH, P_PH_FB}, {"ON", "RATE", "DEPTH", "FEEDBACK"}},
     {"DRIVE", {P_DRIVE_ON, P_DRIVE_AMT, P_DRIVE_MIX, 0}, {"ON", "DRIVE", "BLEND", ""}},
     {"GATE", {P_SGATE_ON, P_SGATE_HOLD, P_SGATE_REL, 0}, {"SPRING GATE", "HOLD", "RELEASE", ""}},
-    {"WIDTH", {P_ECHO_WIDTH, P_PH_SHAPE, P_ECHO_PP, 0}, {"ECHO WIDTH", "PH SHAPE", "PING-PONG", ""}},
-    {"BI-PHASE", {P_PH_MODE, P_PH_RATE2, P_PH_SYNC, 0}, {"MODE", "RATE 2", "SYNC", ""}},
-    {"ECHO TYPE", {P_ECHO_TYPE, 0, 0, 0}, {"TYPE", "", "", ""}},   /* 7.9 */
+    {"STEREO", {P_ECHO_WIDTH, P_ECHO_RTIME, P_ECHO_PP, P_ECHO_SPREAD}, {"WIDTH", "R TIME", "PING-PONG", "SPREAD"}},
+    {"BI-PHASE", {P_PH_MODE, P_PH_RATE2, P_PH_SYNC, P_PH_SHAPE}, {"MODE", "RATE 2", "SYNC", "SHAPE"}},
+    {"ECHO TYPE", {P_ECHO_TYPE, P_ECHO_PAN, 0, 0}, {"TYPE", "ECHO PAN", "", ""}},   /* 7.9, 12.15 */
     {"BOUNCE", {P_BOUNCE_GEN, P_BOUNCE, P_DRIVE_AMT, 0}, {"GENERATIONS", "GROUP", "DRIVE", ""}},   /* 8.5 */
 };
 #define FX_NBANKS (sizeof FX_BANK / sizeof FX_BANK[0])
@@ -63,7 +63,27 @@ static void fx_value(uint16_t id, char *t)       /* a value as the page shows it
         static const char *const M[PHM_N] = {"SINGLE", "CASCADE", "STEREO"};
         text_cat(t, M[v]);
     } else if (id == P_ECHO_PP) {
-        text_cat(t, v ? "ON" : "OFF");
+        static const char *const M[PP_N] = {"OFF", "L-R", "R-L"};   /* (the first repeat's side) */
+        text_cat(t, M[v]);
+    } else if (id == P_ECHO_RTIME) {             /* 12.15: against the left's time */
+        static const char *const R[7] = {"x0.50", "x0.67", "x0.75", "SAME", "x1.33", "x1.50", "x2.00"};
+        text_cat(t, R[v + 3]);
+    } else if (id == P_ECHO_SPREAD) {            /* 100 % .. MONO */
+        if (v == -127)
+            text_cat(t, "MONO");
+        else {
+            int_text(100 + v * 100 / 127, n);
+            text_cat(t, n);
+            text_cat(t, "%");
+        }
+    } else if (id == P_ECHO_PAN) {               /* as a strip's */
+        if (!v)
+            text_cat(t, "CENTRE");
+        else {
+            text_cat(t, v < 0 ? "L" : "R");
+            int_text(v < 0 ? -v : v, n);
+            text_cat(t, n);
+        }
     } else if (id == P_ECHO_TYPE) {              /* 7.9 */
         text_cat(t, v == ECHO_BBD ? "BBD" : "TAPE");
     } else if (id == P_BOUNCE_GEN) {             /* 8.5 */
@@ -149,6 +169,10 @@ static void fx_knob(uint32_t i, int32_t e)
     ctl_set(b->id[i], ctl_get(b->id[i]) + (one ? e : 2 * e));
     set_dirty = 1;
     fx_value(b->id[i], t);
+    if ((b->id[i] == P_ECHO_WIDTH || b->id[i] == P_ECHO_RTIME) && ctl_get(P_ECHO_PP)) {   /* (it waits: say why) */
+        app_say(t, "PING-PONG IS ON");
+        return;
+    }
     app_say(roots_name(b->label[i]), t);
 }
 
