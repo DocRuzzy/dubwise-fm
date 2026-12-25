@@ -4,7 +4,7 @@ The [lessons](https://github.com/DocRuzzy/dubwise-schoolhouse) for first-time ow
 repository. These questions came up while planning them and can only be answered from the firmware's side. **Write the
 answer under each question** (Answer:). The lessons will follow it.
 
-Q1 to Q7 were seen in the simulator on **v0.11.0-beta** (`6981591`), and Q8 on **v0.11.2-beta** (`c67146e`), not on a real
+Q1 to Q7 were seen in the simulator on **v0.11.0-beta** (`6981591`), and Q8 and Q9 on **v0.11.2-beta** (`c67146e`), not on a real
 FM-1. Line numbers and file names are as of those releases.
 
 ## Answered (2026-12-25)
@@ -67,6 +67,62 @@ Lesson 8 works around it: it makes the lead's pattern four bars long first (HOME
 
 The manual says so. Lesson 8's four-bar pattern isn't needed for this any more, but a longer pattern still keeps a
 longer phrase. It is in the release after v0.11.2-beta.
+
+### Q9. Should SECTION go to the last part of the song once LOOP has come round?
+
+A song of eight bars with INTRO at bar 1, DUB at bar 3 and VERSE at bar 5, on LOOP. Choose SECTION (HOME + LFO) while bar
+3 plays. The first time round, bars 3 and 4 repeat, as they should. The second time round, it jumps to bar 5 and repeats
+bars 5 to 8, the last part of the song:
+
+```
+wait 900
+listen
+tap REC
+tap PLAY
+wait 25000
+tap PLAY
+wait 500
+tap REC
+expect ui.song.len 8
+tap HOME
+tapkey b0
+turn K1 2
+tapkey b3
+turn K1 2
+tapkey b1
+press HOME
+tap LFO
+tap LFO
+release HOME
+said SONG LOOP
+tap PLAY
+# 6760 is bar 3 the first time round: then 4, 3, 4. 32360 is bar 3 the second time: then 5, 6, 7
+wait 32360
+expect song_bar 3
+press HOME
+tap LFO
+release HOME
+said SONG SECTION
+wait 3200
+expect song_bar 4
+wait 3200
+expect song_bar 3
+wait 3200
+expect song_bar 4
+```
+
+Chosen in bars 1 to 5 and 7 of the first time round, it always kept the right part. Chosen in bars 9 to 13, 19 and 20
+of playing, it always went to the last part.
+
+The likely cause, from reading `song_line()` in `app/engine/engine.c` and not proven: `song_shift` isn't moved on when
+LOOP wraps, so after the first time round `pos` is past `len`. SECTION then takes `pos >= len` as the end of the song's
+last part and goes back to that part's start.
+
+Lesson 10 works around it: stop, play from the start, and choose SECTION the first time your part comes by.
+
+*Affects lessons 10 and 12.*
+
+**Answer:**
 
 ## Answered (2026-12-24)
 
