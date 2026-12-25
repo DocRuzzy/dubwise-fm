@@ -390,7 +390,8 @@ freeze to end, so they come after the hardware steps (9.H).
 ## Versions to 1.0 (the owner, 2026-12-24)
 
 v0.5.0-beta was PR 20 (the second core, 10.1–10.4). The next build is **v0.8.0-beta**: 10.7 and block 11. The
-release to the Firmware Hub is **v1.0**, after the device's checks on v0.8 (`hardware-test-guide.md`).
+release to the Firmware Hub is **v1.0**, after the device's checks on v0.8 (`hardware-test-guide.md`) and once the Schoolhouse's lessons
+are done (the owner, 2026-12-25: writing them keeps finding bugs), with a good picture for the card.
 
 ## Playing it: recording and the screen (the owner, 2026-12-24)
 
@@ -418,6 +419,7 @@ desk its controls or timing. Plan agreed 2026-12-24 ("do 1-4 as you planned"); 1
 | 12.7 | **The Schoolhouse's findings** (`docs/schoolhouse-questions.md`, from planning the lessons) | **Done (2026-12-24)** for Q2, Q3, Q4, Q6. **Q2, a bug:** a run of riddims on KNOB 4 (one step of the history) overflowed the undo ring (1,024 changes; a riddim rewrites hundreds of steps), so the step was dropped whole and the work before it could not be undone to. A step now keeps one entry a key (`undo.c`: the step's existing entry takes the new value), so it is bounded by what it touched, not by how long the knob turned. `undoriddims.txt` (fails on the old code). Cost: a search back through the current step for each change, in the main loop (a riddim click: about 10^5 compares). **Q3:** the cheat sheet, tester guide and help card say KEYS first. **Q4:** a white key held + REC ends by saying where the mute is (KEYS NOT MUTED / MUTED: REC RECORDS). **Q6:** a knob value wider than its column is drawn smaller (the lead's MELODICA ran into BRIGHT). Q1 and Q5: 12.8. |
 | 12.8 | **A rewind during a capture keeps the take; the notes' capture is KEPT** (Schoolhouse Q1, Q5; the owner's two decisions, 2026-12-24) | **Done (2026-12-24).** **Q1:** HOME + PLAY while capturing restarted the take from bar 1 and the longer take was gone. It still restarts (a pull-up plays the tune again), says REWIND, TAKE STARTS AGAIN, and copies the take so far into the capture's undo copy with its length; HOME + REC brings it back (SONG, FIRST TAKE BACK). One copy: the song from before the capture gives way to it. A capture's undo now restores the length too (it did not). No new RAM (the existing `song_undo`). `rewindtake.txt`. **Q5:** SAVE + REC says KEPT n NOTES / KEEP, NOTHING PLAYED; SONG CAPTURE is the song's alone. |
 | 12.9 | **SAVE + REC keeps the bar that has just ended** (Schoolhouse Q8; the owner, 2026-12-25) | **Done (2026-12-25), simulator only.** The window is still one pattern long, but ends at the line just passed when no note has been played since it. It opens half a step early, so a downbeat that REC OFFSET puts before its line counts. Oldest note first, so on one step the last played stays. A stop now forgets the notes (before, the last run's could be kept in the next). `capturelate.txt`, which fails on the old code in all three places. No audio, format or CPU cost; RAM: one byte of state. |
+| 12.10 | **SECTION after LOOP has come round** (Schoolhouse Q9; the owner, 2026-12-25) | **Done (2026-12-25), simulator only.** `song_shift` now takes LOOP's jump back to bar 1 too. Before, SECTION chosen after the first time round went to the song's last part, and ONCE stopped at the next line. `songwrap.txt`, which fails on the old code for both. No RAM, format or CPU cost. |
 
 ## The SMK-37 Elite, and Dubwise as a controller (the owner, 2026-12-24)
 

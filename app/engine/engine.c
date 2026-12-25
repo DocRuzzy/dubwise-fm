@@ -1206,7 +1206,8 @@ void eng_init(void)
 /* SONG: SECTION (the owner, 2026-12-24: stay looped in one part of the song): the song plays, but at the end of the
  * section the playhead is in (the bar before the next marker, or the song's end) it goes back to that section's first
  * bar, over and over, its bars' mutes, scenes, patterns and motion with it. Back to LOOP or ONCE, it plays on from
- * where it is. song_shift is how far the song's bar is behind the transport's (the sum of those jumps back). */
+ * where it is. song_shift is how far the song's bar is behind the transport's (the sum of those jumps back,
+ * and of LOOP's from the end to bar 1). */
 static int32_t song_shift;
 static int song_marked(uint32_t b) { return b < SONG_BARS && (song[b].flags & BAR_SECTION) != 0; }
 static uint32_t song_sect_start(uint32_t b)      /* the first bar of the section bar b is in */
@@ -1257,6 +1258,7 @@ static void song_line(uint32_t bar)             /* a bar's line: the song captur
                 return;
             }
             b = len ? b % len : 0u;
+            song_shift = (int32_t)(bar - b);     /* (12.10: LOOP came round: SECTION and ONCE go on from this bar) */
         }
         song_bar_now = b;
         mot_line((int32_t)b, 0, ev);

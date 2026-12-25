@@ -68,8 +68,6 @@ Lesson 8 works around it: it makes the lead's pattern four bars long first (HOME
 The manual says so. Lesson 8's four-bar pattern isn't needed for this any more, but a longer pattern still keeps a
 longer phrase. It is in the release after v0.11.2-beta.
 
-## Open
-
 ### Q9. Should SECTION go to the last part of the song once LOOP has come round?
 
 A song of eight bars with INTRO at bar 1, DUB at bar 3 and VERSE at bar 5, on LOOP. Choose SECTION (HOME + LFO) while bar
@@ -124,7 +122,10 @@ Lesson 10 works around it: stop, play from the start, and choose SECTION the fir
 
 *Affects lessons 10 and 12.*
 
-**Answer:**
+**Answer:** No, it was a bug, and you had the cause right (the owner's go-ahead, 2026-12-25; roadmap 12.10). SECTION now
+repeats the part you're in, however many times LOOP has come round. The same cause hit ONCE: chosen after LOOP had come
+round, it stopped at the next bar line; now it plays to the song's end. Lesson 10's workaround isn't needed from the
+release after v0.11.2-beta.
 
 ## Answered (2026-12-24)
 
