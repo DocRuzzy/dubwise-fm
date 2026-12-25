@@ -169,7 +169,7 @@ Dubwise stands on other people's open code and published research. Every source 
 **Beta, running on the owner's FM-1: [more testers wanted](docs/hardware-test-list.md).** The roadmap is built
 through block 12 (the desk and sequencer, the signature tone, colour and leads, the session, sound design, the FM-1
 survey's borrowings, the riddims from the records, recording and the screen, and what the device has shown since) and
-checked by 114 host-simulator scenarios with audio analysis. Version 1.0 is the release to the Firmware Hub. The device package
+checked by 119 host-simulator scenarios with audio analysis. Version 1.0 is the release to the Firmware Hub. The device package
 builds and passes fm1-base's install simulation. The live USB-audio input waits on a proposed fm1-base change
 ([`docs/upstream/`](docs/upstream/)). See [`docs/roadmap.md`](docs/roadmap.md), the manual in
 [`app/docs/MANUAL.md`](app/docs/MANUAL.md), and the release checklist in

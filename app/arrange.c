@@ -163,14 +163,43 @@ static void arr_scene_name(uint32_t s, char *t)
     text_cat(t, n);
 }
 
+/* 12.14 (the Schoolhouse's finding 16): a store over a scene is a step of the undo history. The scene as it was is kept
+ * here, the last eight stores' (1.2 KB of the pool), and the history's entry names its copy; undo and redo swap the two */
+#define SCN_KEEP 8u
+static PLAT_POOL scene_t scn_was[SCN_KEEP];
+static uint32_t scn_serial[SCN_KEEP], scn_n;     /* which store each copy is of (from 1); stores so far */
+
 static void arr_store(uint32_t s)
 {
     char t[16];
+    uint32_t c = ++scn_n % SCN_KEEP;
+    scn_was[c] = scenes[s];
+    scn_serial[c] = scn_n;
+    undo_scene(s, scn_n);
     ctl_scene_store(s, arr.scope);
+    arr.cur = (int32_t)s;                /* (the desk is this scene now: PRESET counts from it, 12.14) */
     scenes_dirty |= (uint16_t)(1u << s);
     set_dirty = 1;
     arr_scene_name(s, t);
     app_say(t, arr.scope == SCOPE_PATTERNS ? "STORED WITH PATTERNS" : "STORED");
+}
+
+static int scene_swap(uint32_t s, uint32_t serial)   /* undo, redo: the scene and its copy change places; 0: too old */
+{
+    scene_t now;
+    uint32_t c = serial % SCN_KEEP;
+    uint8_t used;
+    if (scn_serial[c] != serial)
+        return 0;
+    now = scenes[s];
+    used = scn_was[c].used;
+    scenes[s].used = 0;                  /* (half-written: not recallable) */
+    scn_was[c].used = 0;
+    scenes[s] = scn_was[c];
+    scenes[s].used = used;
+    scn_was[c] = now;
+    scenes_dirty |= (uint16_t)(1u << s);
+    return 1;
 }
 
 static void arr_recall(uint32_t s, uint32_t beats)

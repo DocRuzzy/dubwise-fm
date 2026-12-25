@@ -29,5 +29,6 @@ extern song_bar_t song[SONG_BARS];
 const char *section_name(int32_t s);             /* "INTRO", "VERSE" .. */
 
 /* engine, at a bar's line: write the desk into it (capture), or apply it (playback) */
-void song_capture(uint32_t bar, const int16_t *vals, int32_t scene_this_bar);
+/* (new_take: the pass began at bar 1, so the marker a recorded bar still carries was the old song's, and goes) */
+void song_capture(uint32_t bar, const int16_t *vals, int32_t scene_this_bar, int new_take);
 int song_apply(uint32_t bar, int16_t *vals);     /* -1 nothing, else the scene to recall (0..15) or 16: none */

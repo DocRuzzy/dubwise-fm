@@ -734,7 +734,7 @@ static void capture(void)                /* 11.3: SAVE held + REC: the notes jus
 {
     pmeta_t m = ctl_meta_get((uint32_t)st.ch, eng_pat((uint32_t)st.ch));
     int32_t sl = grid_fine(m.grid), len = m.len ? m.len : 16, bar = (int32_t)PPQ * 4;
-    int32_t line = eng_fine() / bar * bar, end = line, from, n = 0;
+    int32_t line = eng_fine() / bar * bar, end = line, from, n = 0, first = -1;
     uint32_t i;
     char t[16];
     if (!eng_playing()) {
@@ -778,12 +778,16 @@ static void capture(void)                /* 11.3: SAVE held + REC: the notes jus
             undo_join();                 /* (the whole capture: one step to undo) */
         ctl_step_at((uint32_t)ch, p, (uint32_t)at, s);
         e->used = 0;                     /* (kept once) */
+        if (first < 0 && ch == st.ch)
+            first = at;
         n++;
     }
     if (!n) {
         app_say("KEEP", "NOTHING PLAYED");
         return;
     }
+    if (first >= 0)
+        st.page = (uint32_t)first / 16u; /* (12.13: the first note kept, on the screen) */
     st.recorded += (uint32_t)n;
     set_dirty = 1;
     int_text(n, t);
@@ -1328,6 +1332,8 @@ static int steps_expect(const char *what, int *got)
         *got = ctl_get_step((uint32_t)(what[4] - '1'), (uint32_t)(atoi(what + 6) - 1)).gate;
     else if (!strcmp(what, "pat_at"))    /* the edited channel's playhead step (from 1), 0 none */
         *got = pat_at(st.ch) + 1;
+    else if (!strcmp(what, "steps_page"))   /* the page of 16 shown, from 1 */
+        *got = (int)st.page + 1;
     else if (!strcmp(what, "recorded"))
         *got = (int)st.recorded;
     else if (!strncmp(what, "eng_step", 8) && what[8] >= '1' && what[8] <= '8' && what[9] == '_')

@@ -1,0 +1,144 @@
+# 12.13 and 12.14: the Schoolhouse's findings 12, 14, 15 and 16.
+wait 900
+listen
+# 15: a scene just stored is the one PRESET counts from
+tap HOME
+wait 50
+press SAVE
+tapkey w0
+wait 30
+tapkey w1
+wait 30
+tapkey w2
+wait 30
+release SAVE
+wait 30
+said SCENE 3 STORED
+expect scene 3
+tapkey w0
+wait 30
+press SAVE
+tapkey w2
+wait 30
+release SAVE
+tap HOME
+wait 30
+expect page 0
+turn PRESET -1
+wait 100
+expect scene 2
+# 16: a store over a scene is a step to undo and to redo: scene 1 without the bass, then as it was, then without
+tap HOME
+wait 50
+tapkey w0
+wait 50
+param ch4.mute 1
+press SAVE
+tapkey w0
+wait 30
+release SAVE
+wait 30
+said SCENE 1 STORED
+press HOME
+tap REC
+release HOME
+wait 30
+said UNDO SCENE 1 AS IT WAS
+tapkey w0
+wait 100
+expect eng.ch4.mute 0
+# (that recall was a step too: undone, then the store redone is what the history holds next)
+press HOME
+tap REC
+release HOME
+wait 100
+expect eng.ch4.mute 1
+# a first store undone: the scene is empty again
+press SAVE
+tapkey w9
+wait 30
+release SAVE
+wait 30
+expect scene_used10 1
+press HOME
+tap REC
+release HOME
+wait 30
+expect scene_used10 0
+press HOME
+tap GLO
+release HOME
+wait 30
+said REDO SCENE 10 AGAIN
+expect scene_used10 1
+param ch4.mute 0
+# 14: the old song's markers go as a new take from bar 1 records over them; one planned on an empty bar stays; one put
+# on during the take stays; undo brings the old song's back
+tap REC
+tap PLAY
+wait 9000
+tap PLAY
+wait 500
+tap REC
+wait 30
+expect ui.song.len 3
+turn K1 1
+tapkey b3
+wait 30
+said MARKER DUB AT BAR 2
+turn K2 5
+turn K1 4
+tapkey b1
+wait 30
+said MARKER VERSE AT BAR 6
+expect song_mark2 4
+expect song_mark6 2
+tap REC
+tap PLAY
+wait 6700
+tapkey b0
+wait 100
+expect song_mark3 1
+wait 10800
+tap PLAY
+wait 500
+tap REC
+wait 30
+expect song_mark2 0
+expect song_mark3 1
+expect song_mark6 2
+press HOME
+tap REC
+release HOME
+wait 30
+said SONG CAPTURE UNDONE
+expect song_mark2 4
+expect song_mark3 0
+# 12: a phrase kept into a long pattern: the page turns to its first note
+tap HOME
+wait 30
+key w6 down
+wait 300
+tap REC
+wait 100
+key w6 up
+wait 50
+press HOME
+tap OCT+
+tap OCT+
+release HOME
+wait 50
+expect ui.ch7.len 64
+expect steps_page 1
+tap PLAY
+wait 7200
+key w7 down 100
+wait 300
+key w7 up
+wait 200
+press SAVE
+tap REC
+release SAVE
+wait 30
+said KEPT 1 NOTE
+expect steps_page 3

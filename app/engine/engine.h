@@ -62,6 +62,7 @@ uint32_t eng_beat(void);                     /* beats since the start (bar = bea
 uint32_t eng_fire_at(void);                  /* the sample (since the start) the last cue landed on */
 uint32_t eng_fires(void);                    /* cues fired since boot */
 uint32_t eng_cues(void);                     /* cues waiting */
+int eng_cue_for(uint32_t id);                /* 1: one of them will set this parameter */
 uint32_t eng_cue_overflows(void);
 uint32_t eng_seq_hits(void);                 /* steps the sequencer has played since boot */
 uint32_t eng_ticks(void);                    /* runway tick blips since boot */

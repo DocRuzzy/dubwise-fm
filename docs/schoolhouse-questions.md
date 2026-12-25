@@ -7,7 +7,7 @@ answer under each question** (Answer:). The lessons will follow it.
 Q1 to Q7 were seen in the simulator on **v0.11.0-beta** (`6981591`), and Q8 to Q10 on **v0.11.2-beta** (`c67146e`), not on
 a real FM-1. Line numbers and file names are as of those releases.
 
-## Open
+## Answered (2026-12-25)
 
 ### Q10. Should the screen say CUED for a scene change that the song plays back?
 
@@ -85,9 +85,22 @@ Lesson 12 tells the learner to ignore it.
 
 *Affects lesson 12.*
 
-**Answer:**
+**Answer:** No, it was a bug, and you had the cause right (the owner, 2026-12-25; roadmap 12.11). It did more than flash:
+the first tap on such a mute key did nothing. The screen now follows the song's bars. Your script passes. After the song
+stops, the desk stays as its last bar left it, on the screen as in the sound.
 
-## Answered (2026-12-25)
+### The findings in the Schoolhouse's `FINDINGS.md` not asked here (9, 10, 12, 14, 15, 16)
+
+All fixed (the owner, 2026-12-25; roadmap 12.12 to 12.14), for the release after v0.11.2-beta:
+
+- **9, the spring on a throw:** leaning on black 1 now gives a channel that already goes to the spring up to twice as
+  much. Lesson 4 can use the snare.
+- **10, drop to wet:** the echo's return comes up by as much as 6 dB while black 5 is held.
+- **12, kept notes out of sight:** the STEPS page turns to the first note kept.
+- **14, old markers:** a new take from bar 1 clears them from the bars it records over. A marker put on a bar not yet
+  recorded stays.
+- **15, PRESET:** it counts from the scene last recalled or stored.
+- **16, a store over a scene:** HOME + REC brings the old scene back, and HOME + GLO the new one.
 
 ### Q8. Should SAVE + REC keep a phrase from the bar that has just ended?
 
