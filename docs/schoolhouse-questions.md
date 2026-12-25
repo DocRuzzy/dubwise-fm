@@ -4,8 +4,59 @@ The [lessons](https://github.com/DocRuzzy/dubwise-schoolhouse) for first-time ow
 repository. These questions came up while planning them and can only be answered from the firmware's side. **Write the
 answer under each question** (Answer:). The lessons will follow it.
 
-Everything below was seen in the simulator on **v0.11.0-beta** (`6981591`), not on a real FM-1. Line numbers and file
-names are as of that release.
+Q1 to Q7 were seen in the simulator on **v0.11.0-beta** (`6981591`), and Q8 on **v0.11.2-beta** (`c67146e`), not on a real
+FM-1. Line numbers and file names are as of those releases.
+
+## Open
+
+### Q8. Should SAVE + REC keep a phrase from the bar that has just ended?
+
+New project, hold White 7 and press REC (KEYS), PLAY. Play two notes in bar 2. As bar 3 gets going, hold SAVE and press
+REC. It says **KEEP, NOTHING PLAYED**, though the notes were played a second or two ago. Pressed before bar 2 ends, the
+same notes are kept:
+
+```
+wait 900
+listen
+key w6 down
+wait 300
+tap REC
+wait 100
+key w6 up
+tap PLAY
+wait 3560
+key w7 down 100
+wait 300
+key w7 up
+wait 500
+key w9 down 100
+wait 300
+key w9 up
+# 1536 is still bar 2: KEPT 2 NOTES. 2536 is 0.9 s into bar 3: KEEP NOTHING PLAYED
+wait 2536
+press SAVE
+tap REC
+release SAVE
+said KEPT 2 NOTES
+```
+
+The likely cause, from reading `capture()` in `app/steps.c`: the window ends at the end of the bar playing now and is one
+pattern length long, so with the default 16 steps it holds only the bar playing now. People mostly decide they liked
+something after they've finished playing it, which is just after the line.
+
+The same window has a second edge: a note played right on beat one of its oldest bar is dropped. With a two-bar pattern,
+three notes on beats 1, 2 and 3 of bar 7, kept in bar 8, gave KEPT 2 NOTES. That fits REC OFFSET moving the first note a
+few milliseconds before the line, but I haven't proven it.
+
+Could it take the bar before when the bar playing now has no notes in it, or for a while after the line? And could the
+window start a little early, so a downbeat counts, as it does for an armed pass? Whatever you choose, the manual's "the
+notes of the last pattern's length (up to the end of this bar)" would need to say it.
+
+Lesson 8 works around it: it makes the lead's pattern four bars long first (HOME + OCT+, twice).
+
+*Affects lesson 8.*
+
+**Answer:**
 
 ## Answered (2026-12-24)
 
