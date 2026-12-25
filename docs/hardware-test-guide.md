@@ -436,9 +436,9 @@ from the records (**AFRICAN BEAT, REAL ROCK, STALAG, SATTA MASSA, SLENG TENG** â
 
 ### Capture: keep what you just played
 
-1. On the STEPS page of the lead, playing: **REC** (a pass starts), **REC** again (it stops; the keyboard plays on).
+1. On the STEPS page of the lead, playing: **REC** once (KEYS: the keyboard plays, nothing is recorded).
 2. Play a phrase you like, without recording.
-3. Hold **SAVE** and press **REC**: "KEPT n NOTES".
+3. Hold **SAVE** and press **REC**, in the same bar or in the next one before you play again: "KEPT n NOTES".
 - [ ] The phrase is in the pattern, where you played it. **HOME + REC** takes it all back at once.
 
 ### The screen's modes on LFO

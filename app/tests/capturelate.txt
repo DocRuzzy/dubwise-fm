@@ -1,0 +1,76 @@
+# 12.9 (Schoolhouse Q8): SAVE held + REC just after the bar line keeps the phrase from the bar that has just ended, and
+# a downbeat played a few milliseconds early (REC OFFSET) counts in the bar it was meant for.
+wait 900
+listen
+key w6 down
+wait 300
+tap REC
+wait 100
+key w6 up
+tap PLAY
+wait 3560
+# two notes in bar 2
+key w7 down 100
+wait 300
+key w7 up
+wait 500
+key w9 down 100
+wait 300
+key w9 up
+# 0.9 s into bar 3, which has no notes
+wait 2536
+press SAVE
+tap REC
+release SAVE
+wait 30
+said KEPT 2 NOTES
+expect recorded 2
+# kept once
+press SAVE
+tap REC
+release SAVE
+wait 30
+said KEEP NOTHING PLAYED
+# a downbeat played on the line (REC OFFSET puts it 12 ms before), beats 2 and 3, kept in the same bar: all three
+tap PLAY
+wait 1500
+tap PLAY
+wait 3128
+expect fine >940
+expect fine <972
+key w7 down 100
+wait 300
+key w7 up
+wait 490
+key w9 down 100
+wait 300
+key w9 up
+wait 490
+key w11 down 100
+wait 300
+key w11 up
+wait 100
+press SAVE
+tap REC
+release SAVE
+wait 30
+said KEPT 3 NOTES
+expect step7_1 >0
+# a stop forgets the notes: played in bar 1, stopped, played again
+tap PLAY
+wait 1500
+tap PLAY
+wait 600
+key w7 down 100
+wait 200
+key w7 up
+wait 100
+tap PLAY
+wait 1500
+tap PLAY
+wait 1200
+press SAVE
+tap REC
+release SAVE
+wait 30
+said KEEP NOTHING PLAYED

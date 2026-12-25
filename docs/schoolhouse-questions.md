@@ -7,7 +7,7 @@ answer under each question** (Answer:). The lessons will follow it.
 Q1 to Q7 were seen in the simulator on **v0.11.0-beta** (`6981591`), and Q8 on **v0.11.2-beta** (`c67146e`), not on a real
 FM-1. Line numbers and file names are as of those releases.
 
-## Open
+## Answered (2026-12-25)
 
 ### Q8. Should SAVE + REC keep a phrase from the bar that has just ended?
 
@@ -56,7 +56,17 @@ Lesson 8 works around it: it makes the lead's pattern four bars long first (HOME
 
 *Affects lesson 8.*
 
-**Answer:**
+**Answer:** Yes to both (the owner, 2026-12-25; roadmap 12.9). Your script now says KEPT 2 NOTES.
+
+- **After the line:** the window is still one pattern long. If nothing has been played in the bar playing now, it ends
+  with the bar before. So you have one bar to decide; after a whole empty bar, a one-bar pattern has nothing to keep.
+  Once a note is played in the new bar, the window ends with that bar, as before.
+- **The downbeat:** you were right, REC OFFSET put it before the line (12 ms by default). The window now opens half a
+  step early.
+- **Also found:** notes from before a stop could be kept in the next run. A stop now forgets them.
+
+The manual says so. Lesson 8's four-bar pattern isn't needed for this any more, but a longer pattern still keeps a
+longer phrase. It is in the release after v0.11.2-beta.
 
 ## Answered (2026-12-24)
 
