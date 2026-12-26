@@ -426,6 +426,7 @@ static int ml_save(void);
 static void ml_load(void);
 static void pl_load(void);                 /* (patches.c: the patch library, 5.4) */
 static void sh_load(void);                 /* (shots.c: your own one-shots, 5.14) */
+static void slot_boot(void);               /* (slots.c: a put the power cut short, 12.15) */
 static void in_load(void);                 /* (instr.c: your own sampled instrument, 10.5) */
 
 /* the live desk (8.1; docs/plan-8.1-channel-eq.md, 2c): every channel field a slot keeps (levels, mutes, solos,
@@ -569,6 +570,7 @@ static void load_saved(void)             /* the store's objects into both sides 
     pl_load();
     sh_load();
     in_load();
+    slot_boot();
     settings_load();                     /* (9.H4: last, as before: after the project's and the desk's objects) */
     if (set_newer)
         app_say("NEWER SETTINGS", "SOME IGNORED");
@@ -907,6 +909,10 @@ int app_host_cmd(const char *cmd, const char *a, const char *b, const char *c, c
         int n = 1;
         sscanf(plat_host_line, "%*s %d", &n);
         slot_old4((uint32_t)(n - 1) % NSLOTS);
+        return 1;
+    }
+    if (!strcmp(cmd, "slotcut")) {       /* slotcut N: a put's copy into its slot stops after N bytes, as a power cut (0: no) */
+        sscanf(plat_host_line, "%*s %u", &slot_cut);
         return 1;
     }
     if (!strcmp(cmd, "nodesk")) {        /* a save from before 8.1: no desk object */

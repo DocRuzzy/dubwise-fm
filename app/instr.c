@@ -39,6 +39,7 @@ typedef struct {
 typedef char in_head_is_152[sizeof(in_head_t) == 152u ? 1 : -1];
 typedef char in_zone_is_16[sizeof(voice_zone_t) == 16u ? 1 : -1];
 typedef char in_fits[sizeof(in_head_t) + VOICE_INSTR_MAX <= IN_SECTORS * SH_USE ? 1 : -1];
+typedef char in_before_stage[IN_AT + IN_SECTORS * 4096u <= STAGE_AT ? 1 : -1];   /* (slots.c: the slots' staging) */
 typedef char in_in_xdata1[IN_AT + IN_SECTORS * 4096u <= PLAT_XDATA1_HI ? 1 : -1];
 
 static uint8_t in_loaded;                        /* 1: an instrument of the owner's is in the pool */

@@ -278,6 +278,9 @@ A lost save is the worst bug an instrument can have. Switch off and on often whi
 - [ ] **Song slots** (stopped only): **GLO**, **KNOB 1** to **SAVE TO SLOT**, **KNOB 2** picks slot 1–4, press **SAVE**.
   Do this for all four with something different in each. Then **LOAD SLOT**: **KNOB 2** picks, **SAVE** loads. Each
   comes back as it was. (LOAD SLOT works only while stopped: check it refuses while playing.)
+- [ ] **A slot over USB** (needs the repo and Python; stopped): `python3 tools/dubwise_slots.py list` shows the four slots
+  as SETUP does. `get 1 a.dws`, then start `put 2 a.dws` over a slot you can spare and pull the cable half-way: slot 2
+  still loads as it was. Put it again, whole: slot 2 is now the file. Time the last step (the FM-1 is quiet meanwhile).
 - [ ] **Backup and restore over USB** (needs a checkout of the repo, Python and `pip install mido python-rtmidi`):
   `python3 base/tools/fm1_backup.py backup mine.dwb`; change things; `python3 base/tools/fm1_backup.py restore mine.dwb`
   (confirm on the FM-1 with SEL, stopped). It's as it was.
