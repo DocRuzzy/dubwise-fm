@@ -7,5 +7,6 @@
   "play": "https://docruzzy.github.io/dubwise-fm/emu/",
   "cheat": "https://docruzzy.github.io/dubwise-fm/cheat/",
   "image": "app/docs/img/hub-card.png",
-  "color": "#F27848"
+  "color": "#F27848",
+  "sounds": "licensed: the deejay's speech data from SPELLBOX, made with espeak-ng, GPL-3.0. One-shots: our own, made in code. Horn and melodica: synthesised, fitted to Freesound recordings by sgossner, pinevoc, urlande (CC0), MTG (CC BY 3.0), thatjeffcarter, fese (CC BY 4.0); no recordings included"
 }

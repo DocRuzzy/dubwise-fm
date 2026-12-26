@@ -20,6 +20,8 @@ echo "== tests/warnings.sh (the engine with warnings on: 9.2)"
 sh tests/warnings.sh || exit 1
 echo "== tests/slot_transfer_test.py"
 python3 tests/slot_transfer_test.py >/dev/null || { echo "FAIL slot transfer (run tests/slot_transfer_test.py)"; exit 1; }
+echo "== tests/slot_safety_test.py"
+python3 tests/slot_safety_test.py >/dev/null || { echo "FAIL slot safety (run tests/slot_safety_test.py)"; exit 1; }
 echo "== tools/site/editor/fields.js (the web editor's table, from the firmware)"
 python3 -I tools/site/editor/mkfields.py --check || exit 1
 echo "== tests/cpu2_same_test.py"

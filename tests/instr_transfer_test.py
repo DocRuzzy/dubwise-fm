@@ -5,8 +5,9 @@
 three WAVs (sines at A3, E4 and A4, one 16-bit 44.1 kHz with leading silence, one 24-bit stereo 48 kHz, one 8-bit
 22.05 kHz) through make_instrument.py into an image (looped zones), put over SysEx with dubwise_slots.py's framing
 (kept: 66), played on the lead with SAMPLED on at each root and between (pitch within 1 %, no click at the loops),
-kept over a reboot, dumped back byte for byte, the loader's bytes left erased. Then: a put cut off halfway (none
-loaded after a reboot: the built-in voice), a damaged image and a put while playing (refused: 65), removed by 58. The
+kept over a reboot, dumped back byte for byte, the loader's bytes left erased. Then: a put cut off halfway, a
+damaged image and a put while playing (refused: 65) leave the instrument there as it was (12.16); the power cut while a
+put goes into its place: finished at the next start, but not once removed; removed by 58 (the built-in voice). The
 tool refuses more sound than the FM-1 holds. Run by tests/run_tests.sh (after the build)."""
 import math
 import struct
@@ -143,6 +144,12 @@ param v7.sampled 1
 sysex_out
 {put_lines(frames[:len(frames) // 2])}reboot
 wait 600
+expect instr 1
+sysex_out
+{put_lines(D.instr_frames(bytes(bad)))}expect_sysex F0 7D 44 57 65 F7
+expect instr 1
+sysex F0 7D 44 57 58 F7
+wait 20
 expect instr 0
 wav inst-none.wav
 midi 91 45 7F
@@ -152,6 +159,19 @@ wait 2000
 wavstop
 sysex_out
 {put_lines(D.instr_frames(bytes(bad)))}expect_sysex F0 7D 44 57 65 F7
+expect instr 0
+slotcut 5000
+{put_lines(frames)}slotcut 0
+power
+wait 600
+expect instr 1
+expect instr_holes 1
+slotcut 5000
+{put_lines(frames)}slotcut 0
+sysex F0 7D 44 57 58 F7
+wait 20
+power
+wait 600
 expect instr 0
 sysex_out
 {put_lines(frames)}expect_sysex F0 7D 44 57 66 F7
@@ -178,6 +198,6 @@ sysex F0 7D 44 57 55 F7
 wait 200
 expect_sysex F0 7D 44 57 69 F7
 """
-check(run(B, "instr_cut.txt") == 0, "cut off: none loaded; damaged and playing refused; removed by 58")
+check(run(B, "instr_cut.txt") == 0, "cut off, damaged, playing: the instrument as it was; a power cut finished; removed by 58")
 check(stat("inst-none.wav", "rms>-45", "tail<-60"), "nothing loaded: the built-in voice plays")
 sys.exit(1 if fails else 0)

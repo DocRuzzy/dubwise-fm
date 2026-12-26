@@ -5,6 +5,7 @@
 
   python3 tools/dubwise_slots.py get SLOT FILE [--port NAME]    a slot (1-4) from the FM-1 into FILE (.dws)
   python3 tools/dubwise_slots.py put SLOT FILE [--port NAME]    FILE into a slot (stop the FM-1 first)
+  python3 tools/dubwise_slots.py list                           what the four slots hold (saved, empty, damaged)
   python3 tools/dubwise_slots.py info FILE                      what a file holds
   python3 tools/dubwise_slots.py patch get CH SLOT FILE          a user patch (channel 1-8, slot 1-16) into FILE (.dwpatch)
   python3 tools/dubwise_slots.py patch put CH SLOT FILE          FILE into a user slot (stop the FM-1 first)
@@ -72,6 +73,18 @@ def unpack7(data):
 
 def dump_request(slot):                           # slot 0-3
     return bytes([0xF0, *HDR, 0x01, slot, 0xF7])
+
+
+STATUS_REQUEST = bytes([0xF0, *HDR, 0x02, 0xF7])  # (firmware before roadmap 12.15 doesn't answer)
+STATES = ["empty", "saved", "damaged (won't load)"]
+
+
+def status(f):
+    """The answer to STATUS_REQUEST: [(state, length, sum)] a slot, or None if f isn't one."""
+    if len(f) < 8 or f[1:4] != HDR or f[4] != 0x14 or f[5] != 1 or len(f) != 8 + 9 * f[6]:
+        return None
+    num = lambda b: sum(v << 7 * i for i, v in enumerate(b))
+    return [(f[i], num(f[i + 1:i + 4]), num(f[i + 4:i + 9])) for i in range(7, len(f) - 1, 9)]
 
 
 def put_frames(slot, image):
@@ -278,14 +291,14 @@ def instr_main(o):
     for f in frames:
         send(out, f)
         time.sleep(0.02)                          # (a flash write a piece: let it keep up)
-    end, ok = time.time() + 5, None
+    end, ok = time.time() + 10, None              # (checked, then copied into its place: a second or two)
     while ok is None and time.time() < end:
         for m in inp.iter_pending():
             if m.type == "sysex" and bytes(m.data[:3]) == HDR and m.data[3] in (0x65, 0x66):
                 ok = m.data[3] == 0x66
         time.sleep(0.01)
     if not ok:
-        sys.exit("refused (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
+        sys.exit("refused, nothing changed (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
     print("kept: turn the lead's SAMPLED on (its SOUND view) to play it" if sub == "put" else "removed")
     return 0
 
@@ -329,14 +342,14 @@ def shots_main(o):
     for f in frames:
         send(out, f)
         time.sleep(0.02)                          # (a flash write a piece: let it keep up)
-    end, ok = time.time() + 5, None
+    end, ok = time.time() + 10, None              # (checked, then copied into its place: a second or two)
     while ok is None and time.time() < end:
         for m in inp.iter_pending():
             if m.type == "sysex" and bytes(m.data[:3]) == HDR and m.data[3] in (0x65, 0x66):
                 ok = m.data[3] == 0x66
         time.sleep(0.01)
     if not ok:
-        sys.exit("refused (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
+        sys.exit("refused, nothing changed (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
     print("kept: black keys 8-10 play them now" if sub == "put" else "the factory one-shots are back")
     return 0
 
@@ -358,14 +371,18 @@ def send(out, frame):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["get", "put", "info", "patch", "shots", "instrument"])
-    ap.add_argument("a")
+    ap.add_argument("cmd", choices=["get", "put", "list", "info", "patch", "shots", "instrument"])
+    ap.add_argument("a", nargs="?")
     ap.add_argument("b", nargs="?")
     ap.add_argument("c", nargs="?")
     ap.add_argument("d", nargs="?")
     ap.add_argument("more", nargs="*")           # (instrument put: more WAVs, up to 8 in all)
     ap.add_argument("--port")
     o = ap.parse_args(argv)
+    if o.cmd == "list":
+        return list_main(o)
+    if o.a is None:
+        ap.error("more is needed: see --help")
     if o.cmd == "patch":
         return patch_main(o)
     if o.cmd == "shots":
@@ -398,16 +415,32 @@ def main(argv=None):
         for f in put_frames(slot, image):
             send(out, f)
             time.sleep(0.02)                      # (a flash write a piece: let it keep up)
-        end, ok = time.time() + 5, None
+        end, ok = time.time() + 10, None     # (checked, then copied into the slot: a second or two)
         while ok is None and time.time() < end:
             for m in inp.iter_pending():
                 if m.type == "sysex" and bytes(m.data[:3]) == HDR and m.data[4] == slot and m.data[3] in (0x15, 0x16):
                     ok = m.data[3] == 0x16
             time.sleep(0.01)
         if not ok:
-            sys.exit(f"slot {slot + 1}: refused (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
+            sys.exit(f"slot {slot + 1}: refused, the slot is as it was (stop the FM-1 first, or the file is damaged)" if ok is False
+                     else "no answer")
         print(f"{o.b} -> slot {slot + 1}: kept. On the FM-1: SETUP, LOAD SLOT {slot + 1}, then SAVE.")
     return 0
+
+
+def list_main(o):
+    inp, out = open_ports(o.port)
+    send(out, STATUS_REQUEST)
+    end = time.time() + 3
+    while time.time() < end:
+        for m in inp.iter_pending():
+            got = status(bytes([0xF0, *m.data, 0xF7])) if m.type == "sysex" else None
+            if got:
+                for s, (state, n, _sum) in enumerate(got):
+                    print(f"slot {s + 1}: {STATES[state] if state < 3 else '?'}" + (f", {n} bytes" if state else ""))
+                return 0
+        time.sleep(0.005)
+    sys.exit("no answer (Dubwise before this command, or the FM-1 is busy)")
 
 
 def ask(out, inp, frame, ch, until, secs=5):

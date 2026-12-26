@@ -20,9 +20,9 @@
  *
  * SysEx (4.3's framing, F0 7D 44 57 ..):
  *   55              dump: the FM-1 answers 67 IDX(2) DATA (256-byte pieces) .. then 68 LEN(3), or 69 (none loaded)
- *   56 IDX(2) DATA  a piece (IDX from 0, in order; IDX 0 erases the area: no instrument)
- *   57 LEN(3)       whole: checked, the header written, used at once; the FM-1 answers 66 (kept) or 65 (refused:
- *                   playing, out of order, damaged)
+ *   56 IDX(2) DATA  a piece (IDX from 0, in order; the instrument there plays on: 12.16)
+ *   57 LEN(3)       whole: checked, then put in place, its header last, and used at once; the FM-1 answers 66 (kept)
+ *                   or 65 (refused: playing, out of order, damaged; the instrument as it was)
  *   58              removed (the header erased): 66, or 65 while playing
  * Main loop only. Part of the unity build: dub.c includes it, after shots.c (its sector stepping and replies). */
 
@@ -39,6 +39,7 @@ typedef struct {
 typedef char in_head_is_152[sizeof(in_head_t) == 152u ? 1 : -1];
 typedef char in_zone_is_16[sizeof(voice_zone_t) == 16u ? 1 : -1];
 typedef char in_fits[sizeof(in_head_t) + VOICE_INSTR_MAX <= IN_SECTORS * SH_USE ? 1 : -1];
+typedef char in_before_stage[IN_AT + IN_SECTORS * 4096u <= STAGE_AT ? 1 : -1];   /* (slots.c: the staging) */
 typedef char in_in_xdata1[IN_AT + IN_SECTORS * 4096u <= PLAT_XDATA1_HI ? 1 : -1];
 
 static uint8_t in_loaded;                        /* 1: an instrument of the owner's is in the pool */
@@ -46,15 +47,11 @@ static struct {
     int8_t on;
     uint32_t off, len;
 } ind;                                           /* a dump going out */
-static struct {
-    int8_t on;
-    uint8_t head[sizeof(in_head_t)];
-    uint32_t got;
-} inp;                                           /* a put coming in */
 
 /* (the one-shots' stepping round each sector's 0xF00..0xF07, from this area's start) */
 static uint32_t in_phys(uint32_t l) { return sh_phys(l) - SH_AT + IN_AT; }
-static void in_write(uint32_t l, const uint8_t *src, uint32_t n)
+#ifdef PLAT_HOST
+static void in_write(uint32_t l, const uint8_t *src, uint32_t n)   /* (the test images below) */
 {
     while (n) {
         uint32_t k = sh_run(l) < n ? sh_run(l) : n;
@@ -62,6 +59,7 @@ static void in_write(uint32_t l, const uint8_t *src, uint32_t n)
         l += k, src += k, n -= k;
     }
 }
+#endif
 static void in_read(uint32_t l, uint8_t *dst, uint32_t n)
 {
     while (n) {
@@ -101,11 +99,31 @@ static int in_head_ok(const in_head_t *h)        /* the header alone: nothing in
     }
     return 1;
 }
+static int in_image_ok(uint32_t len)          /* (slots.c) the staged image is one of ours, whole */
+{
+    in_head_t h;
+    stage_read(0, (uint8_t *)&h, sizeof h);
+    return h.len + sizeof h == len && in_head_ok(&h) && stage_sum(sizeof h, h.len) == h.sum;
+}
 static const in_head_t *in_head(void)            /* the flash's header, if whole and its data's sum right; 0 none */
 {
     static in_head_t h;
     in_read(0, (uint8_t *)&h, sizeof h);
     return in_head_ok(&h) && in_sum(sizeof h, h.len) == h.sum ? &h : 0;
+}
+
+typedef char stage_fits_shots[sizeof(sh_head_t) + FXV_SHOT_MAX <= STAGE_REC ? 1 : -1];
+static uint32_t stage_max(uint32_t what)         /* (slots.c) the longest image of each kind */
+{
+    return what < NSLOTS ? SLOT_BYTES : what == STAGE_SHOTS ? (uint32_t)sizeof(sh_head_t) + FXV_SHOT_MAX
+                                                            : (uint32_t)sizeof(in_head_t) + VOICE_INSTR_MAX;
+}
+static uint32_t stage_place(uint32_t what, uint32_t *sectors, uint32_t *head)   /* (slots.c) where it lives */
+{
+    *sectors = what < NSLOTS ? SLOT_BYTES / 4096u : what == STAGE_SHOTS ? SH_SECTORS : IN_SECTORS;
+    *head = what < NSLOTS ? (uint32_t)sizeof(slot_head_t) : what == STAGE_SHOTS ? (uint32_t)sizeof(sh_head_t)
+                                                                                : (uint32_t)sizeof(in_head_t);
+    return what < NSLOTS ? SLOT_AT[what] : what == STAGE_SHOTS ? SH_AT : IN_AT;
 }
 
 static void in_apply(void)                       /* (main loop) the flash's instrument into the pool, or none */
@@ -136,6 +154,7 @@ static int in_remove(void)                       /* SysEx 58: no instrument; 0 r
 {
     if (eng_playing())
         return 0;
+    stage_done();                                /* (a put still waiting mustn't bring it back) */
     plat_data_erase(IN_AT);                      /* (the header: the rest is left, unread) */
     voice_instr_hold();
     in_loaded = 0;
@@ -166,7 +185,7 @@ static void in_sx_tick(void)                     /* every frame: a dump's next p
 
 static int in_sysex(const uint8_t *p, uint32_t n)   /* (slot_sysex: commands 55..58) */
 {
-    uint32_t cmd = p[3], i, idx, got, off;
+    uint32_t cmd = p[3];
     if (cmd == 0x55u) {                          /* dump */
         const in_head_t *h = in_head();
         if (!h) {
@@ -176,57 +195,18 @@ static int in_sysex(const uint8_t *p, uint32_t n)   /* (slot_sysex: commands 55.
         ind.on = 1, ind.off = 0, ind.len = (uint32_t)sizeof *h + h->len;
         return 1;
     }
-    if (cmd == 0x56u && n >= 6u) {               /* a piece */
-        idx = p[4] | (uint32_t)p[5] << 7;
-        if (idx == 0u) {
-            if (eng_playing()) {
-                inp.on = 0;
-                sh_reply(0x65, 0, 0);
-                return 1;
-            }
-            voice_instr_hold();                  /* (the flash has none now: the built-in voice plays) */
-            in_loaded = 0;
-            for (i = 0; i < IN_SECTORS; i++)
-                plat_data_erase(IN_AT + i * 4096u);
-            inp.on = 1, inp.got = 0;
-        }
-        if (!inp.on || idx * SX_PIECE != inp.got) {
-            inp.on = 0;
+    if (cmd == 0x56u && n >= 6u) {               /* a piece (into the staging area, slots.c) */
+        if (!stage_piece(STAGE_INSTR, p[4] | (uint32_t)p[5] << 7, p + 6, n - 6u))
             sh_reply(0x65, 0, 0);
-            return 1;
-        }
-        got = unpack7(p + 6, n - 6u, sx_raw, SX_PIECE);
-        if (inp.got + got > sizeof(in_head_t) + VOICE_INSTR_MAX) {
-            inp.on = 0;
-            sh_reply(0x65, 0, 0);
-            return 1;
-        }
-        for (i = 0, off = inp.got; i < got; i++, off++)   /* the header kept for the end; the data to the flash */
-            if (off < sizeof(in_head_t))
-                inp.head[off] = sx_raw[i];
-        if (inp.got + got > sizeof(in_head_t)) {
-            uint32_t skip = inp.got < sizeof(in_head_t) ? (uint32_t)sizeof(in_head_t) - inp.got : 0u;
-            in_write(inp.got + skip, sx_raw + skip, got - skip);
-        }
-        inp.got += got;
         return 1;
     }
-    if (cmd == 0x57u && n >= 7u) {               /* whole: checked, then its header, then used */
-        static in_head_t h;
-        uint32_t len = p[4] | (uint32_t)p[5] << 7 | (uint32_t)p[6] << 14;
-        for (i = 0; i < sizeof h; i++)
-            ((uint8_t *)&h)[i] = inp.head[i];
-        if (!inp.on || len != inp.got || len < sizeof h || h.len + sizeof h != len || !in_head_ok(&h)
-            || in_sum(sizeof h, h.len) != h.sum) {
-            inp.on = 0;
-            sh_reply(0x65, 0, 0);
-            return 1;
+    if (cmd == 0x57u && n >= 7u) {               /* whole: checked, into its place, then used */
+        int ok = stage_end(STAGE_INSTR, p[4] | (uint32_t)p[5] << 7 | (uint32_t)p[6] << 14);
+        if (ok) {
+            in_apply();
+            dub.dirty_hdr = 1;
         }
-        in_write(0, (const uint8_t *)&h, sizeof h);
-        inp.on = 0;
-        in_apply();
-        sh_reply(0x66, 0, 0);
-        dub.dirty_hdr = 1;
+        sh_reply(ok ? 0x66 : 0x65, 0, 0);
         return 1;
     }
     if (cmd == 0x58u) {                          /* removed */
