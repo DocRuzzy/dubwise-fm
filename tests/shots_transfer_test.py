@@ -4,8 +4,9 @@
 """Your own one-shots (roadmap 5.14; app/shots.c) through the host simulator, with the tools' own code: three WAVs (a
 440 Hz sine, 16-bit 44.1 kHz; a click, 8-bit; noise, 24-bit stereo 48 kHz) through make_oneshots.py into an image, put
 over SysEx with dubwise_slots.py's framing (kept: 66), each played (its pitch, its length), kept over a reboot, dumped
-back byte for byte; the loader's bytes (0xF00..0xF07 of every sector) left erased. Then: a put cut off halfway (after
-a reboot the factory shots play), a put while playing (refused: 65), a damaged image (refused), the factory back by
+back byte for byte; the loader's bytes (0xF00..0xF07 of every sector) left erased. Then: a put cut off halfway, a
+damaged image and a put while playing (refused: 65) leave the shots there as they were (12.16); the power cut while a
+put goes into its place: finished at the next start, but not after the factory's are asked for; the factory back by
 SysEx 54 and by SETUP's ONE SHOTS (asked twice). Run by tests/run_tests.sh (after the build)."""
 import math
 import random
@@ -137,16 +138,34 @@ B = f"""wait 600
 sysex_out
 {put_lines(frames[:len(frames) // 2])}reboot
 wait 600
-expect shots_user 0
-expect shot_len1 7056
+expect shots_user 1
+expect shot_len1 {lens[0]}
 listen
 tapkey b7
 wait 30
-said ONE SHOT BIM
+said ONE SHOT TAG
 wait 600
 sysex_out
 {put_lines(D.shots_frames(bytes(bad)))}expect_sysex F0 7D 44 57 65 F7
+expect shots_user 1
+sysex F0 7D 44 57 54 F7
+wait 20
 expect shots_user 0
+slotcut 9000
+{put_lines(frames)}slotcut 0
+power
+wait 600
+expect shots_user 1
+expect shot_len2 {lens[1]}
+expect shots_holes 1
+slotcut 9000
+{put_lines(frames)}slotcut 0
+sysex F0 7D 44 57 54 F7
+wait 20
+power
+wait 600
+expect shots_user 0
+listen
 sysex_out
 {put_lines(frames)}expect_sysex F0 7D 44 57 66 F7
 expect shots_user 1
@@ -196,6 +215,6 @@ said ONE SHOTS FACTORY
 expect shots_user 0
 expect shot_len3 11025
 """
-check(run(B, "shots_cut.txt") == 0, "cut off: the factory's; damaged and playing refused; factory by 54 and by SETUP "
+check(run(B, "shots_cut.txt") == 0, "cut off, damaged, playing: the shots as they were; a power cut finished; factory by 54 and by SETUP "
       "(asked twice)")
 sys.exit(1 if fails else 0)

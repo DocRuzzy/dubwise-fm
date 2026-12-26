@@ -291,14 +291,14 @@ def instr_main(o):
     for f in frames:
         send(out, f)
         time.sleep(0.02)                          # (a flash write a piece: let it keep up)
-    end, ok = time.time() + 5, None
+    end, ok = time.time() + 10, None              # (checked, then copied into its place: a second or two)
     while ok is None and time.time() < end:
         for m in inp.iter_pending():
             if m.type == "sysex" and bytes(m.data[:3]) == HDR and m.data[3] in (0x65, 0x66):
                 ok = m.data[3] == 0x66
         time.sleep(0.01)
     if not ok:
-        sys.exit("refused (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
+        sys.exit("refused, nothing changed (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
     print("kept: turn the lead's SAMPLED on (its SOUND view) to play it" if sub == "put" else "removed")
     return 0
 
@@ -342,14 +342,14 @@ def shots_main(o):
     for f in frames:
         send(out, f)
         time.sleep(0.02)                          # (a flash write a piece: let it keep up)
-    end, ok = time.time() + 5, None
+    end, ok = time.time() + 10, None              # (checked, then copied into its place: a second or two)
     while ok is None and time.time() < end:
         for m in inp.iter_pending():
             if m.type == "sysex" and bytes(m.data[:3]) == HDR and m.data[3] in (0x65, 0x66):
                 ok = m.data[3] == 0x66
         time.sleep(0.01)
     if not ok:
-        sys.exit("refused (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
+        sys.exit("refused, nothing changed (stop the FM-1 first, or the file is damaged)" if ok is False else "no answer")
     print("kept: black keys 8-10 play them now" if sub == "put" else "the factory one-shots are back")
     return 0
 

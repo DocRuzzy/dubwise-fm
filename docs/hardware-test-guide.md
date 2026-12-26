@@ -290,7 +290,8 @@ A lost save is the worst bug an instrument can have. Switch off and on often whi
   it's kept as BASS 01. To rename: with it showing, hold **SAVE**, turn **KNOB 1** to move along the name and **KNOB
   2** to change the letter, let go of SAVE. Switch off and on: name and sound are kept.
 - [ ] **Your own one-shots** (needs the repo and Python): `python3 tools/dubwise_slots.py shots put a.wav b.wav c.wav`
-  (1.5 s of audio in all). They play on **Blacks 8, 9, 10**. `shots factory` puts BIM, HORN and LASER back.
+  (1.5 s of audio in all). They play on **Blacks 8, 9, 10**. Send them
+  again and pull the cable half-way: the ones you had still play. `shots factory` puts BIM, HORN and LASER back.
 - [ ] **NEW PROJECT** (section 0) gives a clean start and keeps your SETUP choices and the four slots.
 
 Notes:

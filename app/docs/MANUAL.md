@@ -583,6 +583,8 @@ python3 tools/dubwise_slots.py shots put myshots.dwshots            # .. and bac
 python3 tools/dubwise_slots.py shots factory                        # BIM, HORN and LASER back
 ```
 
+A damaged file, or a cable pulled part-way, leaves the sounds you had.
+
 They play at once, and they stay through a reboot, a firmware update and NEW PROJECT; the screen shows their names
 (the files', 8 characters). `python3 tools/make_oneshots.py user a.wav b.wav c.wav -o mine.dwshots --names TAG,AIR,ZAP`
 makes a `.dwshots` file without the FM-1. A backup (`fm1_backup.py`) doesn't carry them: keep `shots get`'s file beside
@@ -647,5 +649,5 @@ sounds that hold: a blown or bowed note, an organ. A piano's long decay doesn't 
 `--no-loop`, and it plays once.
 
 `instrument get FILE` saves the FM-1's instrument to your computer; `instrument remove` takes it off (the built-in
-voice plays). A damaged file is refused and nothing changes.
+voice plays). A damaged file is refused, and if the cable comes out part-way the instrument you had stays.
 

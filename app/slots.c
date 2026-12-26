@@ -111,24 +111,34 @@ static uint32_t slot_state(uint32_t s)
     return slot_st[s].state;
 }
 
-/* The staging area (12.15): an image from a computer waits here until it is whole and checked, so a put that fails
- * leaves the slot as it was. Nine sectors of PLAT_XDATA1, after the one-shots' and the instrument's (instr.c checks),
- * bytes 0xF00..0xF07 of each left erased as there (sh_phys). The body lies where it will in the slot; after it, a
- * record: the slot and the header, written once the image is checked, zeroed once the slot has it. A power cut while
- * the slot is written: the next start finds the record and writes the slot again (slot_boot) */
+/* The staging area (12.15, 12.16): an image from a computer (a slot's, your one-shots', your instrument's) waits here
+ * until it is whole and checked, so a put that fails leaves what was there. One put at a time. Nine sectors of
+ * PLAT_XDATA1, after the one-shots' and the instrument's (instr.c checks), bytes 0xF00..0xF07 of each left erased as
+ * there (sh_phys). The image from the start; at the end a record: whose it is, its length and its sum, written once
+ * the image is checked, zeroed once it is in its place. A power cut on the way there: the next start finds the record
+ * and does it again (stage_boot) */
 #define STAGE_AT (PLAT_XDATA1_LO + 14u * 4096u)
 #define STAGE_SECTORS 9u
-#define STAGE_REC SLOT_BYTES                     /* the record's place, after the longest image */
 #define STAGE_MAGIC 0x31475453u                  /* "STG1" */
+enum { STAGE_SHOTS = NSLOTS, STAGE_INSTR, STAGE_N };   /* whose: 0..3 a slot, then these */
 typedef struct {
-    uint32_t magic, slot;
-    slot_head_t h;
+    uint32_t magic, what, len, img;              /* (img: the image's sum, its header too) */
     uint32_t sum;                                /* over the rest of the record */
 } stage_rec_t;
+#define STAGE_REC (STAGE_SECTORS * (4096u - 8u) - (uint32_t)sizeof(stage_rec_t))   /* the record's place */
 static uint32_t sh_phys(uint32_t l);             /* (shots.c: the hole in each sector) */
 static uint32_t sh_run(uint32_t l);
+static int sh_image_ok(uint32_t len);            /* (shots.c, instr.c: the staged image is one of theirs, whole) */
+static int in_image_ok(uint32_t len);
+static uint32_t stage_max(uint32_t what);        /* (instr.c: the longest image, and where each lives) */
+static uint32_t stage_place(uint32_t what, uint32_t *sectors, uint32_t *head);
 typedef char stage_in_xdata1[STAGE_AT + STAGE_SECTORS * 4096u <= PLAT_XDATA1_HI ? 1 : -1];
-typedef char stage_fits[SLOT_BYTES + sizeof(stage_rec_t) <= STAGE_SECTORS * (4096u - 8u) ? 1 : -1];
+typedef char stage_fits[SLOT_BYTES <= STAGE_REC ? 1 : -1];
+static struct {
+    int8_t on;
+    uint8_t what;
+    uint32_t got;
+} stp;                                           /* a put coming in */
 
 static uint32_t stage_phys(uint32_t l) { return sh_phys(l) - PLAT_XDATA1_LO + STAGE_AT; }
 static int stage_write(uint32_t l, const uint8_t *src, uint32_t n)
@@ -161,11 +171,11 @@ static uint32_t stage_sum(uint32_t l, uint32_t n)
     }
     return h;
 }
-static int stage_rec(stage_rec_t *r)             /* 1: an image checked, its slot not yet known to have it */
+static int stage_rec(stage_rec_t *r)             /* 1: an image checked, not yet known to be in its place */
 {
     stage_read(STAGE_REC, (uint8_t *)r, sizeof *r);
-    return r->magic == STAGE_MAGIC && r->slot < NSLOTS
-           && r->sum == slot_sum(2166136261u, (const uint8_t *)r, sizeof *r - 4u) && slot_head_ok(&r->h);
+    return r->magic == STAGE_MAGIC && r->what < STAGE_N && r->len <= stage_max(r->what)
+           && r->sum == slot_sum(2166136261u, (const uint8_t *)r, sizeof *r - 4u);
 }
 static void stage_done(void)                     /* the record zeroed (bits only clear: no erase) */
 {
@@ -177,37 +187,94 @@ static void stage_done(void)                     /* the record zeroed (bits only
 #ifdef PLAT_HOST
 static uint32_t slot_cut;                        /* (tests) the power goes after this many bytes of a copy; 0 never */
 #endif
-static int stage_copy(void)                      /* the staged image into its slot: 1 the slot has it, its header last */
+/* a place's byte: a slot's one after another, the others' stepping round each sector's 0xF00..0xF07 */
+static uint32_t stage_dst(uint32_t what, uint32_t at, uint32_t l) { return what < NSLOTS ? at + l : sh_phys(l) - PLAT_XDATA1_LO + at; }
+static int stage_out(uint32_t what, uint32_t at, uint32_t l, uint32_t n)   /* n bytes from l to their place, read back */
 {
-    stage_rec_t r;
-    uint32_t i, k;
-    if (!stage_rec(&r) || stage_sum(sizeof r.h, r.h.len) != r.h.sum)
-        return 0;
-    slot_st[r.slot].known = 0;
-    for (i = 0; i < SLOT_BYTES / 4096u; i++)
-        if (plat_data_erase(SLOT_AT[r.slot] + i * 4096u) != 0)
-            return 0;
-    for (i = sizeof r.h; i < sizeof r.h + r.h.len; i += k) {
-        k = sizeof r.h + r.h.len - i < sizeof slot_buf ? (uint32_t)sizeof r.h + r.h.len - i : (uint32_t)sizeof slot_buf;
+    while (n) {
+        uint32_t k = sh_run(l) < n ? sh_run(l) : n, i;
+        const uint8_t *q;
+        k = k < sizeof slot_buf ? k : (uint32_t)sizeof slot_buf;
 #ifdef PLAT_HOST
-        if (slot_cut && i >= slot_cut)
+        if (slot_cut && l >= slot_cut)
             return 0;
 #endif
-        stage_read(i, slot_buf, k);
-        if (plat_data_write(SLOT_AT[r.slot] + i, slot_buf, k) != 0)
+        stage_read(l, slot_buf, k);
+        if (plat_data_write(stage_dst(what, at, l), slot_buf, k) != 0)
             return 0;
+        q = plat_data(stage_dst(what, at, l));
+        for (i = 0; i < k; i++)
+            if (!q || q[i] != slot_buf[i])
+                return 0;
+        l += k, n -= k;
     }
-    if (slot_sum(2166136261u, plat_data(SLOT_AT[r.slot]) + sizeof r.h, r.h.len) != r.h.sum
-        || plat_data_write(SLOT_AT[r.slot], &r.h, sizeof r.h) != 0)
+    return 1;
+}
+static int stage_copy(void)                      /* the staged image into its place: 1 it's there, its header last */
+{
+    stage_rec_t r;
+    uint32_t i, at, sectors, head;
+    if (!stage_rec(&r) || stage_sum(0, r.len) != r.img)
+        return 0;
+    at = stage_place(r.what, &sectors, &head);
+    if (r.what < NSLOTS)
+        slot_st[r.what].known = 0;
+    for (i = 0; i < sectors; i++)
+        if (plat_data_erase(at + i * 4096u) != 0)
+            return 0;
+    if (!stage_out(r.what, at, head, r.len - head) || !stage_out(r.what, at, 0, head))
         return 0;
     stage_done();
     return 1;
 }
-static void slot_boot(void)                      /* load_saved: a copy the power cut short, made again */
+static void stage_boot(void)                     /* load_saved: a copy the power cut short, made again */
 {
     stage_rec_t r;
     if (stage_rec(&r) && !stage_copy())
         stage_done();                            /* (it won't: not at every start) */
+}
+static uint32_t unpack7(const uint8_t *in, uint32_t n, uint8_t *out, uint32_t max);
+static int stage_piece(uint32_t what, uint32_t idx, const uint8_t *p, uint32_t n)   /* a put's piece, 7-bit packed;
+                                                  * 0 refused: playing, out of order, too long */
+{
+    static uint8_t raw[256];
+    uint32_t i, got;
+    if (idx == 0u) {
+        stp.on = 0;
+        if (eng_playing())
+            return 0;
+        for (i = 0; i < STAGE_SECTORS; i++)
+            plat_data_erase(STAGE_AT + i * 4096u);
+        stp.on = 1, stp.what = (uint8_t)what, stp.got = 0;
+    }
+    if (!stp.on || stp.what != what || idx * sizeof raw != stp.got) {
+        stp.on = 0;
+        return 0;
+    }
+    got = unpack7(p, n, raw, sizeof raw);
+    if (stp.got + got > stage_max(what) || !stage_write(stp.got, raw, got)) {
+        stp.on = 0;
+        return 0;
+    }
+    stp.got += got;
+    return 1;
+}
+static int slot_image_ok(uint32_t len)           /* the staged image is a slot's, whole */
+{
+    slot_head_t h;
+    stage_read(0, (uint8_t *)&h, sizeof h);
+    return h.len + sizeof h == len && slot_head_ok(&h) && stage_sum(sizeof h, h.len) == h.sum;
+}
+static int stage_end(uint32_t what, uint32_t len)   /* all sent: checked, then into its place; 0 refused */
+{
+    stage_rec_t r;
+    int ok = stp.on && stp.what == what && len == stp.got && !eng_playing() && !slot_moves;
+    stp.on = 0;
+    if (!ok || !(what < NSLOTS ? slot_image_ok(len) : what == STAGE_SHOTS ? sh_image_ok(len) : in_image_ok(len)))
+        return 0;
+    r.magic = STAGE_MAGIC, r.what = what, r.len = len, r.img = stage_sum(0, len);
+    r.sum = slot_sum(2166136261u, (const uint8_t *)&r, sizeof r - 4u);
+    return stage_write(STAGE_REC, (const uint8_t *)&r, sizeof r) && stage_copy();
 }
 
 static int slot_save(uint32_t s)
@@ -465,12 +532,6 @@ static struct {
     uint8_t slot;
     uint32_t off, len;
 } sxd;
-static struct {
-    int8_t on;
-    uint8_t slot;
-    uint8_t head[sizeof(slot_head_t)];
-    uint32_t got;
-} sxp;
 static uint8_t sx_out[10 + (SX_PIECE * 8u + 6u) / 7u];
 static uint8_t sx_raw[SX_PIECE];
 
@@ -539,7 +600,7 @@ static int sh_sysex(const uint8_t *p, uint32_t n);   /* (shots.c: 51..54, the on
 static int in_sysex(const uint8_t *p, uint32_t n);   /* (instr.c: 55..58, the sampled instrument) */
 static int slot_sysex(const uint8_t *p, uint32_t n)   /* app_sysex: the bytes between F0 and F7; 1: ours */
 {
-    uint32_t cmd, s, idx, i, got, off;
+    uint32_t cmd, s;
     if (n < 4u || p[0] != 0x7Du || p[1] != 0x44u || p[2] != 0x57u)
         return 0;
     cmd = p[3];
@@ -582,56 +643,10 @@ static int slot_sysex(const uint8_t *p, uint32_t n)   /* app_sysex: the bytes be
         return 1;
     }
     if (cmd == 0x21u && n >= 7u) {               /* a piece */
-        idx = p[5] | (uint32_t)p[6] << 7;
-        if (idx == 0u) {
-            if (eng_playing()) {
-                sx_reply(0x15, s, 0, 0);
-                sxp.on = 0;
-                return 1;
-            }
-            for (i = 0; i < STAGE_SECTORS; i++)  /* (into the staging area: the slot is kept till the end) */
-                plat_data_erase(STAGE_AT + i * 4096u);
-            sxp.on = 1, sxp.slot = (uint8_t)s, sxp.got = 0;
-        }
-        if (!sxp.on || sxp.slot != s || idx * SX_PIECE != sxp.got) {
-            sxp.on = 0;
+        if (!stage_piece(s, p[5] | (uint32_t)p[6] << 7, p + 7, n - 7u))
             sx_reply(0x15, s, 0, 0);
-            return 1;
-        }
-        got = unpack7(p + 7, n - 7u, sx_raw, SX_PIECE);
-        if (sxp.got + got > SLOT_BYTES) {
-            sxp.on = 0;
-            sx_reply(0x15, s, 0, 0);
-            return 1;
-        }
-        for (i = 0, off = sxp.got; i < got; i++, off++)   /* the header kept for the end; the body to the flash */
-            if (off < sizeof(slot_head_t))
-                sxp.head[off] = sx_raw[i];
-        if (sxp.got + got > sizeof(slot_head_t)) {
-            uint32_t skip = sxp.got < sizeof(slot_head_t) ? (uint32_t)sizeof(slot_head_t) - sxp.got : 0u;
-            stage_write(sxp.got + skip, sx_raw + skip, got - skip);
-        }
-        sxp.got += got;
-        return 1;
-    }
-    if (cmd == 0x22u && n >= 8u) {               /* whole: checked, then into the slot */
-        slot_head_t h;
-        stage_rec_t r;
-        uint32_t len = p[5] | (uint32_t)p[6] << 7 | (uint32_t)p[7] << 14;
-        for (i = 0; i < sizeof h; i++)
-            ((uint8_t *)&h)[i] = sxp.head[i];
-        if (!sxp.on || sxp.slot != s || len != sxp.got || h.len + sizeof h != len || !slot_head_ok(&h)
-            || eng_playing() || slot_moves || stage_sum(sizeof h, h.len) != h.sum) {
-            sxp.on = 0;
-            sx_reply(0x15, s, 0, 0);
-            return 1;
-        }
-        sxp.on = 0;
-        r.magic = STAGE_MAGIC, r.slot = s, r.h = h;
-        r.sum = slot_sum(2166136261u, (const uint8_t *)&r, sizeof r - 4u);
-        sx_reply(stage_write(STAGE_REC, (const uint8_t *)&r, sizeof r) && stage_copy() ? 0x16 : 0x15, s, 0, 0);
-        return 1;
-    }
+    } else if (cmd == 0x22u && n >= 8u)          /* whole: checked, then into the slot */
+        sx_reply(stage_end(s, p[5] | (uint32_t)p[6] << 7 | (uint32_t)p[7] << 14) ? 0x16 : 0x15, s, 0, 0);
     return 1;
 }
 

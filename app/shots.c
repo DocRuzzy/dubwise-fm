@@ -18,9 +18,10 @@
  * SysEx (4.3's framing, F0 7D 44 57 ..):
  *   51              dump: the FM-1 answers 61 IDX(2) DATA (256-byte pieces of the image) .. then 62 LEN(3), or 63
  *                   (no shots of yours: the factory ones)
- *   52 IDX(2) DATA  a piece of an image (IDX from 0, in order; IDX 0 erases the area: the factory shots play)
- *   53 LEN(3)       whole: checked (its header, length, entries, sum), the header written, the shots used at once;
- *                   the FM-1 answers 66 (kept) or 65 (refused: playing, out of order, damaged)
+ *   52 IDX(2) DATA  a piece of an image (IDX from 0, in order; the shots there play on: 12.16)
+ *   53 LEN(3)       whole: checked (its header, length, entries, sum), then put in place, its header last, and used at
+ *                   once; the FM-1 answers 66 (kept) or 65 (refused: playing, out of order, damaged; the shots as
+ *                   they were)
  *   54              the factory shots back (the header erased): 66, or 65 while playing
  * Main loop only. Part of the unity build: dub.c includes it, after slots.c (its 7-bit packing and FNV sum). */
 
@@ -44,11 +45,6 @@ static struct {
     int8_t on;
     uint32_t off, len;
 } shd;                                           /* a dump going out */
-static struct {
-    int8_t on;
-    uint8_t head[sizeof(sh_head_t)];
-    uint32_t got;
-} shp;                                           /* a put coming in */
 
 static uint32_t sh_phys(uint32_t l)              /* a logical byte's place in the flash */
 {
@@ -59,14 +55,6 @@ static uint32_t sh_run(uint32_t l)               /* the logical bytes from l bef
 {
     uint32_t r = l % SH_USE;
     return r < 0xF00u ? 0xF00u - r : SH_USE - r;
-}
-static void sh_write(uint32_t l, const uint8_t *src, uint32_t n)
-{
-    while (n) {
-        uint32_t k = sh_run(l) < n ? sh_run(l) : n;
-        plat_data_write(sh_phys(l), src, k);
-        l += k, src += k, n -= k;
-    }
 }
 static void sh_read(uint32_t l, uint8_t *dst, uint32_t n)
 {
@@ -101,6 +89,12 @@ static int sh_head_ok(const sh_head_t *h)        /* the header alone: the magic,
         if ((uint32_t)h->e[k].off + h->e[k].len > h->len)
             return 0;
     return 1;
+}
+static int sh_image_ok(uint32_t len)          /* (slots.c) the staged image is one of ours, whole */
+{
+    sh_head_t h;
+    stage_read(0, (uint8_t *)&h, sizeof h);
+    return h.len + sizeof h == len && sh_head_ok(&h) && stage_sum(sizeof h, h.len) == h.sum;
 }
 static const sh_head_t *sh_head(void)            /* the flash's header, if whole and its data's sum right; 0 none */
 {
@@ -147,6 +141,7 @@ static int sh_factory(void)                      /* SETUP or SysEx 54: the built
 {
     if (eng_playing())
         return 0;
+    stage_done();                                /* (a put still waiting mustn't bring them back) */
     plat_data_erase(SH_AT);                      /* (the header: the rest is left, unread) */
     fxv_shots_factory();
     sh_user = 0;
@@ -188,7 +183,7 @@ static void sh_sx_tick(void)                     /* every frame: a dump's next p
 
 static int sh_sysex(const uint8_t *p, uint32_t n)   /* (slot_sysex: commands 51..54) */
 {
-    uint32_t cmd = p[3], i, idx, got, off;
+    uint32_t cmd = p[3];
     if (cmd == 0x51u) {                          /* dump */
         const sh_head_t *h = sh_head();
         if (!h) {
@@ -198,57 +193,18 @@ static int sh_sysex(const uint8_t *p, uint32_t n)   /* (slot_sysex: commands 51.
         shd.on = 1, shd.off = 0, shd.len = (uint32_t)sizeof *h + h->len;
         return 1;
     }
-    if (cmd == 0x52u && n >= 6u) {               /* a piece */
-        idx = p[4] | (uint32_t)p[5] << 7;
-        if (idx == 0u) {
-            if (eng_playing()) {
-                shp.on = 0;
-                sh_reply(0x65, 0, 0);
-                return 1;
-            }
-            for (i = 0; i < SH_SECTORS; i++)
-                plat_data_erase(SH_AT + i * 4096u);
-            fxv_shots_factory();                 /* (the flash has none of ours now) */
-            sh_user = 0;
-            shp.on = 1, shp.got = 0;
-        }
-        if (!shp.on || idx * SX_PIECE != shp.got) {
-            shp.on = 0;
+    if (cmd == 0x52u && n >= 6u) {               /* a piece (into the staging area, slots.c) */
+        if (!stage_piece(STAGE_SHOTS, p[4] | (uint32_t)p[5] << 7, p + 6, n - 6u))
             sh_reply(0x65, 0, 0);
-            return 1;
-        }
-        got = unpack7(p + 6, n - 6u, sx_raw, SX_PIECE);
-        if (shp.got + got > sizeof(sh_head_t) + FXV_SHOT_MAX) {
-            shp.on = 0;
-            sh_reply(0x65, 0, 0);
-            return 1;
-        }
-        for (i = 0, off = shp.got; i < got; i++, off++)   /* the header kept for the end; the data to the flash */
-            if (off < sizeof(sh_head_t))
-                shp.head[off] = sx_raw[i];
-        if (shp.got + got > sizeof(sh_head_t)) {
-            uint32_t skip = shp.got < sizeof(sh_head_t) ? (uint32_t)sizeof(sh_head_t) - shp.got : 0u;
-            sh_write(shp.got + skip, sx_raw + skip, got - skip);
-        }
-        shp.got += got;
         return 1;
     }
-    if (cmd == 0x53u && n >= 7u) {               /* whole: checked, then its header, then used */
-        sh_head_t h;
-        uint32_t len = p[4] | (uint32_t)p[5] << 7 | (uint32_t)p[6] << 14;
-        for (i = 0; i < sizeof h; i++)
-            ((uint8_t *)&h)[i] = shp.head[i];
-        if (!shp.on || len != shp.got || len < sizeof h || h.len + sizeof h != len || !sh_head_ok(&h)
-            || sh_sum(sizeof h, h.len) != h.sum) {
-            shp.on = 0;
-            sh_reply(0x65, 0, 0);
-            return 1;
+    if (cmd == 0x53u && n >= 7u) {               /* whole: checked, into its place, then used */
+        int ok = stage_end(STAGE_SHOTS, p[4] | (uint32_t)p[5] << 7 | (uint32_t)p[6] << 14);
+        if (ok) {
+            sh_apply();
+            dub.dirty_hdr = 1;
         }
-        sh_write(0, (const uint8_t *)&h, sizeof h);
-        shp.on = 0;
-        sh_apply();
-        sh_reply(0x66, 0, 0);
-        dub.dirty_hdr = 1;
+        sh_reply(ok ? 0x66 : 0x65, 0, 0);
         return 1;
     }
     if (cmd == 0x54u) {                          /* the factory's back */
